@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026.11.26
+## 2026.11.29
 
 Changes since the 20251222 release.
 
@@ -18,7 +18,9 @@ Changes since the 20251222 release.
   messages, LED progress bars and the crosshair. The `resolution` parameter
   accepts `320x200` and `640x400` now.
 - Use the DOSBox OPL3 emulator with two chips and the DMXOPL bank for music
-  synthesis with libADLMIDI.
+  synthesis with libADLMIDI. Also, get back to a linear music volume scale,
+  matched against `SDL2_Mixer` with the FluidSynth backend. And implement
+  soft clipping instead of clamping at `SHRT_MIN/_MAX`.
 - The quit sound now blends into the end screen.
 - New application icon in PNG format, replacing the old SVG and XPM icons.
 - Removed the `TARADINO_SHAREWARE` and `TARADINO_SUFFIX` CMake options, as
