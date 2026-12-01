@@ -7,5 +7,6 @@ Icon=taradino
 TryExec=taradino
 Exec=taradino
 Terminal=false
+StartupWMClass=taradino
 Categories=Game;ActionGame;
 Keywords=first-person shooter;fps;3d;rott;rise of the triad;apogee;
