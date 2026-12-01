@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.fabiangreffrath.taradino</id>
+
+  <name>Taradino</name>
+  <summary>SDL2 port of Rise of the Triad</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later AND MIT AND LicenseRef-public-domain</project_license>
+
+  <developer id="io.github.fabiangreffrath">
+    <name>Fabian Greffrath</name>
+  </developer>
+
+  <description>
+    <p>
+      Taradino is a port of Apogee's 3D action title Rise of the Triad,
+      originally released in 1994, to modern operating systems. It is
+      based on SDL2 and SDL2_mixer, with optional OPL3/AdLib music
+      synthesis through libADLMIDI.
+    </p>
+    <p>
+      This package contains no game data. The game runs with the data
+      files of the registered version (darkwar.wad) or with the publicly
+      available shareware episode "Rise of the Triad: The HUNT Begins"
+      (huntbgin.wad).
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.fabiangreffrath.taradino.desktop</launchable>
+
+  <url type="homepage">https://github.com/fabiangreffrath/taradino</url>
+  <url type="bugtracker">https://github.com/fabiangreffrath/taradino/issues</url>
+  <url type="vcs-browser">https://github.com/fabiangreffrath/taradino</url>
+
+  <categories>
+    <category>Game</category>
+    <category>ActionGame</category>
+  </categories>
+
+  <keywords>
+    <keyword>rott</keyword>
+    <keyword>rise of the triad</keyword>
+    <keyword>fps</keyword>
+    <keyword>first person shooter</keyword>
+    <keyword>3d</keyword>
+  </keywords>
+
+  <provides>
+    <binary>taradino</binary>
+  </provides>
+
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>gamepad</control>
+  </supports>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-fantasy">moderate</content_attribute>
+    <content_attribute id="violence-realistic">mild</content_attribute>
+    <content_attribute id="violence-bloodshed">moderate</content_attribute>
+  </content_rating>
+
+  <releases>
+    <release version="2026.11.29" date="2026-11-29">
+      <description>
+        <p>Changes in this release:</p>
+        <ul>
+          <li>A single executable now handles both the shareware and the registered version, detected at runtime</li>
+          <li>The game now renders at 640x400 (aspect ratio corrected) or 320x200, with a correspondingly scaled user interface</li>
+          <li>Music synthesis with libADLMIDI now uses the DOSBox OPL3 emulator with the DMXOPL bank, a linear volume scale and soft clipping</li>
+          <li>New application icon in PNG format</li>
+          <li>Fixed a crash when toggling mouselook while no game is running</li>
+          <li>Fixed joystick buttons for joysticks whose instance ID differs from the device index</li>
+        </ul>
+      </description>
+    </release>
+    <release version="2025.08.16" date="2025-08-16">
+      <description>
+        <p>Fixed a rendering bug on systems with the X11 render driver.</p>
+      </description>
+    </release>
+    <release version="2025.08.15" date="2025-08-15">
+      <description>
+        <p>Initial release under the moniker taradino.</p>
+      </description>
+    </release>
+  </releases>
+</component>
