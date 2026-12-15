@@ -189,6 +189,14 @@ static void fluid_callback(short *buffer, int frames)
 	fluid_synth_write_s16(synth, frames, buffer, 0, 2, buffer, 1, 2);
 }
 
+static void FLUID_Log_Error(int level, const char *message, void *data)
+{
+    (void)level;
+    (void)data;
+
+    fprintf(stderr, " FluidSynth: \"%s\"\n", message);
+}
+
 static int FLUID_Init(int samplerate)
 {
 	if (!synth)
@@ -212,6 +220,12 @@ static int FLUID_Init(int samplerate)
 			soundfont = GetSoundFont();
 #endif
 		}
+
+		fluid_set_log_function(FLUID_PANIC, FLUID_Log_Error, NULL);
+		fluid_set_log_function(FLUID_ERR,   FLUID_Log_Error, NULL);
+		fluid_set_log_function(FLUID_WARN,  NULL,            NULL);
+		fluid_set_log_function(FLUID_INFO,  NULL,            NULL);
+		fluid_set_log_function(FLUID_DBG,   NULL,            NULL);
 
 		settings = new_fluid_settings();
 		fluid_settings_setnum(settings, "synth.sample-rate", samplerate);
