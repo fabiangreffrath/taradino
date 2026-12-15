@@ -56,26 +56,13 @@ static const char *UserDataDir(void)
 
 	return data_dir;
 }
-#else
-static const char *SystemRootDir(void)
-{
-	const char *systemroot_dir = M_getenv("SystemRoot");
-
-	if (systemroot_dir == NULL)
-	{
-		systemroot_dir = "C:\\";
-	}
-
-	return systemroot_dir;
-}
-#endif
 
 static const char *ScanDir(const char *dir)
 {
 	const char *ret = NULL;
 
 	glob_t *glob = I_StartMultiGlob(dir, GLOB_FLAG_NOCASE | GLOB_FLAG_SORTED,
-									"*.sf2", "*.sf3", "*.dls", NULL);
+									"*.sf2", "*.sf3", NULL);
 
 	const char *filename = I_NextGlob(glob);
 	if (filename)
@@ -97,9 +84,6 @@ static const char *GetSoundFont(void)
 		const char *(*func)(void);
 		const char *dir;
 	} dirs[] = {
-#if defined(_WIN32)
-		{ SystemRootDir, "\\System32\\drivers" },
-#else
 		// RedHat/Fedora/Arch
 		{ NULL, "/usr/share/soundfonts" },
 		{ UserDataDir, "soundfonts" },
@@ -108,7 +92,6 @@ static const char *GetSoundFont(void)
 		{ UserDataDir, "sounds/sf2" },
 		{ NULL, "/usr/share/sounds/sf3" },
 		{ UserDataDir, "sounds/sf3" },
-#endif
 	};
 
 	for (int i = 0; i < arrlen(dirs); ++i)
@@ -137,6 +120,7 @@ static const char *GetSoundFont(void)
 
 	return ret;
 }
+#endif
 
 #if defined(_WIN32)
 #define SOUNDFONT_SEPARATOR ";"
@@ -219,7 +203,14 @@ static int FLUID_Init(int samplerate)
 
 		if (soundfont == NULL)
 		{
+#if defined(_WIN32)
+			const char *sys = M_getenv("SystemRoot");
+			char *path = M_StringJoin(sys ? sys : "C:\\Windows", "\\System32\\drivers\\gm.dls");
+			soundfont = M_FileCaseExists(path);
+			free(path);
+#else
 			soundfont = GetSoundFont();
+#endif
 		}
 
 		settings = new_fluid_settings();
