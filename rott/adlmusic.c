@@ -23,11 +23,14 @@ Copyright (C) 2025 Fabian Greffrath
 #include <stdio.h>
 #include <string.h>
 
+#include <SDL3/SDL.h>
 #include <adlmidi.h>
 
 #include "music.h"
 
 static int is_playing = 0;
+static int is_paused = 0;
+static int fade_total, fade_left; // fade-out length and remainder in frames
 static struct ADL_MIDIPlayer *midi_player = NULL;
 
 /* Soft-clips samples above 75% of full scale using a cheap rational curve. */
@@ -49,7 +52,7 @@ static short soft_clip(const double sample)
 
 static void adlmidi_callback(short *stream16, int frames)
 {
-	if (!is_playing)
+	if (!is_playing || is_paused)
 	{
 		return;
 	}
@@ -68,9 +71,23 @@ static void adlmidi_callback(short *stream16, int frames)
 	memset(stream16 + samples_count, 0,
 		   (total_samples - samples_count) * sizeof(short));
 
+	float gain = float_music_volume;
+
+	if (fade_total)
+	{
+		gain *= (float)fade_left / fade_total;
+		fade_left -= frames;
+
+		if (fade_left <= 0)
+		{
+			is_playing = 0;
+			fade_total = 0;
+		}
+	}
+
 	for (int i = 0; i < samples_count; i++)
 	{
-		stream16[i] = soft_clip((double)stream16[i] * float_music_volume);
+		stream16[i] = soft_clip((double)stream16[i] * gain);
 	}
 
 	if (samples_count <= 0)
@@ -122,12 +139,17 @@ static int ADL_SongPlaying(void)
 
 static void ADL_Pause(void)
 {
-	is_playing = 0;
+	FX_LockAudio();
+	is_paused = 1;
+	FX_UnlockAudio();
 }
 
 static int ADL_StopSong(void)
 {
+	FX_LockAudio();
 	is_playing = 0;
+	is_paused = 0;
+	FX_UnlockAudio();
 
 	return MUSIC_Ok;
 }
@@ -152,6 +174,7 @@ static int ADL_PlaySong(unsigned char *song, int size, int loopflag)
 	}
 
 	is_playing = 1;
+	is_paused = 0;
 
 	FX_UnlockAudio();
 
@@ -160,7 +183,13 @@ static int ADL_PlaySong(unsigned char *song, int size, int loopflag)
 
 static void ADL_Continue(void)
 {
-	if (music_songdata)
+	if (is_paused)
+	{
+		FX_LockAudio();
+		is_paused = 0;
+		FX_UnlockAudio();
+	}
+	else if (music_songdata)
 	{
 		ADL_PlaySong(music_songdata, music_songdatasize, MUSIC_PlayOnce);
 	}
@@ -169,14 +198,21 @@ static void ADL_Continue(void)
 static int ADL_FadeVolume(int tovolume, int milliseconds)
 {
 	(void)tovolume;
-	(void)milliseconds;
+
+	if (ADL_SongPlaying() && milliseconds > 0)
+	{
+		FX_LockAudio();
+		fade_total = fade_left =
+			(int)((Sint64)milliseconds * FX_GetSampleRate() / 1000);
+		FX_UnlockAudio();
+	}
 
 	return MUSIC_Ok;
 }
 
 static int ADL_FadeActive(void)
 {
-	return __FX_FALSE;
+	return (fade_total > 0) ? __FX_TRUE : __FX_FALSE;
 }
 
 music_module_t adl_music_module = {
