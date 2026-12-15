@@ -85,6 +85,7 @@ jobs:
             ${{ matrix.config.msys-env }}-cmake
             ${{ matrix.config.msys-env }}-sdl3
             ${{ matrix.config.msys-env }}-fluidsynth
+            ${{ matrix.config.msys-env }}-libadlmidi
             ${{ matrix.config.msys-env }}-libsndfile
 
       - uses: actions/checkout@v4
