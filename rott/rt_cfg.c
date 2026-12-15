@@ -271,7 +271,7 @@ void SetSoundDefaultValues(void)
 	//
 	//  no config file, so select default values
 	//
-	MusicMode = 1; // SDL2_Mixer
+	MusicMode = 1; // FluidSynth
 	FXMode = 1;
 	NumVoices = 8;
 	NumChannels = 2;
@@ -1454,7 +1454,7 @@ void WriteSoundConfig(void)
 	SafeWriteString(file, "\n;\n");
 	SafeWriteString(file, "; Music Modes\n");
 	SafeWriteString(file, "; 0  -  Off\n");
-	SafeWriteString(file, "; 1  -  SDL2_Mixer\n");
+	SafeWriteString(file, "; 1  -  FluidSynth\n");
 	SafeWriteString(file, "; 2  -  libADLMIDI\n");
 	WriteParameter(file, "MusicMode        ", MusicMode);
 

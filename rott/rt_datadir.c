@@ -17,7 +17,7 @@
 
 #include <sys/stat.h>
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #include "m_misc.h"
 #include "rt_util.h"
@@ -130,13 +130,12 @@ static char *GetExeDir(void)
 
 	if (dir == NULL)
 	{
-		char *result;
+		const char *result;
 
 		result = SDL_GetBasePath();
 		if (result != NULL)
 		{
 			dir = M_StringDuplicate(result);
-			SDL_free(result);
 		}
 		else
 		{

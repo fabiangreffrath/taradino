@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Ported from SDL2 to SDL3.
+- Replaced the SDL_mixer dependency by an own sound effect mixer on top of the
+  SDL audio stream API. Sound effects are now decoded with libsndfile, and MIDI
+  music is synthesized with FluidSynth directly. Soundfonts are still looked up
+  via the `SDL_SOUNDFONTS` environment variable, the `soundfont` configuration
+  parameter and the usual system directories. If none is found, the game falls
+  back to libADLMIDI, if available.
+
 ## 2026.11.29
 
 Changes since the 20251222 release.

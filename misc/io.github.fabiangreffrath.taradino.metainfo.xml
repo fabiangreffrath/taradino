@@ -3,7 +3,7 @@
   <id>io.github.fabiangreffrath.taradino</id>
 
   <name>Taradino</name>
-  <summary>SDL2 port of Rise of the Triad</summary>
+  <summary>SDL3 port of Rise of the Triad</summary>
 
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-2.0-or-later AND MIT AND LicenseRef-public-domain</project_license>
@@ -16,8 +16,8 @@
     <p>
       Taradino is a port of Apogee's 3D action title Rise of the Triad,
       originally released in 1994, to modern operating systems. It is
-      based on SDL2 and SDL2_mixer, with optional OPL3/AdLib music
-      synthesis through libADLMIDI.
+      based on SDL3, libsndfile and FluidSynth, with optional OPL3/AdLib
+      music synthesis through libADLMIDI.
     </p>
     <p>
       This package contains no game data. The game runs with the data

@@ -21,7 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdlib.h>
 #include <string.h>
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 #include "modexlib.h"
 
 #include "rt_main.h"
@@ -87,9 +87,10 @@ unsigned short Joy_x, Joy_y;
 
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
-ModemMessage MSG;
+ModemMessage RTMSG;
 
 static SDL_Joystick *sdl_joysticks[MaxJoys];
+static SDL_JoystickID *sdl_joystick_ids;
 static unsigned short sdl_mouse_button_mask = 0;
 static int sdl_total_sticks = 0;
 static unsigned short sdl_stick_button_state[MaxJoys];
@@ -290,7 +291,7 @@ static int sdl_mouse_button_filter(SDL_Event const *event)
 	 *   (That is, this is what Int 33h (AX=0x05) returns...)
 	 */
 
-	Uint8 bmask = SDL_GetMouseState(NULL, NULL);
+	const SDL_MouseButtonFlags bmask = SDL_GetMouseState(NULL, NULL);
 	sdl_mouse_button_mask = 0; /* this is a static var. */
 	if (bmask & SDL_BUTTON_LMASK)
 		sdl_mouse_button_mask |= 1;
@@ -308,7 +309,7 @@ static int sdl_mouse_motion_filter(SDL_Event const *event)
 	int mouse_relative_x = 0;
 	int mouse_relative_y = 0;
 
-	if (event->type == SDL_JOYBALLMOTION)
+	if (event->type == SDL_EVENT_JOYSTICK_BALL_MOTION)
 	{
 		mouse_relative_x = event->jball.xrel / 100;
 		mouse_relative_y = event->jball.yrel / 100;
@@ -319,17 +320,17 @@ static int sdl_mouse_motion_filter(SDL_Event const *event)
 	{
 		if (sdl_mouse_grabbed || sdl_fullscreen)
 		{
-			mouse_relative_x = event->motion.xrel;
-			mouse_relative_y = event->motion.yrel;
+			mouse_relative_x = (int)event->motion.xrel;
+			mouse_relative_y = (int)event->motion.yrel;
 			mouse_x += mouse_relative_x;
 			mouse_y += mouse_relative_y;
 		} /* if */
 		else
 		{
-			mouse_relative_x = event->motion.x - mouse_x;
-			mouse_relative_y = event->motion.y - mouse_y;
-			mouse_x = event->motion.x;
-			mouse_y = event->motion.y;
+			mouse_relative_x = (int)event->motion.x - mouse_x;
+			mouse_relative_y = (int)event->motion.y - mouse_y;
+			mouse_x = (int)event->motion.x;
+			mouse_y = (int)event->motion.y;
 		} /* else */
 	} /* else */
 
@@ -348,11 +349,11 @@ static int handle_keypad_enter_hack(const SDL_Event *event)
 	static int kp_enter_hack = 0;
 	int retval = 0;
 
-	if (event->key.keysym.scancode == SDL_SCANCODE_RETURN)
+	if (event->key.scancode == SDL_SCANCODE_RETURN)
 	{
-		if (event->key.state == SDL_PRESSED)
+		if (event->key.down)
 		{
-			if (event->key.keysym.mod & KMOD_SHIFT)
+			if (event->key.mod & SDL_KMOD_SHIFT)
 			{
 				kp_enter_hack = 1;
 				retval = GetScancode(SDL_SCANCODE_KP_ENTER);
@@ -380,9 +381,8 @@ static int sdl_key_filter(const SDL_Event *event)
 	int grab_mode = 0;
 	int extended;
 
-	if ((event->key.keysym.sym == SDLK_g) &&
-		(event->key.state == SDL_PRESSED) &&
-		(event->key.keysym.mod & KMOD_CTRL))
+	if ((event->key.key == SDLK_G) && event->key.down &&
+		(event->key.mod & SDL_KMOD_CTRL))
 	{
 		if (!sdl_fullscreen)
 		{
@@ -394,18 +394,16 @@ static int sdl_key_filter(const SDL_Event *event)
 		return (0);
 	} /* if */
 
-	else if (((event->key.keysym.sym == SDLK_RETURN) ||
-			  (event->key.keysym.sym == SDLK_KP_ENTER)) &&
-			 (event->key.state == SDL_PRESSED) &&
-			 (event->key.keysym.mod & KMOD_ALT))
+	else if (((event->key.key == SDLK_RETURN) ||
+			  (event->key.key == SDLK_KP_ENTER)) &&
+			 event->key.down && (event->key.mod & SDL_KMOD_ALT))
 	{
 		ToggleFullScreen();
 		return (0);
 	} /* if */
 
 	/* HDG: put this above the scancode lookup otherwise it is never reached */
-	if ((event->key.keysym.sym == SDLK_PAUSE) &&
-		(event->key.state == SDL_PRESSED))
+	if ((event->key.key == SDLK_P) && event->key.down)
 	{
 		PausePressed = true;
 		return (0);
@@ -414,18 +412,17 @@ static int sdl_key_filter(const SDL_Event *event)
 	k = handle_keypad_enter_hack(event);
 	if (!k)
 	{
-		k = GetScancode(event->key.keysym.scancode);
+		k = GetScancode(event->key.scancode);
 		if (!k) /* No DOS equivalent defined. */
 			return (0);
 	} /* if */
 
 	/* Fix elweirdo SDL capslock/numlock handling, always treat as press */
-	if ((event->key.keysym.sym != SDLK_CAPSLOCK) &&
-		(event->key.keysym.sym != SDLK_NUMLOCKCLEAR) &&
-		(event->key.state == SDL_RELEASED))
+	if ((event->key.key != SDLK_CAPSLOCK) &&
+		(event->key.key != SDLK_NUMLOCKCLEAR) && !event->key.down)
 		k += 128; /* +128 signifies that the key is released in DOS. */
 
-	if (event->key.keysym.sym == SDLK_SCROLLLOCK)
+	if (event->key.key == SDLK_SCROLLLOCK)
 		PanicPressed = true;
 
 	else
@@ -439,8 +436,8 @@ static int sdl_key_filter(const SDL_Event *event)
 		{
 			KeyboardQueue[Keytail] = extended;
 			Keytail = (Keytail + 1) & (KEYQMAX - 1);
-			k = GetScancode(event->key.keysym.scancode) & 0xFF;
-			if (event->key.state == SDL_RELEASED)
+			k = GetScancode(event->key.scancode) & 0xFF;
+			if (!event->key.down)
 				k += 128; /* +128 signifies that the key is released in DOS. */
 		}
 
@@ -471,18 +468,18 @@ static int sdl_joystick_button_filter(const SDL_Event *event)
 	for (joy = 0; joy < sdl_total_sticks; joy++)
 	{
 		if (sdl_joysticks[joy] &&
-			SDL_JoystickInstanceID(sdl_joysticks[joy]) == event->jbutton.which)
+			SDL_GetJoystickID(sdl_joysticks[joy]) == event->jbutton.which)
 			break;
 	}
 
 	if (joy >= sdl_total_sticks)
 		return 0;
 
-	if (event->type == SDL_JOYBUTTONDOWN)
+	if (event->type == SDL_EVENT_JOYSTICK_BUTTON_DOWN)
 	{
 		sdl_stick_button_state[joy] |= (1 << event->jbutton.button);
 	}
-	else if (event->type == SDL_JOYBUTTONUP)
+	else if (event->type == SDL_EVENT_JOYSTICK_BUTTON_UP)
 	{
 		sdl_stick_button_state[joy] &= ~(1 << event->jbutton.button);
 	}
@@ -496,9 +493,9 @@ static inline void mwheelkey(int type)
 {
 	SDL_Event event;
 
+	SDL_zero(event);
 	event.type = type;
-	event.key.keysym.scancode = mwheelsym;
-	event.key.state = SDL_RELEASED;
+	event.key.scancode = mwheelsym;
 	SDL_PushEvent(&event);
 
 	mwheelsym = 0;
@@ -509,7 +506,9 @@ static int root_sdl_event_filter(SDL_Event *event)
 	switch (event->type)
 	{
 		// map mouse wheel to fake F13/F14 key presses
-		case SDL_MOUSEWHEEL: {
+		case SDL_EVENT_MOUSE_WHEEL: {
+			SDL_Event keyevent;
+
 			if (event->wheel.y > 0)
 			{
 				mwheelsym = SDL_SCANCODE_F13;
@@ -519,22 +518,25 @@ static int root_sdl_event_filter(SDL_Event *event)
 				mwheelsym = SDL_SCANCODE_F14;
 			}
 			// fake key press event
-			event->key.keysym.scancode = mwheelsym;
-			event->key.state = SDL_PRESSED;
-		} // fall through
-		case SDL_KEYUP:
-		case SDL_KEYDOWN:
+			SDL_zero(keyevent);
+			keyevent.type = SDL_EVENT_KEY_DOWN;
+			keyevent.key.scancode = mwheelsym;
+			keyevent.key.down = true;
+			return (sdl_key_filter(&keyevent));
+		}
+		case SDL_EVENT_KEY_UP:
+		case SDL_EVENT_KEY_DOWN:
 			return (sdl_key_filter(event));
-		case SDL_JOYBALLMOTION:
-		case SDL_MOUSEMOTION:
+		case SDL_EVENT_JOYSTICK_BALL_MOTION:
+		case SDL_EVENT_MOUSE_MOTION:
 			return (sdl_mouse_motion_filter(event));
-		case SDL_MOUSEBUTTONUP:
-		case SDL_MOUSEBUTTONDOWN:
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			return (sdl_mouse_button_filter(event));
-		case SDL_JOYBUTTONUP:
-		case SDL_JOYBUTTONDOWN:
+		case SDL_EVENT_JOYSTICK_BUTTON_UP:
+		case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
 			return (sdl_joystick_button_filter(event));
-		case SDL_QUIT:
+		case SDL_EVENT_QUIT:
 			/* !!! rcg TEMP */
 			fprintf(stderr, "\n\n\nSDL_QUIT!\n\n\n");
 			SDL_Quit();
@@ -553,7 +555,7 @@ static void sdl_handle_events(void)
 	// fake key release event
 	if (mwheelsym)
 	{
-		mwheelkey(SDL_KEYUP);
+		mwheelkey(SDL_EVENT_KEY_UP);
 	}
 
 } /* sdl_handle_events */
@@ -577,9 +579,20 @@ void IN_PumpEvents(void)
 
 void INL_GetMouseDelta(int *x, int *y)
 {
+	// carry over the fractional part of the relative motion
+	static float remainder_x, remainder_y;
+	float dx, dy;
+
 	IN_PumpEvents();
 
-	SDL_GetRelativeMouseState(x, y);
+	SDL_GetRelativeMouseState(&dx, &dy);
+
+	dx += remainder_x;
+	dy += remainder_y;
+	*x = (int)dx;
+	*y = (int)dy;
+	remainder_x = dx - *x;
+	remainder_y = dy - *y;
 }
 
 //******************************************************************************
@@ -640,9 +653,9 @@ void IN_GetJoyAbs(unsigned short joy, unsigned short *xp, unsigned short *yp)
 	{
 		Sint32 jx, jy;
 
-		jx = (Sint32)SDL_JoystickGetAxis(sdl_joysticks[joy], 0) +
+		jx = (Sint32)SDL_GetJoystickAxis(sdl_joysticks[joy], 0) +
 			 SDL_JOYSTICK_AXIS_MAX;
-		jy = (Sint32)SDL_JoystickGetAxis(sdl_joysticks[joy], 1) +
+		jy = (Sint32)SDL_GetJoystickAxis(sdl_joysticks[joy], 1) +
 			 SDL_JOYSTICK_AXIS_MAX;
 
 		jx = ((float)jx / 65536.0f) * MaxJoyValue;
@@ -820,15 +833,17 @@ boolean INL_StartJoy(unsigned short joy)
 	if (!SDL_WasInit(SDL_INIT_JOYSTICK))
 	{
 		SDL_Init(SDL_INIT_JOYSTICK);
-		sdl_total_sticks = SDL_NumJoysticks();
+		sdl_joystick_ids = SDL_GetJoysticks(&sdl_total_sticks);
+		if (!sdl_joystick_ids)
+			sdl_total_sticks = 0;
 		if (sdl_total_sticks > MaxJoys)
 			sdl_total_sticks = MaxJoys;
-		SDL_JoystickEventState(SDL_ENABLE);
+		SDL_SetJoystickEventsEnabled(true);
 	}
 
 	if (joy >= sdl_total_sticks)
 		return (false);
-	sdl_joysticks[joy] = SDL_JoystickOpen(joy);
+	sdl_joysticks[joy] = SDL_OpenJoystick(sdl_joystick_ids[joy]);
 
 	IN_GetJoyAbs(joy, &x, &y);
 
@@ -852,7 +867,7 @@ void INL_ShutJoy(unsigned short joy)
 {
 	JoysPresent[joy] = false;
 	if (joy < sdl_total_sticks)
-		SDL_JoystickClose(sdl_joysticks[joy]);
+		SDL_CloseJoystick(sdl_joysticks[joy]);
 }
 
 //******************************************************************************
@@ -1319,21 +1334,21 @@ void QueueLetterInput(void)
 
 				// If typing a message, update the text with 'c'
 
-				if (MSG.messageon)
+				if (RTMSG.messageon)
 				{
 					Keystate[scancode] = 0;
 					KeyboardQueue[head] = 0;
-					if (MSG.inmenu)
+					if (RTMSG.inmenu)
 					{
 						if ((c == 'A') || (c == 'a'))
 						{
-							MSG.towho = MSG_DIRECTED_TO_ALL;
+							RTMSG.towho = MSG_DIRECTED_TO_ALL;
 							send = true;
 						}
 
 						if ((gamestate.teamplay) && ((c == 'T') || (c == 't')))
 						{
-							MSG.towho = MSG_DIRECTED_TO_TEAM;
+							RTMSG.towho = MSG_DIRECTED_TO_TEAM;
 							send = true;
 						}
 
@@ -1358,18 +1373,18 @@ void QueueLetterInput(void)
 
 							if (who < numplayers)
 							{
-								MSG.towho = who;
+								RTMSG.towho = who;
 								send = true;
 							}
 						}
 
 						if (send)
 						{
-							MSG.messageon = false;
+							RTMSG.messageon = false;
 							KeyboardQueue[head] = 0;
 							Keyboard[scancode] = 0;
 							LastScan = 0;
-							FinishModemMessage(MSG.textnum, true);
+							FinishModemMessage(RTMSG.textnum, true);
 						}
 					}
 					else if ((scancode >= sc_1) && (scancode <= sc_0) &&
@@ -1381,12 +1396,12 @@ void QueueLetterInput(void)
 
 						if (CommbatMacros[msg].avail)
 						{
-							MSG.length = strlen(CommbatMacros[msg].macro) + 1;
-							strcpy(Messages[MSG.textnum].text,
+							RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
+							strcpy(Messages[RTMSG.textnum].text,
 								   CommbatMacros[msg].macro);
 
-							MSG.messageon = false;
-							FinishModemMessage(MSG.textnum, true);
+							RTMSG.messageon = false;
+							FinishModemMessage(RTMSG.textnum, true);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
 							Keyboard[sc_Escape] = 0;
@@ -1394,10 +1409,10 @@ void QueueLetterInput(void)
 						}
 						else
 						{
-							MSG.messageon = false;
-							MSG.directed = false;
+							RTMSG.messageon = false;
+							RTMSG.directed = false;
 
-							FinishModemMessage(MSG.textnum, false);
+							FinishModemMessage(RTMSG.textnum, false);
 							AddMessage("No macro.", MSG_MACRO);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
@@ -1405,9 +1420,9 @@ void QueueLetterInput(void)
 							LastScan = 0;
 						}
 					}
-					else if (MSG.length < MAXMESSAGELENGTH)
+					else if (RTMSG.length < MAXMESSAGELENGTH)
 					{
-						UpdateModemMessage(MSG.textnum, c);
+						UpdateModemMessage(RTMSG.textnum, c);
 					}
 				}
 			}
@@ -1415,26 +1430,26 @@ void QueueLetterInput(void)
 			{
 				// If typing a message, check for special characters
 
-				if (MSG.messageon && MSG.inmenu)
+				if (RTMSG.messageon && RTMSG.inmenu)
 				{
 					if (scancode == sc_Escape)
 					{
-						MSG.messageon = false;
-						MSG.directed = false;
-						FinishModemMessage(MSG.textnum, false);
+						RTMSG.messageon = false;
+						RTMSG.directed = false;
+						FinishModemMessage(RTMSG.textnum, false);
 						KeyboardQueue[head] = 0;
 						Keyboard[sc_Enter] = 0;
 						Keyboard[sc_Escape] = 0;
 						LastScan = 0;
 					}
 				}
-				else if (MSG.messageon && !MSG.inmenu)
+				else if (RTMSG.messageon && !RTMSG.inmenu)
 				{
 					if ((scancode >= sc_F1) && (scancode <= sc_F10))
 					{
-						MSG.remoteridicule = scancode - sc_F1;
-						MSG.messageon = false;
-						FinishModemMessage(MSG.textnum, true);
+						RTMSG.remoteridicule = scancode - sc_F1;
+						RTMSG.messageon = false;
+						FinishModemMessage(RTMSG.textnum, true);
 						KeyboardQueue[head] = 0;
 						Keyboard[sc_Enter] = 0;
 						Keyboard[sc_Escape] = 0;
@@ -1445,16 +1460,16 @@ void QueueLetterInput(void)
 					{
 						case sc_BackSpace:
 							KeyboardQueue[head] = 0;
-							if (MSG.length > 1)
+							if (RTMSG.length > 1)
 							{
-								ModemMessageDeleteChar(MSG.textnum);
+								ModemMessageDeleteChar(RTMSG.textnum);
 							}
 							Keystate[scancode] = 0;
 							break;
 
 						case sc_Enter:
-							MSG.messageon = false;
-							FinishModemMessage(MSG.textnum, true);
+							RTMSG.messageon = false;
+							FinishModemMessage(RTMSG.textnum, true);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
 							Keyboard[sc_Escape] = 0;
@@ -1463,9 +1478,9 @@ void QueueLetterInput(void)
 							break;
 
 						case sc_Escape:
-							MSG.messageon = false;
-							MSG.directed = false;
-							FinishModemMessage(MSG.textnum, false);
+							RTMSG.messageon = false;
+							RTMSG.directed = false;
+							FinishModemMessage(RTMSG.textnum, false);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
 							Keyboard[sc_Escape] = 0;

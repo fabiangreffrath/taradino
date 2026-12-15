@@ -2,7 +2,7 @@
 Type=Application
 Name=Taradino
 GenericName=First-Person Shooter
-Comment=SDL2 port of Rise of the Triad
+Comment=SDL3 port of Rise of the Triad
 Icon=taradino
 TryExec=taradino
 Exec=taradino

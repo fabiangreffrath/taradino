@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.10)
 set(X_VCPKG_APPLOCAL_DEPS_INSTALL ON)
 
 project(taradino
-	DESCRIPTION "SDL2 port of Rise of the Triad"
+	DESCRIPTION "SDL3 port of Rise of the Triad"
 	HOMEPAGE_URL "https://github.com/fabiangreffrath/taradino/"
 	LANGUAGES C
 	VERSION 2026.11.29
@@ -35,8 +35,22 @@ include(GNUInstallDirs)
 # Dependencies
 #
 
-find_package(SDL2 REQUIRED CONFIG)
-find_package(SDL2_mixer REQUIRED CONFIG)
+find_package(SDL3 REQUIRED CONFIG)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+	pkg_check_modules(SndFile IMPORTED_TARGET GLOBAL sndfile)
+	pkg_check_modules(FluidSynth IMPORTED_TARGET GLOBAL fluidsynth)
+endif()
+if(TARGET PkgConfig::SndFile)
+	add_library(SndFile::sndfile ALIAS PkgConfig::SndFile)
+else()
+	find_package(SndFile REQUIRED CONFIG)
+endif()
+if(TARGET PkgConfig::FluidSynth)
+	add_library(FluidSynth::libfluidsynth ALIAS PkgConfig::FluidSynth)
+else()
+	find_package(FluidSynth REQUIRED CONFIG)
+endif()
 find_package(libADLMIDI CONFIG)
 
 add_library(ASAN::ASAN IMPORTED INTERFACE)
@@ -72,9 +86,9 @@ target_compile_definitions(taradino PRIVATE
 )
 
 target_link_libraries(taradino PRIVATE
-	$<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
-	$<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
-	$<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>
+	$<IF:$<TARGET_EXISTS:SDL3::SDL3>,SDL3::SDL3,SDL3::SDL3-static>
+	FluidSynth::libfluidsynth
+	SndFile::sndfile
 	$<$<BOOL:${TARADINO_ASAN}>:ASAN::ASAN>
 )
 

@@ -25,7 +25,7 @@ jobs:
       matrix:
         config:
           - name: Linux GCC
-            os: ubuntu-latest
+            os: ubuntu-26.04
             compiler: gcc
             shell: bash
             extra-options: -DTARADINO_WARNINGS_AS_ERRORS=ON
@@ -62,15 +62,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install \
             cmake \
-            libsdl2-dev \
-            libsdl2-mixer-dev
+            libfluidsynth-dev \
+            libsdl3-dev \
+            libsndfile1-dev
 
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
           brew install \
-            sdl2 \
-            sdl2_mixer
+            fluid-synth \
+            libsndfile \
+            sdl3
 
       - name: Install dependencies (MSYS2)
         if: matrix.config.shell == 'msys2 {0}'
@@ -81,8 +83,9 @@ jobs:
           install: >-
             ${{ matrix.config.msys-env }}-gcc
             ${{ matrix.config.msys-env }}-cmake
-            ${{ matrix.config.msys-env }}-SDL2
-            ${{ matrix.config.msys-env }}-SDL2_mixer
+            ${{ matrix.config.msys-env }}-sdl3
+            ${{ matrix.config.msys-env }}-fluidsynth
+            ${{ matrix.config.msys-env }}-libsndfile
 
       - uses: actions/checkout@v4
 

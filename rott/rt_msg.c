@@ -127,7 +127,7 @@ void InitializeMessages(void)
 		}
 	}
 
-	MSG.messageon = false;
+	RTMSG.messageon = false;
 
 	LastMessageTime = 0;
 	UpdateMessageBackground = 0;
@@ -589,9 +589,9 @@ void UpdateModemMessage(int num, char c)
 {
 	int i;
 
-	Messages[num].text[MSG.length - 1] = (byte)c;
-	Messages[num].text[MSG.length] = (byte)'_';
-	MSG.length++;
+	Messages[num].text[RTMSG.length - 1] = (byte)c;
+	Messages[num].text[RTMSG.length] = (byte)'_';
+	RTMSG.length++;
 
 	for (i = 0; i < TotalMessages; i++)
 	{
@@ -617,9 +617,9 @@ void ModemMessageDeleteChar(int num)
 {
 	int i;
 
-	MSG.length--;
-	Messages[num].text[MSG.length] = (byte)0;
-	Messages[num].text[MSG.length - 1] = (byte)'_';
+	RTMSG.length--;
+	Messages[num].text[RTMSG.length] = (byte)0;
+	Messages[num].text[RTMSG.length - 1] = (byte)'_';
 
 	for (i = 0; i < TotalMessages; i++)
 	{
@@ -696,35 +696,35 @@ void DrawPlayerSelectionMenu(void)
 */
 void FinishModemMessage(int num, boolean send)
 {
-	if ((!MSG.inmenu) && (MSG.length > 0))
+	if ((!RTMSG.inmenu) && (RTMSG.length > 0))
 	{
-		Messages[num].text[MSG.length - 1] = (byte)0;
-		MSG.length--;
+		Messages[num].text[RTMSG.length - 1] = (byte)0;
+		RTMSG.length--;
 	}
 
-	if ((send == true) && ((MSG.length > 0) || (MSG.remoteridicule != -1)))
+	if ((send == true) && ((RTMSG.length > 0) || (RTMSG.remoteridicule != -1)))
 	{
-		if ((MSG.directed) && (!MSG.inmenu))
+		if ((RTMSG.directed) && (!RTMSG.inmenu))
 		{
 			DrawPlayerSelectionMenu();
-			MSG.messageon = true;
-			MSG.inmenu = true;
+			RTMSG.messageon = true;
+			RTMSG.inmenu = true;
 			return;
 		}
 
-		MSG.messageon = false;
-		if (MSG.remoteridicule != -1)
+		RTMSG.messageon = false;
+		if (RTMSG.remoteridicule != -1)
 		{
-			AddRemoteRidiculeCommand(consoleplayer, MSG.towho,
-									 MSG.remoteridicule);
+			AddRemoteRidiculeCommand(consoleplayer, RTMSG.towho,
+									 RTMSG.remoteridicule);
 		}
-		if (MSG.length > 0)
+		if (RTMSG.length > 0)
 		{
-			AddTextMessage(Messages[num].text, MSG.length, MSG.towho);
+			AddTextMessage(Messages[num].text, RTMSG.length, RTMSG.towho);
 		}
 	}
 
-	if (MSG.inmenu)
+	if (RTMSG.inmenu)
 	{
 		DeletePriorityMessage(MSG_NAMEMENU);
 	}
