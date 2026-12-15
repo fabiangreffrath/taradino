@@ -82,16 +82,24 @@ typedef struct
 	int (*FadeActive)(void);
 } music_module_t;
 
-extern music_module_t sdl_music_module;
+extern music_module_t fluid_music_module;
 extern music_module_t adl_music_module;
 extern const int num_music_modules;
 
 extern unsigned char *music_songdata;
 extern size_t music_songdatasize;
 extern int music_loopflag;
+extern int music_volume;
 extern double float_music_volume;
 
 extern char *soundfont_cfg;
+
+// Provided by the mixer in fx_mixer.c. The hook is called from the audio
+// thread to render interleaved stereo frames; it runs with the audio lock held.
+void FX_SetMusicHook(void (*hook)(short *buffer, int frames));
+void FX_LockAudio(void);
+void FX_UnlockAudio(void);
+int FX_GetSampleRate(void);
 
 int MUSIC_Init(int mode);
 int MUSIC_Shutdown(void);

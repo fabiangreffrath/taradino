@@ -8,9 +8,11 @@ game on modern operating systems, including Linux, Windows, and macOS.
 
 Portability fixes include support for 64-bit and big-endian systems.
 
-This port makes use of the Simple Direct Media Layer, or SDL, and an additional
-library named SDL_mixer.
-Optional OPL3/AdLib music synthesis is supported by using libADLMIDI.
+This port makes use of the Simple Direct Media Layer, or SDL. Sound effects are
+decoded with libsndfile and MIDI music is synthesized with FluidSynth and a
+soundfont.
+Optional OPL3/AdLib music synthesis is supported by using libADLMIDI, which is
+also used as a fallback if no soundfont can be found.
 
 ## Features
 
@@ -48,7 +50,8 @@ on the detected version.
 ## Building
 
 Building Taradino requires GCC (or another C99 compiler), CMake, the
-development packages for SDL2 and SDL2_Mixer (and libADLMIDI, if you like).
+development packages for SDL2, libsndfile and FluidSynth (and libADLMIDI, if
+you like).
 After installing, you can run the following commands to build:
 
 ```sh

@@ -1,17 +1,16 @@
 /*
- * A reimplementation of Jim Dose's FX_MAN routines, using  SDL_mixer 1.2.
+ * A reimplementation of Jim Dose's FX_MAN routines, using SDL.
  *   Whee. FX_MAN is also known as the "Apogee Sound System", or "ASS" for
  *   short. How strangely appropriate that seems.
  *
  * Written by Ryan C. Gordon. (icculus@clutteredmind.org)
  */
 
-#include "SDL_mixer.h"
-
+#include "rt_cfg.h"
 #include "rt_util.h"
 #include "music.h"
 
-static music_module_t *music_modules[] = { NULL, &sdl_music_module,
+static music_module_t *music_modules[] = { NULL, &fluid_music_module,
 #if defined(HAVE_ADLMIDI)
 										   &adl_music_module
 #endif
@@ -23,14 +22,15 @@ const int num_music_modules = arrlen(music_modules);
 unsigned char *music_songdata = NULL;
 size_t music_songdatasize = 0;
 int music_loopflag = MUSIC_PlayOnce;
+int music_volume = 255;
 double float_music_volume;
 
 int MUSIC_Init(int mode)
 {
-	int snd_samplerate;
-	if (Mix_QuerySpec(&snd_samplerate, NULL, NULL) == 0)
+	const int snd_samplerate = FX_GetSampleRate();
+	if (snd_samplerate == 0)
 	{
-		Error("SDL2_Mixer needs to be initialized first!\n");
+		Error("The audio device needs to be initialized first!\n");
 	}
 
 	if (music_module)
@@ -40,7 +40,26 @@ int MUSIC_Init(int mode)
 
 	music_module = music_modules[mode];
 
-	return music_module ? music_module->Init(snd_samplerate) : MUSIC_Ok;
+	if (!music_module)
+	{
+		return MUSIC_Ok;
+	}
+
+	const int status = music_module->Init(snd_samplerate);
+
+#if defined(HAVE_ADLMIDI)
+	// Fall back to libADLMIDI if FluidSynth has no soundfont to work with.
+	if (status != MUSIC_Ok && music_module == &fluid_music_module)
+	{
+		printf(" Falling back to libADLMIDI.\n");
+		MusicMode = 2;
+		music_module = &adl_music_module;
+
+		return music_module->Init(snd_samplerate);
+	}
+#endif
+
+	return status;
 }
 
 int MUSIC_Shutdown(void)
@@ -55,8 +74,10 @@ int MUSIC_Shutdown(void)
 
 void MUSIC_SetVolume(int volume)
 {
+	FX_LockAudio();
+	music_volume = volume;
 	float_music_volume = ADL_GAIN_SCALE * (volume / 255.0);
-	Mix_VolumeMusic((volume + 1) >> 1); // convert 0-255 to 0-128.
+	FX_UnlockAudio();
 }
 
 int MUSIC_SongPlaying(void)

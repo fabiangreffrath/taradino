@@ -1,8 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "dependencies": [
+    "fluidsynth",
     "libadlmidi",
-    "sdl2",
-    "sdl2-mixer"
+    "libsndfile",
+    "sdl2"
   ]
 }

@@ -18,8 +18,8 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
-#include "SDL.h"
-#include "SDL_mixer.h"
+#include <SDL3/SDL.h>
+#include <sndfile.h>
 
 #include "rt_def.h"
 #include "w_wad.h"
@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "fx_man.h"
 #include "rt_sound.h"
 
+#include "music.h"
 #include "snd_tables.h"
 
 #define MAX_CHANNELS 8
@@ -43,6 +44,114 @@ static struct
 } channels[MAX_CHANNELS];
 
 static int FX_Installed = 0;
+
+typedef struct
+{
+	Sint16 *samples; // mono, at the sample rate of the audio device
+	Uint32 frames;
+} sample_t;
+
+static struct
+{
+	const sample_t *sample;
+	Uint32 pos;
+	float pan_left, pan_right;
+} voices[MAX_CHANNELS];
+
+static SDL_AudioStream *audio_stream;
+static int snd_samplerate = 44100;
+static float master_gain = 1.0f;
+static void (*music_hook)(short *buffer, int frames);
+
+void FX_LockAudio(void)
+{
+	if (audio_stream)
+	{
+		SDL_LockAudioStream(audio_stream);
+	}
+}
+
+void FX_UnlockAudio(void)
+{
+	if (audio_stream)
+	{
+		SDL_UnlockAudioStream(audio_stream);
+	}
+}
+
+int FX_GetSampleRate(void)
+{
+	return audio_stream ? snd_samplerate : 0;
+}
+
+void FX_SetMusicHook(void (*hook)(short *buffer, int frames))
+{
+	FX_LockAudio();
+	music_hook = hook;
+	FX_UnlockAudio();
+}
+
+// Renders music and all active voices into interleaved stereo samples.
+static void mix_frames(Sint16 *buffer, const int frames)
+{
+	memset(buffer, 0, frames * 2 * sizeof(*buffer));
+
+	if (music_hook)
+	{
+		music_hook(buffer, frames);
+	}
+
+	for (int i = 0; i < MAX_CHANNELS; i++)
+	{
+		const sample_t *const sample = voices[i].sample;
+
+		if (!sample)
+		{
+			continue;
+		}
+
+		const float gain_left = master_gain * voices[i].pan_left;
+		const float gain_right = master_gain * voices[i].pan_right;
+		const Sint16 *const src = sample->samples + voices[i].pos;
+		const int count =
+			SDL_min(frames, (int)(sample->frames - voices[i].pos));
+
+		for (int j = 0; j < count; j++)
+		{
+			buffer[2 * j] = SDL_clamp(buffer[2 * j] + (int)(src[j] * gain_left),
+									  SDL_MIN_SINT16, SDL_MAX_SINT16);
+			buffer[2 * j + 1] =
+				SDL_clamp(buffer[2 * j + 1] + (int)(src[j] * gain_right),
+						  SDL_MIN_SINT16, SDL_MAX_SINT16);
+		}
+
+		voices[i].pos += count;
+
+		if (voices[i].pos >= sample->frames)
+		{
+			voices[i].sample = NULL;
+		}
+	}
+}
+
+static void SDLCALL audio_callback(void *userdata, SDL_AudioStream *stream,
+								   int additional_amount, int total_amount)
+{
+	Sint16 buffer[2 * 512];
+
+	(void)userdata;
+	(void)total_amount;
+
+	while (additional_amount >= (int)(2 * sizeof(*buffer)))
+	{
+		const int frames =
+			SDL_min(additional_amount / (int)(2 * sizeof(*buffer)), 512);
+
+		mix_frames(buffer, frames);
+		SDL_PutAudioStreamData(stream, buffer, frames * 2 * sizeof(*buffer));
+		additional_amount -= frames * 2 * sizeof(*buffer);
+	}
+}
 
 /**********************************************************************
    module: MULTIVOC.C
@@ -119,7 +228,10 @@ static int MV_SetPan(int handle, int vol, int left, int right)
 {
 	CHECK_HANDLE(handle);
 
-	Mix_SetPanning(handle, left, right);
+	FX_LockAudio();
+	voices[handle].pan_left = left / 255.0f;
+	voices[handle].pan_right = right / 255.0f;
+	FX_UnlockAudio();
 
 	return FX_Ok;
 }
@@ -175,16 +287,9 @@ void FX_SetReverb(int reverb)
 
 void FX_SetVolume(int volume)
 {
-#if SDL_MIXER_VERSION_ATLEAST(2, 6, 0)
-	Mix_MasterVolume(volume >> 1);
-#else
-	int i;
-
-	for (i = 0; i < MAX_CHANNELS; i++)
-	{
-		Mix_Volume(i, volume >> 1);
-	}
-#endif
+	FX_LockAudio();
+	master_gain = (volume >> 1) / 128.0f;
+	FX_UnlockAudio();
 }
 
 char *FX_ErrorString(int ErrorNumber)
@@ -198,7 +303,9 @@ int FX_StopSound(int handle)
 
 	if (channels[handle].sfx)
 	{
-		Mix_HaltChannel(handle);
+		FX_LockAudio();
+		voices[handle].sample = NULL;
+		FX_UnlockAudio();
 
 		if (channels[handle].sfx->count)
 		{
@@ -212,8 +319,6 @@ int FX_StopSound(int handle)
 }
 
 // Calculate slice size, the result must be a power of two.
-
-static int snd_samplerate = 44100;
 
 static int GetSliceSize(void)
 {
@@ -241,38 +346,41 @@ static int GetSliceSize(void)
 
 int FX_SetupCard(void)
 {
-	Uint16 mix_format;
-	int mix_channels;
+	SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, snd_samplerate };
+	SDL_AudioSpec device_spec;
+	char hint[16];
 
-	if (SDL_Init(SDL_INIT_AUDIO) < 0)
+	if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
 	{
 		fprintf(stderr, "\n Couldn't initialize SDL audio: %s", SDL_GetError());
 		return FX_Error;
 	}
 
-	if (Mix_OpenAudioDevice(snd_samplerate, AUDIO_S16SYS, 2, GetSliceSize(),
-							NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
+	// Follow the sample rate of the audio device.
+	if (SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+								 &device_spec, NULL) &&
+		device_spec.freq > 0)
 	{
-		fprintf(stderr, "\n Couldn't open audio with desired format.");
+		snd_samplerate = spec.freq = device_spec.freq;
+	}
+
+	SDL_snprintf(hint, sizeof(hint), "%d", GetSliceSize());
+	SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, hint);
+
+	audio_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+											 &spec, audio_callback, NULL);
+
+	if (!audio_stream)
+	{
+		fprintf(stderr, "\n Couldn't open audio with desired format: %s",
+				SDL_GetError());
 		return FX_Error;
 	}
 
-	// [FG] feed actual sample frequency back into config variable
-	Mix_QuerySpec(&snd_samplerate, &mix_format, &mix_channels);
+	printf("\n Configured audio device with %.1f kHz (S16), %d channels.",
+		   (float)snd_samplerate / 1000, spec.channels);
 
-	printf("\n Configured audio device with %.1f kHz (%s%d%s), %d channels.",
-		   (float)snd_samplerate / 1000,
-		   SDL_AUDIO_ISFLOAT(mix_format)	? "F"
-		   : SDL_AUDIO_ISSIGNED(mix_format) ? "S"
-											: "U",
-		   (int)SDL_AUDIO_BITSIZE(mix_format),
-		   SDL_AUDIO_BITSIZE(mix_format) > 8
-			   ? (SDL_AUDIO_ISBIGENDIAN(mix_format) ? "MSB" : "LSB")
-			   : "",
-		   mix_channels);
-
-	// [FG] let SDL_Mixer do the actual sound mixing
-	Mix_AllocateChannels(MAX_CHANNELS);
+	SDL_ResumeAudioStreamDevice(audio_stream);
 
 	FX_Installed = true;
 
@@ -283,7 +391,9 @@ int FX_Shutdown(void)
 {
 	if (FX_Installed)
 	{
-		Mix_CloseAudio();
+		SDL_DestroyAudioStream(audio_stream);
+		audio_stream = NULL;
+		music_hook = NULL;
 		FX_Installed = 0;
 	}
 
@@ -291,6 +401,160 @@ int FX_Shutdown(void)
 }
 
 extern int SoundNumber(int x);
+
+typedef struct
+{
+	const unsigned char *data;
+	sf_count_t size, pos;
+} memfile_t;
+
+static sf_count_t memfile_length(void *user)
+{
+	return ((memfile_t *)user)->size;
+}
+
+static sf_count_t memfile_seek(sf_count_t offset, int whence, void *user)
+{
+	memfile_t *const file = user;
+	sf_count_t pos = offset;
+
+	if (whence == SEEK_CUR)
+	{
+		pos += file->pos;
+	}
+	else if (whence == SEEK_END)
+	{
+		pos += file->size;
+	}
+
+	file->pos = SDL_clamp(pos, 0, file->size);
+
+	return file->pos;
+}
+
+static sf_count_t memfile_read(void *ptr, sf_count_t count, void *user)
+{
+	memfile_t *const file = user;
+	const sf_count_t n = SDL_min(count, file->size - file->pos);
+
+	memcpy(ptr, file->data + file->pos, n);
+	file->pos += n;
+
+	return n;
+}
+
+static sf_count_t memfile_tell(void *user)
+{
+	return ((memfile_t *)user)->pos;
+}
+
+// Removes VOC repeat blocks in place, as libsndfile reads them as sample data.
+static int strip_repeat_blocks(unsigned char *data, const int size)
+{
+	int src = size > 21 ? data[20] | (data[21] << 8) : size;
+	int dst = src;
+
+	while (src + 4 <= size && data[src] != 0)
+	{
+		const int type = data[src];
+		const int length =
+			4 + (data[src + 1] | (data[src + 2] << 8) | (data[src + 3] << 16));
+
+		if (src + length > size)
+		{
+			break;
+		}
+
+		if (type != 6 && type != 7)
+		{
+			memmove(data + dst, data + src, length);
+			dst += length;
+		}
+
+		src += length;
+	}
+
+	if (dst < size)
+	{
+		data[dst++] = 0;
+	}
+
+	return dst;
+}
+
+// Decodes a sound lump with libsndfile into mono samples at the device rate.
+static sample_t *load_sample(unsigned char *data, int size)
+{
+	size = strip_repeat_blocks(data, size);
+
+	memfile_t memfile = { data, size, 0 };
+	SF_VIRTUAL_IO io = { memfile_length, memfile_seek, memfile_read, NULL,
+						 memfile_tell };
+	SF_INFO info = { 0 };
+	SNDFILE *const file = sf_open_virtual(&io, SFM_READ, &info, &memfile);
+
+	if (!file)
+	{
+		return NULL;
+	}
+
+	const int channels = info.channels;
+	short *const raw = SDL_malloc(info.frames * channels * sizeof(*raw));
+	Sint16 *samples = SDL_malloc(info.frames * sizeof(*samples));
+	sample_t *sample = SDL_malloc(sizeof(*sample));
+
+	if (!raw || !samples || !sample)
+	{
+		sf_close(file);
+		SDL_free(raw);
+		SDL_free(samples);
+		SDL_free(sample);
+		return NULL;
+	}
+
+	Uint32 frames = sf_readf_short(file, raw, info.frames);
+	sf_close(file);
+
+	for (Uint32 i = 0; i < frames; i++)
+	{
+		int sum = 0;
+
+		for (int c = 0; c < channels; c++)
+		{
+			sum += raw[i * channels + c];
+		}
+
+		samples[i] = sum / channels;
+	}
+
+	SDL_free(raw);
+
+	if (info.samplerate != snd_samplerate)
+	{
+		const SDL_AudioSpec src = { SDL_AUDIO_S16, 1, info.samplerate };
+		const SDL_AudioSpec dst = { SDL_AUDIO_S16, 1, snd_samplerate };
+		Uint8 *converted;
+		int converted_len;
+
+		if (!SDL_ConvertAudioSamples(&src, (const Uint8 *)samples,
+									 frames * sizeof(*samples), &dst,
+									 &converted, &converted_len))
+		{
+			SDL_free(samples);
+			SDL_free(sample);
+			return NULL;
+		}
+
+		SDL_free(samples);
+		samples = (Sint16 *)converted;
+		frames = converted_len / sizeof(*samples);
+	}
+
+	sample->samples = samples;
+	sample->frames = frames;
+
+	return sample;
+}
 
 int FX_Init(void)
 {
@@ -303,18 +567,15 @@ int FX_Init(void)
 
 		if (snd >= 0)
 		{
-			char *data;
+			unsigned char *data;
 			int size;
-			SDL_RWops *rw;
 
 			data = W_CacheLumpNum(snd, PU_STATIC, CvtNull, 1);
 			size = W_LumpLength(snd);
 
-			rw = SDL_RWFromMem(data, size);
-
-			if (!(sounds[i].chunk = Mix_LoadWAV_RW(rw, 1)))
+			if (!(sounds[i].chunk = load_sample(data, size)))
 			{
-				fprintf(stderr, "FX_Init: %s (%s)\n", SDL_GetError(),
+				fprintf(stderr, "FX_Init: %s (%s)\n", sf_strerror(NULL),
 						W_GetNameForNum(snd));
 			}
 
@@ -351,7 +612,11 @@ int FX_SoundActive(int handle)
 {
 	CHECK_HANDLE(handle);
 
-	return Mix_Playing(handle);
+	FX_LockAudio();
+	const int active = (voices[handle].sample != NULL);
+	FX_UnlockAudio();
+
+	return active;
 }
 
 int FX_VoiceAvailable(int priority)
@@ -393,8 +658,12 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 		sounds[sndnum].count++;
 		channels[handle].sfx = &sounds[sndnum];
 
-		Mix_PlayChannelTimed(handle, sounds[sndnum].chunk, 0, -1);
 		FX_Pan3D(handle, angle, distance);
+
+		FX_LockAudio();
+		voices[handle].sample = sounds[sndnum].chunk;
+		voices[handle].pos = 0;
+		FX_UnlockAudio();
 
 		return handle;
 	}

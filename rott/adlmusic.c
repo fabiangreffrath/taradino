@@ -19,8 +19,9 @@ Copyright (C) 2025 Fabian Greffrath
 #if defined(HAVE_ADLMIDI)
 
 #include <limits.h>
-
-#include "SDL_mixer.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
 
 #include <adlmidi.h>
 
@@ -46,18 +47,17 @@ static short soft_clip(const double sample)
 	return (short)(sample < 0.0 ? -out : out);
 }
 
-static void adlmidi_callback(void *dummy, Uint8 *stream, int len)
+static void adlmidi_callback(short *stream16, int frames)
 {
 	if (!is_playing)
 	{
 		return;
 	}
 
-	/* Convert bytes length into total count of samples in all channels */
-	const int total_samples = len / sizeof(short);
+	/* Total count of samples in all channels */
+	const int total_samples = frames * 2;
 
 	/* Take some samples from ADLMIDI */
-	short *const stream16 = (short *)stream;
 	int samples_count = adl_play(midi_player, total_samples, stream16);
 	if (samples_count < 0)
 	{
@@ -65,8 +65,8 @@ static void adlmidi_callback(void *dummy, Uint8 *stream, int len)
 	}
 
 	/* Silence the unfilled tail so stale buffer data is never played. */
-	SDL_memset(stream16 + samples_count, 0,
-	           (total_samples - samples_count) * sizeof(short));
+	memset(stream16 + samples_count, 0,
+		   (total_samples - samples_count) * sizeof(short));
 
 	for (int i = 0; i < samples_count; i++)
 	{
@@ -78,7 +78,7 @@ static void adlmidi_callback(void *dummy, Uint8 *stream, int len)
 		if (music_loopflag == MUSIC_PlayOnce)
 		{
 			is_playing = 0;
-			SDL_memset(stream, 0, len);
+			memset(stream16, 0, total_samples * sizeof(short));
 		}
 		else
 		{
@@ -110,7 +110,7 @@ static int ADL_Init(int samplerate)
 		adl_inited = 1;
 	}
 
-	Mix_HookMusic(adlmidi_callback, NULL);
+	FX_SetMusicHook(adlmidi_callback);
 
 	return MUSIC_Ok;
 }
@@ -134,19 +134,26 @@ static int ADL_StopSong(void)
 
 static int ADL_Shutdown(void)
 {
+	FX_SetMusicHook(NULL);
+
 	return ADL_StopSong();
 }
 
 static int ADL_PlaySong(unsigned char *song, int size, int loopflag)
 {
+	FX_LockAudio();
+
 	if (adl_openData(midi_player, song, size) < 0)
 	{
+		FX_UnlockAudio();
 		fprintf(stderr, "Couldn't open music file: %s\n",
 				adl_errorInfo(midi_player));
 		return MUSIC_Error;
 	}
 
 	is_playing = 1;
+
+	FX_UnlockAudio();
 
 	return MUSIC_Ok;
 }
