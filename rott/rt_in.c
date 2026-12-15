@@ -87,7 +87,7 @@ unsigned short Joy_x, Joy_y;
 
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
-ModemMessage MSG;
+ModemMessage RTMSG;
 
 static SDL_Joystick *sdl_joysticks[MaxJoys];
 static SDL_JoystickID *sdl_joystick_ids;
@@ -403,7 +403,7 @@ static int sdl_key_filter(const SDL_Event *event)
 	} /* if */
 
 	/* HDG: put this above the scancode lookup otherwise it is never reached */
-	if ((event->key.key == SDLK_PAUSE) && event->key.down)
+	if ((event->key.key == SDLK_P) && event->key.down)
 	{
 		PausePressed = true;
 		return (0);
@@ -1334,21 +1334,21 @@ void QueueLetterInput(void)
 
 				// If typing a message, update the text with 'c'
 
-				if (MSG.messageon)
+				if (RTMSG.messageon)
 				{
 					Keystate[scancode] = 0;
 					KeyboardQueue[head] = 0;
-					if (MSG.inmenu)
+					if (RTMSG.inmenu)
 					{
 						if ((c == 'A') || (c == 'a'))
 						{
-							MSG.towho = MSG_DIRECTED_TO_ALL;
+							RTMSG.towho = MSG_DIRECTED_TO_ALL;
 							send = true;
 						}
 
 						if ((gamestate.teamplay) && ((c == 'T') || (c == 't')))
 						{
-							MSG.towho = MSG_DIRECTED_TO_TEAM;
+							RTMSG.towho = MSG_DIRECTED_TO_TEAM;
 							send = true;
 						}
 
@@ -1373,18 +1373,18 @@ void QueueLetterInput(void)
 
 							if (who < numplayers)
 							{
-								MSG.towho = who;
+								RTMSG.towho = who;
 								send = true;
 							}
 						}
 
 						if (send)
 						{
-							MSG.messageon = false;
+							RTMSG.messageon = false;
 							KeyboardQueue[head] = 0;
 							Keyboard[scancode] = 0;
 							LastScan = 0;
-							FinishModemMessage(MSG.textnum, true);
+							FinishModemMessage(RTMSG.textnum, true);
 						}
 					}
 					else if ((scancode >= sc_1) && (scancode <= sc_0) &&
@@ -1396,12 +1396,12 @@ void QueueLetterInput(void)
 
 						if (CommbatMacros[msg].avail)
 						{
-							MSG.length = strlen(CommbatMacros[msg].macro) + 1;
-							strcpy(Messages[MSG.textnum].text,
+							RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
+							strcpy(Messages[RTMSG.textnum].text,
 								   CommbatMacros[msg].macro);
 
-							MSG.messageon = false;
-							FinishModemMessage(MSG.textnum, true);
+							RTMSG.messageon = false;
+							FinishModemMessage(RTMSG.textnum, true);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
 							Keyboard[sc_Escape] = 0;
@@ -1409,10 +1409,10 @@ void QueueLetterInput(void)
 						}
 						else
 						{
-							MSG.messageon = false;
-							MSG.directed = false;
+							RTMSG.messageon = false;
+							RTMSG.directed = false;
 
-							FinishModemMessage(MSG.textnum, false);
+							FinishModemMessage(RTMSG.textnum, false);
 							AddMessage("No macro.", MSG_MACRO);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
@@ -1420,9 +1420,9 @@ void QueueLetterInput(void)
 							LastScan = 0;
 						}
 					}
-					else if (MSG.length < MAXMESSAGELENGTH)
+					else if (RTMSG.length < MAXMESSAGELENGTH)
 					{
-						UpdateModemMessage(MSG.textnum, c);
+						UpdateModemMessage(RTMSG.textnum, c);
 					}
 				}
 			}
@@ -1430,26 +1430,26 @@ void QueueLetterInput(void)
 			{
 				// If typing a message, check for special characters
 
-				if (MSG.messageon && MSG.inmenu)
+				if (RTMSG.messageon && RTMSG.inmenu)
 				{
 					if (scancode == sc_Escape)
 					{
-						MSG.messageon = false;
-						MSG.directed = false;
-						FinishModemMessage(MSG.textnum, false);
+						RTMSG.messageon = false;
+						RTMSG.directed = false;
+						FinishModemMessage(RTMSG.textnum, false);
 						KeyboardQueue[head] = 0;
 						Keyboard[sc_Enter] = 0;
 						Keyboard[sc_Escape] = 0;
 						LastScan = 0;
 					}
 				}
-				else if (MSG.messageon && !MSG.inmenu)
+				else if (RTMSG.messageon && !RTMSG.inmenu)
 				{
 					if ((scancode >= sc_F1) && (scancode <= sc_F10))
 					{
-						MSG.remoteridicule = scancode - sc_F1;
-						MSG.messageon = false;
-						FinishModemMessage(MSG.textnum, true);
+						RTMSG.remoteridicule = scancode - sc_F1;
+						RTMSG.messageon = false;
+						FinishModemMessage(RTMSG.textnum, true);
 						KeyboardQueue[head] = 0;
 						Keyboard[sc_Enter] = 0;
 						Keyboard[sc_Escape] = 0;
@@ -1460,16 +1460,16 @@ void QueueLetterInput(void)
 					{
 						case sc_BackSpace:
 							KeyboardQueue[head] = 0;
-							if (MSG.length > 1)
+							if (RTMSG.length > 1)
 							{
-								ModemMessageDeleteChar(MSG.textnum);
+								ModemMessageDeleteChar(RTMSG.textnum);
 							}
 							Keystate[scancode] = 0;
 							break;
 
 						case sc_Enter:
-							MSG.messageon = false;
-							FinishModemMessage(MSG.textnum, true);
+							RTMSG.messageon = false;
+							FinishModemMessage(RTMSG.textnum, true);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
 							Keyboard[sc_Escape] = 0;
@@ -1478,9 +1478,9 @@ void QueueLetterInput(void)
 							break;
 
 						case sc_Escape:
-							MSG.messageon = false;
-							MSG.directed = false;
-							FinishModemMessage(MSG.textnum, false);
+							RTMSG.messageon = false;
+							RTMSG.directed = false;
+							FinishModemMessage(RTMSG.textnum, false);
 							KeyboardQueue[head] = 0;
 							Keyboard[sc_Enter] = 0;
 							Keyboard[sc_Escape] = 0;

@@ -1765,7 +1765,7 @@ fromloadedgame:
 		SyncToServer();
 
 		// Don't allow player to quit if entering message
-		canquit = !MSG.messageon;
+		canquit = !RTMSG.messageon;
 
 		PollKeyboard();
 
@@ -1854,7 +1854,7 @@ fromloadedgame:
 
 		if (BATTLEMODE)
 		{
-			if (MSG.messageon == false)
+			if (RTMSG.messageon == false)
 			{
 				CheckRemoteRidicule(LastScan);
 			}
@@ -2009,30 +2009,30 @@ void PollKeyboard(void)
 		autopressed = false;
 	}
 
-	if ((MSG.messageon == false) && (!quitactive))
+	if ((RTMSG.messageon == false) && (!quitactive))
 	{
 		if ((Keyboard[buttonscan[bt_message]]) && (BATTLEMODE))
 		{
 			// Send message to all
-			MSG.messageon = true;
-			MSG.directed = false;
-			MSG.inmenu = false;
-			MSG.remoteridicule = -1;
-			MSG.towho = MSG_DIRECTED_TO_ALL;
-			MSG.textnum = AddMessage("_", MSG_MODEM);
-			MSG.length = 1;
+			RTMSG.messageon = true;
+			RTMSG.directed = false;
+			RTMSG.inmenu = false;
+			RTMSG.remoteridicule = -1;
+			RTMSG.towho = MSG_DIRECTED_TO_ALL;
+			RTMSG.textnum = AddMessage("_", MSG_MODEM);
+			RTMSG.length = 1;
 			DeletePriorityMessage(MSG_MACRO);
 		}
 		else if ((Keyboard[buttonscan[bt_directmsg]]) && (BATTLEMODE))
 		{
 			// Send directed message
-			MSG.messageon = true;
-			MSG.directed = true;
-			MSG.inmenu = false;
-			MSG.remoteridicule = -1;
-			MSG.towho = 0;
-			MSG.textnum = AddMessage("_", MSG_MODEM);
-			MSG.length = 1;
+			RTMSG.messageon = true;
+			RTMSG.directed = true;
+			RTMSG.inmenu = false;
+			RTMSG.remoteridicule = -1;
+			RTMSG.towho = 0;
+			RTMSG.textnum = AddMessage("_", MSG_MODEM);
+			RTMSG.length = 1;
 			DeletePriorityMessage(MSG_MACRO);
 		}
 		if (buttonpoll[bt_map])

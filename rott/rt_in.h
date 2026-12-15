@@ -138,7 +138,7 @@ extern unsigned short Joy_x, Joy_y;
 
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
-extern ModemMessage MSG;
+extern ModemMessage RTMSG;
 
 extern const char ScanChars[128];
 
