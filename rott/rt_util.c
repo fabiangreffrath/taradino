@@ -20,7 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "rt_def.h"
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #ifdef _MSC_VER
 #include <direct.h>
@@ -941,7 +941,7 @@ void SwapIntelShortArray(short *s, int num)
 void GetPalette(char *palette)
 {
 	int i;
-	SDL_Palette *pal = VL_GetVideoSurface()->format->palette;
+	SDL_Palette *pal = SDL_GetSurfacePalette(VL_GetVideoSurface());
 
 	for (i = 0; i < 256; i++)
 	{
@@ -1030,10 +1030,10 @@ void VL_FillPalette(int red, int green, int blue)
 		cmap[i].a = 255;
 	}
 
-	SDL_SetPaletteColors(sdl_surface->format->palette, cmap, 0, 256);
+	SDL_SetPaletteColors(SDL_GetSurfacePalette(sdl_surface), cmap, 0, 256);
 	if (unstretch_sdl_surface)
-		SDL_SetPaletteColors(unstretch_sdl_surface->format->palette, cmap, 0,
-							 256);
+		SDL_SetPaletteColors(SDL_GetSurfacePalette(unstretch_sdl_surface), cmap,
+							 0, 256);
 }
 
 //===========================================================================
@@ -1080,10 +1080,10 @@ void VL_SetPalette(byte *palette)
 		cmap[i].a = 255;
 	}
 
-	SDL_SetPaletteColors(sdl_surface->format->palette, cmap, 0, 256);
+	SDL_SetPaletteColors(SDL_GetSurfacePalette(sdl_surface), cmap, 0, 256);
 	if (unstretch_sdl_surface)
-		SDL_SetPaletteColors(unstretch_sdl_surface->format->palette, cmap, 0,
-							 256);
+		SDL_SetPaletteColors(SDL_GetSurfacePalette(unstretch_sdl_surface), cmap,
+							 0, 256);
 }
 
 //===========================================================================
@@ -1102,7 +1102,7 @@ void VL_SetPalette(byte *palette)
 void VL_GetPalette(byte *palette)
 {
 	int i;
-	SDL_Palette *pal = VL_GetVideoSurface()->format->palette;
+	SDL_Palette *pal = SDL_GetSurfacePalette(VL_GetVideoSurface());
 
 	for (i = 0; i < 256; i++)
 	{

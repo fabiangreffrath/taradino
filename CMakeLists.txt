@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.10)
 set(X_VCPKG_APPLOCAL_DEPS_INSTALL ON)
 
 project(taradino
-	DESCRIPTION "SDL2 port of Rise of the Triad"
+	DESCRIPTION "SDL3 port of Rise of the Triad"
 	HOMEPAGE_URL "https://github.com/fabiangreffrath/taradino/"
 	LANGUAGES C
 	VERSION 2026.11.29
@@ -35,7 +35,7 @@ include(GNUInstallDirs)
 # Dependencies
 #
 
-find_package(SDL2 REQUIRED CONFIG)
+find_package(SDL3 REQUIRED CONFIG)
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
 	pkg_check_modules(SndFile IMPORTED_TARGET GLOBAL sndfile)
@@ -86,8 +86,7 @@ target_compile_definitions(taradino PRIVATE
 )
 
 target_link_libraries(taradino PRIVATE
-	$<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
-	$<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
+	$<IF:$<TARGET_EXISTS:SDL3::SDL3>,SDL3::SDL3,SDL3::SDL3-static>
 	FluidSynth::libfluidsynth
 	SndFile::sndfile
 	$<$<BOOL:${TARADINO_ASAN}>:ASAN::ASAN>

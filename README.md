@@ -50,7 +50,7 @@ on the detected version.
 ## Building
 
 Building Taradino requires GCC (or another C99 compiler), CMake, the
-development packages for SDL2, libsndfile and FluidSynth (and libADLMIDI, if
+development packages for SDL3, libsndfile and FluidSynth (and libADLMIDI, if
 you like).
 After installing, you can run the following commands to build:
 

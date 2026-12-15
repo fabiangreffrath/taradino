@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Ported from SDL2 to SDL3.
 - Replaced the SDL_mixer dependency by an own sound effect mixer on top of the
   SDL audio stream API. Sound effects are now decoded with libsndfile, and MIDI
   music is synthesized with FluidSynth directly. Soundfonts are still looked up

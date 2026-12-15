@@ -4,6 +4,6 @@
     "fluidsynth",
     "libadlmidi",
     "libsndfile",
-    "sdl2"
+    "sdl3"
   ]
 }
