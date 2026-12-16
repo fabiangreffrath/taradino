@@ -80,6 +80,7 @@ jobs:
             fluid-synth \
             libsndfile \
             pkg-config \
+            readline \
             sdl3
 
       - name: Install dependencies (MSYS2)
