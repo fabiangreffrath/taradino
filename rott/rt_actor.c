@@ -431,8 +431,7 @@ boolean Masterdisk;
 static objtype *SNAKEHEAD, *SNAKEEND, *PARTICLE_GENERATOR, *EXPLOSIONS;
 static int OLDTILEX, OLDTILEY;
 
-static char *debugstr[] = {
-
+static const char *const debugstr[48] = {
 	"inerttype",	  "player",		   "lowguard",
 	"highguard",	  "overpatrol",	   "strikeguard",
 	"blitzguard",	  "triadenforcer", "deathmonk",
