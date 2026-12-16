@@ -79,7 +79,6 @@ jobs:
           brew install \
             fluid-synth \
             libsndfile \
-            pkgconf \
             sdl3
 
       - name: Install dependencies (MSYS2)
@@ -109,6 +108,7 @@ jobs:
       - name: Configure
         env:
           CC: ${{ matrix.config.compiler }}
+          PKG_CONFIG_PATH: /opt/homebrew/Cellar/readline/8.3.6/lib/pkgconfig
         run: >-
           cmake -B build
           ${{ matrix.config.extra-options }}
@@ -129,7 +129,7 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Build
-        run: cmake --build build --config Release -v
+        run: cmake --build build --config Release
 
       - name: Install
         if: ${{ matrix.config.name == 'MSVC x64' }}
