@@ -203,7 +203,6 @@ done:
 	SDL_DestroySurface(windowsurface0);
 	SDL_DestroySurface(windowsurface1);
 	SDL_DestroyTexture(texture);
-	SDL_DestroyRenderer(renderer);
 
 	return 0;
 }
