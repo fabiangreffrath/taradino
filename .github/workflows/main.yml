@@ -82,6 +82,9 @@ jobs:
             pkg-config \
             readline \
             sdl3
+          pkg-config --modversion fluidsynth
+          pkg-config --libs fluidsynth
+          pkg-config --modversion readline
 
       - name: Install dependencies (MSYS2)
         if: matrix.config.shell == 'msys2 {0}'
