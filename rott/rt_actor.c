@@ -431,7 +431,7 @@ boolean Masterdisk;
 static objtype *SNAKEHEAD, *SNAKEEND, *PARTICLE_GENERATOR, *EXPLOSIONS;
 static int OLDTILEX, OLDTILEY;
 
-static const char *const debugstr[48] = {
+static const char *const debugstr[50] = {
 	"inerttype",	  "player",		   "lowguard",
 	"highguard",	  "overpatrol",	   "strikeguard",
 	"blitzguard",	  "triadenforcer", "deathmonk",
@@ -447,7 +447,8 @@ static const char *const debugstr[48] = {
 	"dm_weapon",	  "dm_heatseek",   "dm_spit",
 	"p_bazooka",	  "p_firebomb",	   "p_heatseek",
 	"p_drunkmissile", "p_firewall",	   "p_splitmissile",
-	"p_kes",		  "p_godball",	   "collectorobj"
+	"p_kes",		  "p_godball",	   "collectorobj",
+	"diskobj",		  "rainobj"
 };
 
 static int starthitpoints[4][NUMENEMIES + 2] =
