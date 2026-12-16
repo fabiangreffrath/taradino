@@ -191,10 +191,10 @@ static void fluid_callback(short *buffer, int frames)
 
 static void FLUID_Log_Error(int level, const char *message, void *data)
 {
-    (void)level;
-    (void)data;
+	(void)level;
+	(void)data;
 
-    fprintf(stderr, " FluidSynth: \"%s\"\n", message);
+	fprintf(stderr, " FluidSynth: \"%s\"\n", message);
 }
 
 static int FLUID_Init(int samplerate)
@@ -213,7 +213,8 @@ static int FLUID_Init(int samplerate)
 		{
 #if defined(_WIN32)
 			const char *sys = M_getenv("SystemRoot");
-			char *path = M_StringJoin(sys ? sys : "C:\\Windows", "\\System32\\drivers\\gm.dls");
+			char *path = M_StringJoin(sys ? sys : "C:\\Windows",
+									  "\\System32\\drivers\\gm.dls");
 			soundfont = M_FileCaseExists(path);
 			free(path);
 #else
@@ -222,10 +223,10 @@ static int FLUID_Init(int samplerate)
 		}
 
 		fluid_set_log_function(FLUID_PANIC, FLUID_Log_Error, NULL);
-		fluid_set_log_function(FLUID_ERR,   FLUID_Log_Error, NULL);
-		fluid_set_log_function(FLUID_WARN,  NULL,            NULL);
-		fluid_set_log_function(FLUID_INFO,  NULL,            NULL);
-		fluid_set_log_function(FLUID_DBG,   NULL,            NULL);
+		fluid_set_log_function(FLUID_ERR, FLUID_Log_Error, NULL);
+		fluid_set_log_function(FLUID_WARN, NULL, NULL);
+		fluid_set_log_function(FLUID_INFO, NULL, NULL);
+		fluid_set_log_function(FLUID_DBG, NULL, NULL);
 
 		settings = new_fluid_settings();
 		fluid_settings_setnum(settings, "synth.sample-rate", samplerate);
