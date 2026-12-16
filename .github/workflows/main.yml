@@ -82,6 +82,7 @@ jobs:
             pkg-config \
             readline \
             sdl3
+          brew ls --verbose readline
           export PKG_CONFIG_PATH="/usr/local/opt/readline/lib/pkgconfig:$PKG_CONFIG_PATH"
           pkg-config --modversion fluidsynth
           pkg-config --libs fluidsynth
