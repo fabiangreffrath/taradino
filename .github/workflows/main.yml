@@ -129,7 +129,7 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Build
-        run: cmake --build build --config Release
+        run: cmake --build build --config Release -v
 
       - name: Install
         if: ${{ matrix.config.name == 'MSVC x64' }}
