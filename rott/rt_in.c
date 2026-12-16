@@ -368,7 +368,7 @@ static int sdl_key_filter(const SDL_Event *event)
 	} /* if */
 
 	/* HDG: put this above the scancode lookup otherwise it is never reached */
-	if ((event->key.key == SDLK_P) && event->key.down)
+	if ((event->key.key == SDLK_PAUSE) && event->key.down)
 	{
 		PausePressed = true;
 		return (0);
