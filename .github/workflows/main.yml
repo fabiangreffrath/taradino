@@ -82,6 +82,7 @@ jobs:
             pkg-config \
             readline \
             sdl3
+          echo "PKG_CONFIG_PATH=$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
           pkg-config --modversion fluidsynth
           pkg-config --libs fluidsynth
           pkg-config --modversion readline
