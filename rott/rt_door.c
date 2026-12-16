@@ -1999,9 +1999,9 @@ void SpawnMaskedWall(int tilex, int tiley, int which, int flags)
 	int up, dn, lt, rt;
 	int himask;
 	boolean sidepic;
-	int side, middle, above, bottom;
+	int side = -1, middle = -1, above = -1, bottom = -1;
 	maskedwallobj_t *lastmaskobj;
-	boolean metal;
+	boolean metal = false;
 
 	himask = W_GetNumForName("HMSKSTRT") + 1;
 

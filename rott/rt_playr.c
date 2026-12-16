@@ -1565,7 +1565,7 @@ void AutoTargetHorizon(objtype *ob)
 void GunAttack(objtype *ob)
 {
 	playertype *pstate;
-	int damage;
+	int damage = 0;
 
 	M_LINKSTATE(ob, pstate);
 

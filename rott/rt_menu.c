@@ -2766,7 +2766,7 @@ boolean CP_DisplayMsg(char *s, int number)
 	int inactivex;
 	int W_H = 0;
 	int L_Y = 0;
-	int tri;
+	int tri = -1;
 	int QUITPIC;
 	int t;
 
@@ -4146,7 +4146,7 @@ char *DifficultyStrings[4] = { "Easy", "Medium", "Hard", "Crezzy Man" };
 void DrawNewGameDiff(int w)
 
 {
-	int x;
+	int x = 0;
 
 	switch (w)
 	{

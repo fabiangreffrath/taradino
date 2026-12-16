@@ -1571,7 +1571,7 @@ void SetColorLightLevel(int x, int y, visobj_t *sprite, int dir, int color,
 
 void SetWallLightLevel(wallcast_t *post)
 {
-	int la;
+	int la = 0;
 	int lv;
 	int i;
 
@@ -1661,7 +1661,7 @@ void DrawWallPost(wallcast_t *post, byte *buf)
 	int ht;
 	int topscreen;
 	int bottomscreen;
-	byte *src;
+	byte *src = dc_source;
 	byte *src2;
 
 	if (post->lump)
@@ -2394,7 +2394,7 @@ void InterpolateMaskedWall(visobj_t *plane)
 	patch_t *p2;
 	patch_t *p3;
 	boolean drawbottom, drawmiddle, drawtop;
-	int topoffset;
+	int topoffset = 0;
 
 	dx = (plane->x2 - plane->x1 + 1);
 	if (plane->h1 <= 0 || plane->h2 <= 0 || dx == 0)

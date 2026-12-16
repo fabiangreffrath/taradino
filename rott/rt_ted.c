@@ -1636,7 +1636,7 @@ void GetMapFilePath(char *filename, size_t n)
 	else
 		src = ROTTMAPS;
 
-	strncpy(filename, src, n);
+	snprintf(filename, n, "%s", src);
 }
 
 /*
@@ -2403,7 +2403,7 @@ void AssignTeams(void)
 void SetupTeams(void)
 {
 
-	int i, j, rand, sx, sy, ntilex, ntiley, dir, maxdist, currdist, spawnindex,
+	int i, j, rand, sx, sy, ntilex, ntiley, dir = 0, maxdist, currdist, spawnindex = 0,
 		cnt;
 	int locspawned[MAXSPAWNLOCATIONS] = { 0 };
 

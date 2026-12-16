@@ -6887,6 +6887,9 @@ void ActorMovement(objtype *ob)
 		ob->flags &= ~FL_FULLLIGHT;
 	}
 
+	int friction = ACTORFRICTION;
+	int tryz = ob->z + (ob->momentumz >> 16);
+
 	if ((!ob->momentumx) && (!ob->momentumy) && (!ob->momentumz))
 	{
 		if (ob->flags & FL_RIDING)
@@ -6897,7 +6900,6 @@ void ActorMovement(objtype *ob)
 
 	int limitok = 1;
 
-	int friction = ACTORFRICTION;
 	if (!(ob->flags & FL_DYING))
 		friction >>= 1;
 	int ocl = ob->obclass;
@@ -6950,7 +6952,6 @@ void ActorMovement(objtype *ob)
 
 	int tryx = ob->x + ob->momentumx;
 	int tryy = ob->y + ob->momentumy;
-	int tryz = ob->z + (ob->momentumz >> 16);
 
 	if (ocl != playerobj)
 		ob->flags &= ~FL_STUCK;

@@ -335,8 +335,8 @@ void SetPlaneViewSize(void)
 	int s;
 	int floornum;
 	int ceilingnum;
-	int skytop;
-	int skybottom;
+	int skytop = -1;
+	int skybottom = -1;
 
 	sky = 0;
 

@@ -728,7 +728,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 
 				if (cursor)
 				{
-					strcpy(s + cursor - 1, s + cursor);
+					memmove(s + cursor - 1, s + cursor, MaxString - cursor);
 					cursor--;
 					redraw = true;
 					cursormoved = true;
@@ -743,7 +743,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 
 				if (s[cursor])
 				{
-					strcpy(s + cursor, s + cursor + 1);
+					memmove(s + cursor, s + cursor + 1, MaxString - cursor - 1);
 					redraw = true;
 					cursormoved = true;
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
@@ -1020,8 +1020,8 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 
 				if (s[cursor])
 				{
-					strcpy(s + cursor, s + cursor + 1);
-					strcpy(xx + cursor, xx + cursor + 1);
+					memmove(s + cursor, s + cursor + 1, MaxString - cursor - 1);
+					memmove(xx + cursor, xx + cursor + 1, MaxString - cursor - 1);
 					redraw = true;
 					cursormoved = true;
 					MN_PlayMenuSnd(SD_MOVECURSORSND);

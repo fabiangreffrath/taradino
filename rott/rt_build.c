@@ -245,7 +245,7 @@ void DrawPlanePosts(void)
 {
 	int height;
 	byte *buf;
-	byte *shape;
+	byte *shape = menubuf;
 	int lastwall = -2;
 	int i;
 
@@ -383,7 +383,7 @@ void DrawTransformedPlanes(void)
 	int greatest;
 	int height;
 	int i;
-	visobj_t *closest;
+	visobj_t *closest = vislist;
 
 	numvisible = visptr - &vislist[0];
 	if (!numvisible)

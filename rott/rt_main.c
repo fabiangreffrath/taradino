@@ -1292,7 +1292,7 @@ void GameLoop(void)
 				if (!rott_shareware && (playstate == ex_bossdied) &&
 					(gamestate.mapon != 30))
 				{
-					int shape;
+					int shape = -1;
 					lbm_t *LBM;
 					byte *s;
 					patch_t *p;

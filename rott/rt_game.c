@@ -1103,8 +1103,8 @@ void DrawGameString(int x, int y, const char *str, boolean bufferofsonly)
 
 void DrawNumber(int x, int y, int width, int which, boolean bufferofsonly)
 {
-	unsigned int length, c;
-	char *str;
+	unsigned int length = 0, c;
+	char *str = NULL;
 	byte z;
 
 	switch (which)
@@ -1168,7 +1168,7 @@ void DrawNumber(int x, int y, int width, int which, boolean bufferofsonly)
 	}
 
 	c = length <= (unsigned int)width ? 0 : length - width;
-	while (c < length)
+	while (c < length && str)
 	{
 		switch (which)
 		{
@@ -2898,10 +2898,10 @@ void LevelCompleted(exit_t playstate)
 
 {
 	objtype *obj;
-	boolean dobonus;
+	boolean dobonus = false;
 	int i;
 	int kr;
-	int sr;
+	int sr = 0;
 	int tr;
 	int missileratio;
 	int superratio;
