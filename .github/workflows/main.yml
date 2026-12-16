@@ -79,6 +79,7 @@ jobs:
           brew install \
             fluid-synth \
             libsndfile \
+            readline \
             sdl3
 
       - name: Install dependencies (MSYS2)
