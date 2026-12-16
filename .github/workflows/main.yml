@@ -108,8 +108,8 @@ jobs:
       - name: Configure
         env:
           CC: ${{ matrix.config.compiler }}
+          PKG_CONFIG_PATH: /opt/homebrew/Cellar/readline/8.3.6/lib/pkgconfig
         run: >-
-          export PKG_CONFIG_PATH="/opt/homebrew/Cellar/readline/8.3.6/lib/pkgconfig:$PKG_CONFIG_PATH"
           cmake -B build
           ${{ matrix.config.extra-options }}
 
