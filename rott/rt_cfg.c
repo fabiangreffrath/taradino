@@ -565,6 +565,9 @@ boolean ParseConfigFile(void)
 			ConvertStringToPasswordString(&name[0]);
 		}
 
+		// Added after the file format was fixed, so it has to come last.
+		ReadInt("Pause", &buttonscan[bt_pause]);
+
 		if (!MousePresent)
 			mouseenabled = false;
 
@@ -1830,6 +1833,10 @@ void WriteConfig(void)
 	ConvertPasswordStringToString(&passwordtemp[0]);
 	SafeWriteString(file, &passwordtemp[0]);
 	SafeWriteString(file, "\n");
+
+	SafeWriteString(file, "\n;\n");
+	SafeWriteString(file, "; Scan code for the pause key\n");
+	WriteParameter(file, "Pause            ", buttonscan[bt_pause]);
 
 	close(file);
 	inconfig--;

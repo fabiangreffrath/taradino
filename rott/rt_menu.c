@@ -251,14 +251,14 @@ static byte ExtScanCodes[] = // Scan codes with >1 char names
 	{ 1,	0xe,  0xf,	0x1d, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e,
 	  0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58, 0x46, 0x1c,
 	  0x36, 0x37, 0x38, 0x47, 0x49, 0x4f, 0x51, 0x52, 0x53, 0x45,
-	  0x48, 0x50, 0x4b, 0x4d, 0x2a, 0x59, 0x60, 0x00 };
+	  0x48, 0x50, 0x4b, 0x4d, 0x2a, 0x59, 0x60, 0x61, 0x00 };
 
 static char *ExtScanNames[] = // Names corresponding to ExtScanCodes
 	{ "Esc",  "BkSp",  "Tab",	 "Ctrl",  "Space",	"CapLk", "F1",	"F2",
 	  "F3",	  "F4",	   "F5",	 "F6",	  "F7",		"F8",	 "F9",	"F10",
 	  "F11",  "F12",   "SclLk",	 "Enter", "RShift", "PrtSc", "Alt", "Home",
 	  "PgUp", "End",   "PgDn",	 "Ins",	  "Del",	"NumLk", "Up",	"Down",
-	  "Left", "Right", "LShift", "MwUp",  "MwDn",	"" };
+	  "Left", "Right", "LShift", "MwUp",  "MwDn",	"Pause", "" };
 
 //******************************************************************************
 //
@@ -485,12 +485,12 @@ int quicksaveslot = -1;
 //
 //******************************************************************************
 
-char order[21] = { di_west,		  di_east,		  di_north,		  di_south,
+char order[22] = { di_west,		  di_east,		  di_north,		  di_south,
 				   bt_run,		  bt_use,		  bt_attack,	  bt_strafe,
 				   bt_strafeleft, bt_straferight, bt_lookup,	  bt_lookdown,
 				   bt_aimbutton,  bt_horizonup,	  bt_horizondown, bt_swapweapon,
 				   bt_dropweapon, bt_turnaround,  bt_autorun,	  bt_message,
-				   bt_directmsg };
+				   bt_directmsg,  bt_pause };
 
 // bt_pistol, bt_dualpistol, bt_mp40, bt_missileweapon, bt_recordsound,
 
@@ -781,12 +781,12 @@ CP_MenuNames NormalKeyNames[] = {
 	"AIM DOWN           \x9      ", "TOGGLE WEAPON      \x9      ",
 	"DROP WEAPON        \x9      ", "VOLTE-FACE         \x9      ",
 	"AUTORUN            \x9      ", "SEND MESSAGE       \x9      ",
-	"DIRECT MESSAGE     \x9      "
+	"DIRECT MESSAGE     \x9      ", "PAUSE              \x9      "
 };
 
 #define NORMALKEY_X 74
 #define NORMALKEY_Y 16
-CP_iteminfo NormalKeyItems = { NORMALKEY_X,	   17,		   21, 0, 16,
+CP_iteminfo NormalKeyItems = { NORMALKEY_X,	   17,		   22, 0, 16,
 							   NormalKeyNames, mn_tinyfont };
 
 CP_itemtype NormalKeyMenu[] = { { 2, "\0", 'L', { .vv = DefineKey } },
@@ -809,7 +809,8 @@ CP_itemtype NormalKeyMenu[] = { { 2, "\0", 'L', { .vv = DefineKey } },
 								{ 1, "\0", 'A', { .vv = DefineKey } },
 								{ 1, "\0", 'A', { .vv = DefineKey } },
 								{ 1, "\0", 'S', { .vv = DefineKey } },
-								{ 1, "\0", 'D', { .vv = DefineKey } } };
+								{ 1, "\0", 'D', { .vv = DefineKey } },
+								{ 1, "\0", 'P', { .vv = DefineKey } } };
 
 #define NUMCONTROLNAMES 21
 

@@ -174,7 +174,7 @@ extern boolean joypadenabled;
 extern boolean joystickprogressive;
 extern int joystickport;
 extern int joyxmax, joyymax, joyxmin, joyymin;
-extern int buttonscan[NUMBUTTONS];
+extern int buttonscan[NUMKEYBINDINGS];
 extern int buttonmouse[6];
 extern int buttonjoy[8];
 extern boolean buttonpoll[NUMBUTTONS];

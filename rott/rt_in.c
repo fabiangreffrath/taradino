@@ -201,7 +201,7 @@ const char ShiftedScanChars[128] = // Shifted Scan code names with single chars
 	  sc_F12, \
 	  sc_PrintScreen, \
 	  0x46, \
-	  0, \
+	  sc_Pause, \
 	  sc_Insert, \
 	  sc_Home, \
 	  sc_PgUp, \
@@ -366,13 +366,6 @@ static int sdl_key_filter(const SDL_Event *event)
 		ToggleFullScreen();
 		return (0);
 	} /* if */
-
-	/* HDG: put this above the scancode lookup otherwise it is never reached */
-	if ((event->key.key == SDLK_PAUSE) && event->key.down)
-	{
-		PausePressed = true;
-		return (0);
-	}
 
 	k = handle_keypad_enter_hack(event);
 	if (!k)

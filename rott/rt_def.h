@@ -335,6 +335,11 @@ enum
 	NUMBUTTONS
 };
 
+// The pause key is bound like a button, but is no game button. It is handled
+// outside of the button arrays, so that savegames and demos are unaffected.
+#define bt_pause NUMBUTTONS
+#define NUMKEYBINDINGS (NUMBUTTONS + 1)
+
 #define MAXWEAPONS 13
 
 typedef enum

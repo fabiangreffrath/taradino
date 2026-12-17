@@ -60,6 +60,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define sc_F13 0x59
 #define sc_F14 0x60
 #define sc_PrintScreen 0x37
+#define sc_Pause 0x61 // Pause has no real scan code in DOS
 
 #define sc_OpenBracket 0x1a
 #define sc_CloseBracket 0x1b

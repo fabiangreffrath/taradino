@@ -1973,6 +1973,7 @@ void PollKeyboard(void)
 
 {
 	static char autopressed = false;
+	static boolean pause_key_down = false;
 
 	if (demoplayback == true)
 	{
@@ -2011,6 +2012,19 @@ void PollKeyboard(void)
 
 	if ((RTMSG.messageon == false) && (!quitactive))
 	{
+		if (Keyboard[buttonscan[bt_pause]])
+		{
+			if (!pause_key_down)
+			{
+				PausePressed = true;
+			}
+			pause_key_down = true;
+		}
+		else
+		{
+			pause_key_down = false;
+		}
+
 		if ((Keyboard[buttonscan[bt_message]]) && (BATTLEMODE))
 		{
 			// Send message to all
