@@ -1,1 +1,62 @@
+# Build directories
 *build*/
+/out/
+/vcpkg_installed/
+
+# Build files of in-source CMake builds
+/CMakeCache.txt
+/CMakeFiles/
+/CTestTestfile.cmake
+/Makefile
+/build.ninja
+/rules.ninja
+/.ninja_deps
+/.ninja_log
+/cmake_install.cmake
+/install_manifest.txt
+/CMakeUserPresets.json
+
+# Compilation database and language server caches
+/compile_commands.json
+/.cache/
+
+# Compiled files
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.res
+/taradino
+
+# Debugging and profiling output
+core
+core.*
+vgcore.*
+callgrind.out.*
+perf.data*
+
+# Editors and IDEs
+*~
+*.swp
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
+
+# Leftovers of patching
+*.orig
+*.rej
+
+# Game data and files written by the game when run from the source directory
+*.[wW][aA][dD]
+*.[rR][tT][lL]
+*.[rR][tT][lL][xX]
+*.[rR][tT][cC]
+*.[rR][oO][tT]
+rott[0-9][0-9][0-9][0-9].bmp
