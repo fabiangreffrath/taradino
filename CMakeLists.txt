@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.10...3.15)
 
 # Automatically installs dependencies (vcpkg).
 set(X_VCPKG_APPLOCAL_DEPS_INSTALL ON)
