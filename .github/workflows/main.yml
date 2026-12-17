@@ -80,6 +80,8 @@ jobs:
             fluid-synth \
             libsndfile \
             sdl3
+          # readline is keg-only, so pkg-config needs to be told where to find it.
+          echo "PKG_CONFIG_PATH=$(brew --prefix readline)/lib/pkgconfig" >> "$GITHUB_ENV"
 
       - name: Install dependencies (MSYS2)
         if: matrix.config.shell == 'msys2 {0}'
@@ -108,7 +110,6 @@ jobs:
       - name: Configure
         env:
           CC: ${{ matrix.config.compiler }}
-          PKG_CONFIG_PATH: /opt/homebrew/Cellar/readline/8.3.6/lib/pkgconfig
         run: >-
           cmake -B build
           ${{ matrix.config.extra-options }}
