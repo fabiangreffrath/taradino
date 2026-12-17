@@ -214,7 +214,7 @@ static int FLUID_Init(int samplerate)
 #if defined(_WIN32)
 			const char *sys = M_getenv("SystemRoot");
 			char *path = M_StringJoin(sys ? sys : "C:\\Windows",
-									  "\\System32\\drivers\\gm.dls");
+									  "\\System32\\drivers\\gm.dls", NULL);
 			soundfont = M_FileCaseExists(path);
 			free(path);
 #else
