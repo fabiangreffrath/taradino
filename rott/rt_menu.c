@@ -786,7 +786,7 @@ CP_MenuNames NormalKeyNames[] = {
 
 #define NORMALKEY_X 74
 #define NORMALKEY_Y 16
-CP_iteminfo NormalKeyItems = { NORMALKEY_X,	   17,		   22, 0, 16,
+CP_iteminfo NormalKeyItems = { NORMALKEY_X,	   14,		   22, 0, 16,
 							   NormalKeyNames, mn_tinyfont };
 
 CP_itemtype NormalKeyMenu[] = { { 2, "\0", 'L', { .vv = DefineKey } },
