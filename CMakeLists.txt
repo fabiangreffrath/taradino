@@ -76,7 +76,7 @@ add_executable(taradino ${TARADINO_SOURCES})
 
 set_target_properties(taradino PROPERTIES
 	OUTPUT_NAME ${TARADINO_EXEC}
-	C_STANDARD 99
+	C_STANDARD 11
 	C_STANDARD_REQUIRED ON
 )
 
