@@ -15,6 +15,12 @@
 /cmake_install.cmake
 /install_manifest.txt
 /CMakeUserPresets.json
+/CMakeSettings.json
+/CPackConfig.cmake
+/CPackSourceConfig.cmake
+/_CPack_Packages/
+/taradino-*.zip
+/taradino-*.tar.gz
 
 # Compilation database and language server caches
 /compile_commands.json
@@ -31,6 +37,9 @@
 *.dll
 *.exe
 *.res
+*.pdb
+*.ilk
+*.exp
 /taradino
 
 # Debugging and profiling output
@@ -44,6 +53,7 @@ perf.data*
 *~
 *.swp
 .vscode/
+.vs/
 .idea/
 
 # macOS
