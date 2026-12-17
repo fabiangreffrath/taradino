@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- The pause key can be remapped in the "Customize Keyboard" menu. It is stored as
+  a new `Pause` entry at the end of the configuration file, so existing
+  configuration files remain valid.
+
+### Fixed
+
+- When the game is paused and the menu is left again, the level music is
+  restored and resumes with the game, instead of the menu music staying.
+
 ### Changed
 
 - Ported from SDL2 to SDL3.
