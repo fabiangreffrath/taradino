@@ -1844,11 +1844,16 @@ fromloadedgame:
 				StartupClientControls();
 			}
 
-			if ((playstate == ex_stillplaying) && (GamePaused == false) &&
-				(escaped == true))
+			if ((playstate == ex_stillplaying) && (escaped == true))
 			{
 				MU_StartSong(song_level);
 				MU_RestoreSongPosition();
+
+				// resume the level song only when the game is unpaused
+				if (GamePaused)
+				{
+					MUSIC_Pause();
+				}
 			}
 		}
 
