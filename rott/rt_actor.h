@@ -202,41 +202,6 @@ typedef enum
 
 } classtype;
 
-typedef struct objstruct
-{
-	thingtype which;
-	byte tilex, tiley;
-	fixed x, y, z;
-	int shapenum;
-	unsigned int flags;
-	short ticcount;
-	signed short hitpoints;
-	unsigned short whichactor;
-
-	signed short dirchoosetime;
-	fixed drawx, drawy;
-	classtype obclass;
-	statetype *state;
-	signed char door_to_open;
-	byte areanumber;
-	signed short shapeoffset;
-	int targettilex, targettiley;
-
-	dirtype dir;
-	short angle;
-	short yzangle;
-
-	int soundhandle;
-	int speed;
-	int momentumx, momentumy, momentumz;
-	int temp1, temp2, temp3;
-	void *whatever, *target;
-	struct objstruct *next, *prev;
-	struct objstruct *nextactive, *prevactive;
-	struct objstruct *nextinarea, *previnarea;
-
-} objtype;
-
 typedef struct b_struct
 {
 	int NMErotate;
