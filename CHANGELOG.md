@@ -1,17 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2026.12.18
 
-### Added
-
-- The pause key can be remapped in the "Customize Keyboard" menu. It is stored as
-  a new `Pause` entry at the end of the configuration file, so existing
-  configuration files remain valid.
-
-### Fixed
-
-- When the game is paused and the menu is left again, the level music is
-  restored and resumes with the game, instead of the menu music staying.
+Changes since the 20261129 release.
 
 ### Changed
 
@@ -21,7 +12,33 @@
   music is synthesized with FluidSynth directly. Soundfonts are still looked up
   via the `SDL_SOUNDFONTS` environment variable, the `soundfont` configuration
   parameter and the usual system directories. If none is found, the game falls
-  back to libADLMIDI, if available.
+  back to libADLMIDI, if available. On Windows, the system DLS file `gm.dls`
+  is used as a last resort.
+- The libADLMIDI backend supports pausing, resuming and fading out music.
+- The desktop file is renamed to `io.github.fabiangreffrath.taradino.desktop`
+  and now sets `StartupWMClass`.
+- The code is now compiled as C11, and the CMake policy range is declared as
+  `3.10...3.15`.
+
+### Added
+
+- An AppStream metainfo file is now installed alongside the desktop file.
+- The pause key can be remapped in the "Customize Keyboard" menu. It is stored as
+  a new `Pause` entry at the end of the configuration file, so existing
+  configuration files remain valid.
+
+### Fixed
+
+- When the game is paused and the menu is left again, the level music is
+  restored and resumes with the game, instead of the menu music staying.
+- The boss screen is now only shown on levels that have a known boss, instead of
+  on every level except level 30.
+- Fix a possible crash in `DrawTransformedPlanes` when no visible object is left
+  to draw, and in `DrawWallPost` for columns without a wall texture.
+- Reject illegal message numbers in `CP_DisplayMsg` with an error instead of
+  using an uninitialized picture.
+- Fix an MSVC compiler warning about the `think` function pointer type and some
+  more compiler warnings.
 
 ## 2026.11.29
 

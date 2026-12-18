@@ -63,6 +63,18 @@
   </content_rating>
 
   <releases>
+    <release version="2026.12.18" date="2026-12-18">
+      <description>
+        <p>Changes in this release:</p>
+        <ul>
+          <li>Ported from SDL2 to SDL3, with an own sound effect mixer and MIDI synthesis via FluidSynth or libADLMIDI</li>
+          <li>The pause key can now be remapped in the keyboard menu</li>
+          <li>The level music is restored when the menu is left while the game is paused</li>
+          <li>The boss screen is only shown on levels with a known boss</li>
+          <li>Fixed possible crashes when drawing walls and transformed planes</li>
+        </ul>
+      </description>
+    </release>
     <release version="2026.11.29" date="2026-11-29">
       <description>
         <p>Changes in this release:</p>

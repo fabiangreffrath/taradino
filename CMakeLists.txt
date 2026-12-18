@@ -7,7 +7,7 @@ project(taradino
 	DESCRIPTION "SDL3 port of Rise of the Triad"
 	HOMEPAGE_URL "https://github.com/fabiangreffrath/taradino/"
 	LANGUAGES C
-	VERSION 2026.11.29
+	VERSION 2026.12.18
 )
 
 #
