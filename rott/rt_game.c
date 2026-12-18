@@ -1168,7 +1168,7 @@ void DrawNumber(int x, int y, int width, int which, boolean bufferofsonly)
 	}
 
 	c = length <= (unsigned int)width ? 0 : length - width;
-	while (c < length && str)
+	while (c < length)
 	{
 		switch (which)
 		{
