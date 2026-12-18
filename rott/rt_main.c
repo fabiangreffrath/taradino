@@ -79,6 +79,33 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "vgatext.h"
 
+typedef struct
+{
+	int mapon;
+	const char *portrait, *name;
+} boss_t;
+
+static const boss_t bosses[] = {
+	{ 6, "deadstev", "\"General\" John Darian" },
+	{ 14, "deadjoe", "Sebastian \"Doyle\" Krist" },
+	{ 22, "deadrobo", "the NME" },
+	{ 33, "deadtom", "El Oscuro" },
+};
+
+// Returns the boss that is defeated on the given map, or NULL if there is none.
+static const boss_t *FindBoss(int mapon)
+{
+	for (int i = 0; i < (int)arrlen(bosses); i++)
+	{
+		if (bosses[i].mapon == mapon)
+		{
+			return &bosses[i];
+		}
+	}
+
+	return NULL;
+}
+
 void GameLoop(void);
 void PlayLoop(void);
 void PollKeyboard(void);
@@ -1289,64 +1316,27 @@ void GameLoop(void)
 					gamestate.frame = 0;
 				}
 				StopWind();
-				if (!rott_shareware && (playstate == ex_bossdied) &&
-					(gamestate.mapon != 30))
+				const boss_t *boss = FindBoss(gamestate.mapon);
+
+				if (!rott_shareware && (playstate == ex_bossdied) && boss)
 				{
-					int shape = -1;
 					lbm_t *LBM;
-					byte *s;
 					patch_t *p;
-					char str[50];
 					int width, height;
 
 					LBM = (lbm_t *)W_CacheLumpName("deadboss", PU_CACHE,
 												   Cvt_lbm_t, 1);
 					VL_DecompressLBM(LBM, false);
 					MenuFadeOut();
-					switch (gamestate.mapon)
-					{
-						case 6:
-							shape = W_GetNumForName("deadstev");
-							break;
-						case 14:
-							shape = W_GetNumForName("deadjoe");
-							break;
-						case 22:
-							shape = W_GetNumForName("deadrobo");
-							break;
-						case 33:
-							shape = W_GetNumForName("deadtom");
-							break;
-							//                  default:
-							//                     Error("Boss died on an
-							//                     illegal level\n"); break;
-					}
-					s = W_CacheLumpNum(shape, PU_CACHE, Cvt_patch_t, 1);
-					p = (patch_t *)s;
+
+					const int shape = W_GetNumForName(boss->portrait);
+					p = W_CacheLumpNum(shape, PU_CACHE, Cvt_patch_t, 1);
 					DrawNormalSprite((320 - p->origsize) >> 1,
 									 (230 - (p->height - p->topoffset)) >> 1,
 									 shape);
-					switch (gamestate.mapon)
-					{
-						case 6:
-							strcpy(&str[0], "\"General\" John Darian");
-							break;
-						case 14:
-							strcpy(&str[0], "Sebastian \"Doyle\" Krist");
-							break;
-						case 22:
-							strcpy(&str[0], "the NME");
-							break;
-						case 33:
-							strcpy(&str[0], "El Oscuro");
-							break;
-							//                  default:
-							//                     Error("Boss died on an
-							//                     illegal level\n"); break;
-					}
 					CurrentFont = smallfont;
-					US_MeasureStr(&width, &height, "%s", str);
-					US_ClippedPrint((320 - width) >> 1, 180, str);
+					US_MeasureStr(&width, &height, "%s", boss->name);
+					US_ClippedPrint((320 - width) >> 1, 180, boss->name);
 					VW_UpdateScreen();
 					MenuFadeIn();
 
