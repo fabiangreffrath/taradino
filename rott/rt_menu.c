@@ -2767,7 +2767,7 @@ boolean CP_DisplayMsg(char *s, int number)
 	int inactivex;
 	int W_H = 0;
 	int L_Y = 0;
-	int tri = -1;
+	int tri;
 	int QUITPIC;
 	int t;
 
@@ -2788,26 +2788,24 @@ boolean CP_DisplayMsg(char *s, int number)
 		tri = W_GetNumForName("QUIT01") + number;
 		MN_PlayMenuSnd(SD_WARNINGBOXSND);
 	}
+	else if (number == 11)
+	{
+		tri = W_GetNumForName("tri1pic");
+		MN_PlayMenuSnd(SD_INFOBOXSND);
+	}
+	else if (number == 12)
+	{
+		tri = W_GetNumForName("tri2pic");
+		MN_PlayMenuSnd(SD_QUESTIONBOXSND);
+	}
+	else if (number == 13)
+	{
+		tri = W_GetNumForName("tri1pic");
+		MN_PlayMenuSnd(SD_WARNINGBOXSND);
+	}
 	else
 	{
-		if (number == 11)
-		{
-			tri = W_GetNumForName("tri1pic");
-			MN_PlayMenuSnd(SD_INFOBOXSND);
-		}
-		else
-		{
-			if (number == 12)
-			{
-				tri = W_GetNumForName("tri2pic");
-				MN_PlayMenuSnd(SD_QUESTIONBOXSND);
-			}
-			if (number == 13)
-			{
-				tri = W_GetNumForName("tri1pic");
-				MN_PlayMenuSnd(SD_WARNINGBOXSND);
-			}
-		}
+		Error("CP_DisplayMsg: Illegal message number %d", number);
 	}
 
 	DrawMenuBufPic(Q_X, Q_Y, QUITPIC);
