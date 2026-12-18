@@ -261,7 +261,7 @@ int W_NumLumps(void)
 ====================
 */
 
-int W_CheckNumForName(char *name)
+int W_CheckNumForName(const char *name)
 {
 	char name8[9];
 	lumpinfo_t *lump_p;
@@ -301,7 +301,7 @@ int W_CheckNumForName(char *name)
 ====================
 */
 
-int W_GetNumForName(char *name)
+int W_GetNumForName(const char *name)
 {
 	int i;
 
