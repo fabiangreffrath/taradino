@@ -1661,18 +1661,11 @@ void DrawWallPost(wallcast_t *post, byte *buf)
 	int ht;
 	int topscreen;
 	int bottomscreen;
-	byte *src;
-	byte *src2;
+	byte *src = NULL;
+	byte *src2 = NULL;
 
-	// no wall texture in this column, so there is nothing to draw
-	if (!post->lump)
-	{
-		post->ceilingclip = viewheight;
-		post->floorclip = viewheight - 1;
-		return;
-	}
-
-	src = W_CacheLumpNum(post->lump, PU_CACHE, CvtNull, 1);
+	if (post->lump)
+		src = W_CacheLumpNum(post->lump, PU_CACHE, CvtNull, 1);
 	if (post->alttile != 0)
 	{
 		if (post->alttile == -1)
@@ -1741,8 +1734,11 @@ void DrawWallPost(wallcast_t *post, byte *buf)
 
 	post->ceilingclip = dc_yl;
 	post->floorclip = dc_yh - 1;
-	dc_source = src2 + ((post->texture >> 4) & 0xfc0);
-	R_DrawWallColumn(buf);
+	if (src2)
+	{
+		dc_source = src2 + ((post->texture >> 4) & 0xfc0);
+		R_DrawWallColumn(buf);
+	}
 
 bottomcheck:
 
@@ -1764,8 +1760,11 @@ bottomcheck:
 	else if (dc_yh > viewheight)
 		dc_yh = viewheight;
 	post->floorclip = dc_yh - 1;
-	dc_source = src + ((post->texture >> 4) & 0xfc0);
-	R_DrawWallColumn(buf);
+	if (src)
+	{
+		dc_source = src + ((post->texture >> 4) & 0xfc0);
+		R_DrawWallColumn(buf);
+	}
 }
 
 /*
