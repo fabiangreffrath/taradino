@@ -31,9 +31,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 void W_InitMultipleFiles(char **filenames); // Initialize multiple wads
 void W_InitFile(char *filename);			// Init a single wad file
 
-// Check to see if the named lump exists
 int W_CheckNumForName(const char *name);
-// Get the number for the named lump
 int W_GetNumForName(const char *name);
 char *W_GetNameForNum(int i);	   // Get the name for a number
 
