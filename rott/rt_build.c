@@ -383,13 +383,14 @@ void DrawTransformedPlanes(void)
 	int greatest;
 	int height;
 	int i;
-	visobj_t *closest = vislist;
 
 	numvisible = visptr - &vislist[0];
 	if (!numvisible)
 		return; // no visible objects
 	for (i = 0; i < numvisible; i++)
 	{
+		visobj_t *closest = NULL;
+
 		greatest = 0;
 		for (visstep = &vislist[0]; visstep < visptr; visstep++)
 		{
@@ -400,6 +401,13 @@ void DrawTransformedPlanes(void)
 				closest = visstep;
 			}
 		}
+
+		// all remaining objects have been drawn or are not visible
+		if (!closest)
+		{
+			break;
+		}
+
 		InterpolatePlane(closest);
 		closest->viewheight = 0;
 	}
