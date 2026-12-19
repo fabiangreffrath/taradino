@@ -1662,7 +1662,7 @@ void DrawWallPost(wallcast_t *post, byte *buf)
 	int topscreen;
 	int bottomscreen;
 	byte *src = NULL;
-	byte *src2;
+	byte *src2 = NULL;
 
 	if (post->lump)
 		src = W_CacheLumpNum(post->lump, PU_CACHE, CvtNull, 1);
@@ -1699,17 +1699,10 @@ void DrawWallPost(wallcast_t *post, byte *buf)
 			src2 = W_CacheLumpNum(post->alttile, PU_CACHE, CvtNull, 1);
 		}
 	}
-	else if (src)
+	else
 	{
 		ht = maxheight + 32;
 		src2 = src;
-	}
-	else
-	{
-		// neither a wall nor a mid texture, so there is nothing to draw
-		post->ceilingclip = viewheight;
-		post->floorclip = viewheight - 1;
-		return;
 	}
 
 	dc_invscale = post->wallheight << (10 - HEIGHTFRACTION);
@@ -1741,13 +1734,15 @@ void DrawWallPost(wallcast_t *post, byte *buf)
 
 	post->ceilingclip = dc_yl;
 	post->floorclip = dc_yh - 1;
-	dc_source = src2 + ((post->texture >> 4) & 0xfc0);
-	R_DrawWallColumn(buf);
+	if (src2)
+	{
+		dc_source = src2 + ((post->texture >> 4) & 0xfc0);
+		R_DrawWallColumn(buf);
+	}
 
 bottomcheck:
 
-	// the bottom part needs a wall texture
-	if (ht != nominalheight || !src)
+	if (ht != nominalheight)
 		return;
 
 	dc_texturemid -= (nominalheight << SFRACBITS);
@@ -1765,8 +1760,11 @@ bottomcheck:
 	else if (dc_yh > viewheight)
 		dc_yh = viewheight;
 	post->floorclip = dc_yh - 1;
-	dc_source = src + ((post->texture >> 4) & 0xfc0);
-	R_DrawWallColumn(buf);
+	if (src)
+	{
+		dc_source = src + ((post->texture >> 4) & 0xfc0);
+		R_DrawWallColumn(buf);
+	}
 }
 
 /*
