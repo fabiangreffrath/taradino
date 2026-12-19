@@ -18,6 +18,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -2909,6 +2910,38 @@ void RecordDemo(void)
 	SoftError(">>>>>>>>>>>>Start demo record\n");
 }
 
+// Copies the demo header to dest and returns its size, converting the shorter
+// shareware layout.
+static size_t read_demo_header(const byte *src, gametype *dest)
+{
+	// Shareware has PlayerHasGun[5] instead of [11], so the header is 268
+	// instead of 272 bytes. The gun flags start at offset 196 and SpecialsTimes
+	// follows at offset 204 (after 3 bytes of padding).
+	enum
+	{
+		SW_GUNS_OFS = 196,
+		SW_SPECIALS_OFS = 204,
+		SW_HEADER_SIZE = 268
+	};
+
+	version_type product;
+	memcpy(&product, src + offsetof(gametype, Product), sizeof(product));
+
+	if (product != ROTT_SHAREWARE)
+	{
+		memcpy(dest, src, sizeof(*dest));
+		return sizeof(*dest);
+	}
+
+	memcpy(dest, src, SW_GUNS_OFS);
+	memset(dest->PlayerHasGun, 0, sizeof(dest->PlayerHasGun));
+	memcpy(dest->PlayerHasGun, src + SW_GUNS_OFS, MAXPLAYERS_SHAREWARE);
+	memcpy(&dest->SpecialsTimes, src + SW_SPECIALS_OFS,
+		   sizeof(dest->SpecialsTimes));
+
+	return SW_HEADER_SIZE;
+}
+
 //****************************************************************************
 //
 // SetupDemo ()
@@ -2917,20 +2950,46 @@ void RecordDemo(void)
 
 void SetupDemo(void)
 {
-	DemoHeaderType *DemoHeader;
-
 	ROTTMAPS = ORIG_ROTTMAPS;
-	printf("Play Demo: Using ROTTMAPS = %s\n", ROTTMAPS);
 
 	demoplayback = true;
 	godmode = 0;
 
-	DemoHeader = (DemoHeaderType *)demoptr;
-	demoptr += sizeof(gamestate);
-	//   if (gamestate.violence!=DemoHeader->demostate.violence)
-	//      Error ("This demo has a different difficulty level than your current
-	//      settings\n");
-	memcpy(&gamestate, &(DemoHeader->demostate), sizeof(gamestate));
+	// Keep the product of the running game, a demo may come from another one.
+	const unsigned int version = gamestate.Version;
+	const version_type product = gamestate.Product;
+
+	demoptr += read_demo_header(demoptr, &gamestate);
+
+	if (gamestate.Product == ROTT_SHAREWARE && !rott_shareware)
+	{
+		static char *SW_ROTTMAPS;
+		if (!SW_ROTTMAPS)
+		{
+			char *path =
+				M_StringJoin(datadir, PATH_SEP_STR, "HUNTBGIN.RTL", NULL);
+			SW_ROTTMAPS = M_FileCaseExists(path);
+			free(path);
+		}
+		if (SW_ROTTMAPS)
+		{
+			ROTTMAPS = SW_ROTTMAPS;
+		}
+		else
+		{
+			fprintf(stderr, "SetupDemo: Shareware demo, but no HUNTBGIN.RTL\n");
+		}
+	}
+	else if (gamestate.Product != ROTT_SHAREWARE && rott_shareware)
+	{
+		fprintf(stderr, "SetupDemo: Registered demo, but no DARKWAR.WAD\n");
+	}
+
+	gamestate.Version = version;
+	gamestate.Product = product;
+
+	printf("Play Demo: Using ROTTMAPS = %s\n", ROTTMAPS);
+
 	SoftError(">>>>>>>>>>>>Start demo playback\n");
 }
 
