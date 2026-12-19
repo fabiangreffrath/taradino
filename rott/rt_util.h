@@ -67,7 +67,7 @@ void Error(char *error, ...) __attribute__((noreturn, format(printf, 1, 2)));
 void FileNotFoundError(const char *name) __attribute__((noreturn));
 void StartupSoftError(void);
 void ShutdownSoftError(void);
-int CheckParm(char *check);
+int CheckParm(const char *check);
 int SafeOpenWrite(char *filename);
 int SafeOpenAppend(char *filename);
 int SafeOpenRead(char *filename);

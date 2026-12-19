@@ -934,7 +934,6 @@ CP_itemtype ExtOptionsMenu[] = {
 	{ 1, "", 'A', { NULL } },
 };
 
-
 CP_iteminfo OptionsItems = { 20, MENU_Y, 9, 0, 43, OptionsNames, mn_largefont };
 
 CP_itemtype OptionsMenu[] = {
@@ -1189,7 +1188,8 @@ char *FoundEpisode(int i)
 
 void PopulateEpisodeMenu(char *datadir)
 {
-	if (datadir == NULL || gamestate.Product == ROTT_SHAREWARE)
+	if (datadir == NULL || gamestate.Product == ROTT_SHAREWARE ||
+		CheckParm("filertl"))
 	{
 		return;
 	}

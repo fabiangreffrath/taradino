@@ -381,8 +381,8 @@ int main(int argc, char *argv[])
 				{
 					lbm_t *LBM;
 
-					LBM =
-						(lbm_t *)W_CacheLumpName("svendor", PU_CACHE, Cvt_lbm_t, 1);
+					LBM = (lbm_t *)W_CacheLumpName("svendor", PU_CACHE,
+												   Cvt_lbm_t, 1);
 					VL_DecompressLBM(LBM, true);
 					I_Delay(40);
 					MenuFadeOut();
@@ -689,6 +689,39 @@ void CheckCommandLineParameters(void)
 	}
 }
 
+// Returns the allocated path given by -parm (ext appended if needed) after
+// checking its RTx/RXx header, or NULL if the parameter is absent.
+static char *GetLevelFile(const char *parm, const char *ext, const char type)
+{
+	const int arg = CheckParm(parm);
+	if (arg == 0)
+		return NULL;
+
+	if (_argv[arg + 1] == NULL)
+		Error("Missing %s filename", parm);
+
+	char *path = M_StringDuplicate(_argv[arg + 1]);
+	if (!M_FileExistsNotDir(path))
+	{
+		free(path);
+		path = M_StringJoin(_argv[arg + 1], ext, NULL);
+		if (!M_FileExistsNotDir(path))
+			Error("%s not found", path);
+	}
+
+	char buf[3] = { 0 };
+	FILE *const f = M_fopen(path, "rb");
+	const boolean valid = fread(buf, 1, 3, f) == 3 && buf[0] == 'R' &&
+						  (buf[1] == 'T' || buf[1] == 'X') && buf[2] == type;
+	fclose(f);
+
+	if (!valid)
+		Error("%s is not a valid RT%c file", path, type);
+
+	printf(" Using %s\n", path);
+	return path;
+}
+
 void SetupWads(void)
 {
 	char *newargs[99];
@@ -740,92 +773,22 @@ void SetupWads(void)
 	}
 	else
 	{
-		FILE *f;
-		char buf[4] = { 0 };
-		// Check for rtl files
-		arg = CheckParm("filertl");
-		if (arg != 0)
+		char *file;
+
+		file = GetLevelFile("filertl", ".rtl", 'L');
+		if (file != NULL)
 		{
-			if (_argv[arg + 1] != 0)
-			{ // are there a filename included
-				tempstr = safe_realloc(tempstr, 129 + strlen(_argv[arg + 1]));
-				strcpy(tempstr, _argv[arg + 1]); // copy it to tempstr
-				if (strlen(tempstr) < MAX_PATH)
-				{
-					if (access(tempstr, 0) != 0)
-					{							 // try open
-						strcat(tempstr, ".rtl"); // non exists, try add .rtl
-						if (access(tempstr, 0) != 0)
-						{ // try open again
-							// stil no useful filename
-							Error("%s not found", tempstr);
-						}
-					}
-					if ((f = fopen(tempstr, "r")) == NULL)
-					{ // try opening file
-						Error("%s not could not be opened", tempstr);
-					}
-					else
-					{
-						// is the 3 first letters RTL (RXL)
-						if (fread(buf, 1, 3, f) == 3 &&
-							(!memcmp(buf, "RTL", 3) || !memcmp(buf, "RXL", 3)))
-						{
-							GameLevels.file = M_StringDuplicate(tempstr);
-							GameLevels.avail = true;
-							printf(" Using %s\n", tempstr);
-						}
-						fclose(f);
-					}
-				}
-			}
-			else
-			{
-				Error("Missing RTL filename");
-			}
+			GameLevels.file = file;
+			GameLevels.avail = true;
+			ROTTMAPS = ORIG_ROTTMAPS = GameLevels.file;
 		}
 
-		// Check for rtc files
-		arg = CheckParm("filertc");
-		if (arg != 0)
+		file = GetLevelFile("filertc", ".rtc", 'C');
+		if (file != NULL)
 		{
-			if (_argv[arg + 1] != 0)
-			{ // are there a filename included
-				tempstr = safe_realloc(tempstr, 129 + strlen(_argv[arg + 1]));
-				strcpy(tempstr, _argv[arg + 1]); // copy it to tempstr
-				if (strlen(tempstr) < MAX_PATH)
-				{
-					if (access(tempstr, 0) != 0)
-					{							 // try open
-						strcat(tempstr, ".rtc"); // non exists, try add .rtc
-						if (access(tempstr, 0) != 0)
-						{ // try open again
-							// stil no useful filename
-							Error("%s not found", tempstr);
-						}
-					}
-					if ((f = fopen(tempstr, "r")) == NULL)
-					{ // try opening file
-						Error("%s not could not be opened", tempstr);
-					}
-					else
-					{
-						// is the 3 first letters RTC (RXC)
-						if (fread(buf, 1, 3, f) == 3 &&
-							(!memcmp(buf, "RTC", 3) || !memcmp(buf, "RXC", 3)))
-						{
-							BattleLevels.file = M_StringDuplicate(tempstr);
-							BattleLevels.avail = true;
-							printf(" Using %s\n", tempstr);
-						}
-						fclose(f);
-					}
-				}
-			}
-			else
-			{
-				Error("Missing RTC filename");
-			}
+			BattleLevels.file = file;
+			BattleLevels.avail = true;
+			BATTMAPS = BattleLevels.file;
 		}
 
 		// Check for User wads
@@ -845,7 +808,6 @@ void SetupWads(void)
 		if (arg != 0)
 		{
 			newargs[argnum++] = M_StringDuplicate(_argv[arg + 1]);
-
 		}
 	}
 
@@ -1497,9 +1459,8 @@ void QuitGame(void)
 		}
 	}
 
-	Uint16 *endscreen =
-		W_CacheLumpName(rott_shareware ? "SHAREEND" : "REGEND", PU_CACHE,
-						CvtNull, 1);
+	Uint16 *endscreen = W_CacheLumpName(rott_shareware ? "SHAREEND" : "REGEND",
+										PU_CACHE, CvtNull, 1);
 
 	vgatext_main(VL_GetVideoWindow(), endscreen);
 

@@ -541,7 +541,7 @@ void ShutdownSoftError(void)
 =================
 */
 
-int CheckParm(char *check)
+int CheckParm(const char *check)
 {
 	int i;
 	char *parm;
