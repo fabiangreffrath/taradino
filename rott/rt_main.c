@@ -1739,7 +1739,6 @@ fromloadedgame:
 			}
 			TurnShakeOff();
 			StopWind();
-			SetBorderColor(0);
 			ShutdownClientControls();
 			if (demoplayback == true)
 			{
