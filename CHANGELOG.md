@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026.12.20
 
 Changes since the 20261218 release.
 
@@ -8,6 +8,24 @@ Changes since the 20261218 release.
 
 - The new `datadir` parameter forces the game data directory instead of
   searching the default locations.
+
+### Changed
+
+- The `filertl` and `filertc` parameters are now evaluated in a simpler way. A
+  file without a valid RTL/RTC header now aborts with an error instead of being
+  silently ignored.
+
+### Fixed
+
+- Fix a severe rendering regression introduced in 2026.12.18, where wall columns
+  without a primary wall texture were skipped entirely in `DrawWallPost`, so
+  that parts of some walls were no longer drawn (#151). Only the missing
+  texture is skipped now.
+- Shareware demos can be played back again when running the registered version.
+  The shorter shareware demo header is converted on the fly and the levels are
+  loaded from `huntbgin.rtl`, if it is found in the data directory.
+- The episodes found in the data directory are no longer added to the episode
+  menu when a custom level file is given with `filertl`.
 
 ## 2026.12.18
 

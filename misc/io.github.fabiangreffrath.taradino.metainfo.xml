@@ -63,6 +63,17 @@
   </content_rating>
 
   <releases>
+    <release version="2026.12.20" date="2026-12-20">
+      <description>
+        <p>Changes in this release:</p>
+        <ul>
+          <li>Fixed a severe rendering regression in 2026.12.18 where parts of some walls were no longer drawn</li>
+          <li>New datadir parameter to force the game data directory</li>
+          <li>Shareware demos can be played back again when running the registered version</li>
+          <li>Custom level files given with filertl or filertc are validated, and the episode menu no longer lists other episodes in that case</li>
+        </ul>
+      </description>
+    </release>
     <release version="2026.12.18" date="2026-12-18">
       <description>
         <p>Changes in this release:</p>
