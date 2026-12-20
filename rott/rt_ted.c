@@ -5124,7 +5124,9 @@ void SetupGameLevel(void)
 		SetModemLightLevel(gamestate.BattleOptions.LightLevel);
 	}
 
-	if (player != NULL)
+	// When loading a game, the player actor is restored later and the lights
+	// are updated by LoadTheGame().
+	if (player != NULL && loadedgame == false)
 	{
 		for (i = 0; i < 100; i++)
 		{
