@@ -330,10 +330,12 @@ void SetViewSize(int size)
 extern boolean iG_aimCross;
 void DrawCenterAim()
 {
-	if (!iG_aimCross || GamePaused || !ingame)
+	const int health = locplayerstate->health;
+
+	if (!iG_aimCross || GamePaused || !ingame || !health)
 		return;
 
-	const int percenthealth = (locplayerstate->health * 10) /
+	const int percenthealth = health * 10 /
 							  MaxHitpointsForCharacter(locplayerstate);
 	const int color = percenthealth < 3	  ? egacolor[RED]
 					  : percenthealth < 4 ? egacolor[YELLOW]

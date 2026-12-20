@@ -2532,6 +2532,8 @@ void DrawPlayerLocation(void)
 ========================
 */
 
+void DrawCenterAim();
+
 int playerview = 0;
 void ThreeDRefresh(void)
 {
@@ -2635,6 +2637,8 @@ void ThreeDRefresh(void)
 
 	if (HUD == true)
 		DrawPlayerLocation();
+
+	DrawCenterAim();
 
 	FlipPage();
 	gamestate.frame++;

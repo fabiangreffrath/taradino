@@ -39,8 +39,6 @@ byte *bufferofs;
 byte *displayofs;
 boolean graphicsmode = false;
 
-void DrawCenterAim();
-
 #include <SDL3/SDL.h>
 
 /*
@@ -325,10 +323,6 @@ void VH_UpdateScreen(void)
 	{ // bna++
 		StretchMemPicture();
 	}
-	else
-	{
-		DrawCenterAim();
-	}
 
 	if (SDL_LockTexture(texture, NULL, &argbbuffer->pixels, &argbbuffer->pitch))
 	{
@@ -354,10 +348,6 @@ void XFlipPage(void)
 	if (StretchScreen)
 	{ // bna++
 		StretchMemPicture();
-	}
-	else
-	{
-		DrawCenterAim();
 	}
 
 	if (SDL_LockTexture(texture, NULL, &argbbuffer->pixels, &argbbuffer->pitch))
