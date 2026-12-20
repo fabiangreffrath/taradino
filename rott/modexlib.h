@@ -41,6 +41,10 @@ extern boolean StretchScreen;
 #define BASEWIDTH 320
 #define BASEHEIGHT 200
 
+// Maximum supported screen size, used to size per-row and per-column tables.
+#define MAXSCREENWIDTH (BASEWIDTH * 2)
+#define MAXSCREENHEIGHT (BASEHEIGHT * 2)
+
 // Factor between UI coordinates and real pixels (1 while stretching).
 extern int uiscale;
 
@@ -50,14 +54,12 @@ static inline int GetScreenScale(void)
 	return iGLOBAL_SCREENWIDTH / BASEWIDTH;
 }
 
-// extern  int      ylookup[MAXSCREENHEIGHT];      // Table of row offsets
-extern int ylookup[600]; // just set to max res
+extern int ylookup[MAXSCREENHEIGHT];
 extern int linewidth;
 extern byte *SCREEN_BUFFER;
 extern int screensize;
 extern byte *bufferofs;
 extern byte *displayofs;
-extern boolean graphicsmode;
 
 void GraphicsMode(void);
 void SetTextMode(void);
@@ -65,10 +67,7 @@ void VL_SetVGAPlaneMode(void);
 void VL_ClearBuffer(byte *buf, byte color);
 void VL_ClearVideo(byte color);
 void VL_CopyPlanarPage(byte *src, byte *dest);
-void VL_CopyPlanarPageToMemory(byte *src, byte *dest);
-void XFlipPage(void);
 void WaitVBL(void);
-void TurnOffTextCursor(void);
 void ToggleFullScreen(void);
 void SetShowCursor(int);
 

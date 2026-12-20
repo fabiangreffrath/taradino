@@ -77,8 +77,7 @@ byte *colormap;
 byte *redmap;
 byte *greenmap;
 byte *playermaps[MAXPLAYERCOLORS];
-// short  pixelangle[MAXVIEWWIDTH];
-short pixelangle[800];
+short pixelangle[MAXSCREENWIDTH];
 byte gammatable[GAMMAENTRIES];
 int gammaindex;
 int focalwidth = 160;
@@ -282,8 +281,6 @@ void SetViewSize(int size)
 		// Turn on transparent health and ammo bar
 		StatusBar |= STATUS_PLAYER_STATS;
 	}
-	//   SetTextMode (  );
-	//   viewheight=viewheight;
 	height = viewheight;
 	if (height > 168 * iGLOBAL_SCREENHEIGHT / 200)
 	{

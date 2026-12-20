@@ -936,7 +936,6 @@ void DrawScreenSizedSprite(int lump)
 	int bottomscreen;
 	byte *cnt, *Ycnt;
 
-	// SetTextMode (  );
 	shadingtable = colormap + (1 << 12);
 	shape = W_CacheLumpNum(lump, PU_CACHE, Cvt_patch_t, 1);
 	p = (patch_t *)shape;
@@ -988,10 +987,8 @@ void DrawScreenSizedSprite(int lump)
 			length = *(src++);
 			topscreen = sprtopoffset + (dc_invscale * offset);
 			bottomscreen = topscreen + (dc_invscale * length);
-			dc_yl =
-				(topscreen + SFRACUNIT - 1) >> SFRACBITS; //=41  viewheight=584
-			dc_yh =
-				((bottomscreen - 1) >> SFRACBITS); //=540      viewwidth =800
+			dc_yl = (topscreen + SFRACUNIT - 1) >> SFRACBITS;
+			dc_yh = (bottomscreen - 1) >> SFRACBITS;
 			// paint upper black patch in gasmask
 			for (cnt = b; cnt < b + viewwidth; cnt++)
 			{

@@ -1093,14 +1093,11 @@ void PreCache(void)
 	int ticdelay = 0;
 	byte *tempbuf;
 
-	// SetTextMode (  );
-
-
 	if (CachingStarted == false)
 	{
 		if (loadedgame == false)
 		{
-			ClearGraphicsScreen();
+			VL_ClearVideo(0);
 			MenuFadeIn();
 		}
 		return;
@@ -1128,7 +1125,7 @@ void PreCache(void)
 			if (currentmem >= MAXLEDS)
 				currentmem = MAXLEDS - 1;
 			while (lastmem <= currentmem)
-			{ // SetTextMode (  );
+			{
 				DrawNormalSprite(PRECACHEBARX + PRECACHELED1X + (lastmem << 2),
 								 PRECACHEBARY + PRECACHELED1Y,
 								 W_GetNumForName("led1")); // led1 progressbar

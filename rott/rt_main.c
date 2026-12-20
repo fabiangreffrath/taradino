@@ -175,7 +175,6 @@ extern boolean iG_aimCross;
 extern boolean sdl_fullscreen;
 
 extern void ComSetTime(void);
-extern void VH_UpdateScreen(void);
 extern void RottConsole(void);
 extern void ReadDelay(long delay);
 extern void RecordDemoQuery(void);
@@ -343,12 +342,6 @@ int main(int argc, char *argv[])
 	VL_SetVGAPlaneMode();
 	VL_SetPalette(origpal);
 
-	//   SetTextMode();
-	//   GraphicsMode();
-	//   SetTextMode();
-	//   VL_SetVGAPlaneMode();
-	//   VL_SetPalette(origpal);
-	//   SetBorderColor(155);
 	SetViewSize(8);
 
 	playstate = ex_titles;
@@ -413,12 +406,9 @@ void DrawRottTitle(void)
 	char title[80];
 
 	SetTextMode();
-	TurnOffTextCursor();
 
 	if (CheckParm("QUIET") == 0)
 	{
-		SetTextMode();
-		TurnOffTextCursor();
 		snprintf(title, sizeof(title), "%s (Game version %u.%u)\n",
 				 PACKAGE_STRING, ROTTMAJORVERSION, ROTTMINORVERSION);
 
@@ -447,10 +437,6 @@ void DrawRottTitle(void)
 		printf("User dir: %s\nData dir: %s\n", ApogeePath, datadir);
 
 		UL_ColorBox(0, 0, 80, 2, 0x1e);
-	}
-	else
-	{
-		TurnOffTextCursor();
 	}
 }
 
@@ -1005,7 +991,7 @@ void GameLoop(void)
 						int i;
 						byte *tempbuf;
 						MenuFadeOut();
-						ClearGraphicsScreen();
+						VL_ClearVideo(0);
 						SetPalette(&dimpal[0]);
 						PlayMovie("shartitl", true);
 						if ((LastScan) || (IN_GetMouseButtons()))
@@ -1079,7 +1065,6 @@ void GameLoop(void)
 
 			case ex_resetgame:
 
-				// SetTextMode (  ); //12345678
 				EnableScreenStretch(); // bna++ shut on streech mode
 				InitCharacter();
 

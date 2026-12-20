@@ -29,6 +29,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <string.h>
 
 #include "modexlib.h"
+#include "rt_vid.h"
 #include "fli_glob.h"
 
 static int cin_sprtopoffset;
@@ -549,7 +550,7 @@ void DrawPalette(paletteevent *event)
 	byte *pal;
 
 	pal = W_CacheLumpName(event->name, PU_CACHE, CvtNull, 1);
-	XFlipPage();
+	VH_UpdateScreen();
 	CinematicSetPalette(pal);
 }
 

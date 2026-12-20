@@ -526,7 +526,6 @@ void RestoreMessageBackground(void)
 				{
 					shape = (pic_t *)W_CacheLumpName(
 						"backtile", PU_CACHE, Cvt_pic_t, 1); // w=32 h=8
-															 // SetTextMode ( );
 					// DrawTiledRegion( 0, y, 320, 9, 0, y, shape );KILLS_HEIGHT
 					DrawTiledRegion(0, y, iGLOBAL_SCREENWIDTH, 9 * scale, 0, y,
 									shape);

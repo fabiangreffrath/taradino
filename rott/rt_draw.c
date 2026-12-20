@@ -103,8 +103,6 @@ void FixOfs(void);
 void SetSpriteLightLevel(int x, int y, visobj_t *sprite, int dir,
 						 int fullbright);
 
-extern void VH_UpdateScreen(void);
-
 // int testval;
 /*
 =============================================================================
@@ -2654,16 +2652,12 @@ void ThreeDRefresh(void)
 
 void FlipPage(void)
 {
-
 	if ((SHAKETICS != 0xFFFF) && (!inmenu) && (!GamePaused) && (!fizzlein))
 	{
 		ScreenShake();
 	}
 
-	/* TODO some shake thing */
-
-	/* just call the one in modexlib.c */
-	XFlipPage();
+	VH_UpdateScreen();
 }
 
 //******************************************************************************
@@ -2746,7 +2740,7 @@ void DoLoadGameSequence(void)
 	dy = (-y) / time;
 	ds = -((s - 0x1000000) / time);
 
-	destscreen = SafeMalloc(64000 * 8); // bna fixme
+	destscreen = SafeMalloc(screensize);
 
 	SetupScreen(false);
 	ThreeDRefresh();
@@ -2754,7 +2748,7 @@ void DoLoadGameSequence(void)
 	FlipPage();
 	FlipPage();
 
-	VL_CopyPlanarPageToMemory((byte *)bufferofs, destscreen);
+	VL_CopyPlanarPage((byte *)bufferofs, destscreen);
 
 	CalcTics();
 	for (i = 0; i < time; i += tics)
@@ -2832,11 +2826,6 @@ void StartupRotateBuffer(int masked)
 		}
 	}
 }
-/* copier liner af 1024 bredde
-a=0=14436 a=1=14848 a=2=15360 a=3=15872  -> 512 i difference
-*(RotatedImage+(512)+0) = bufferofs+(0*800)+0);
-*(RotatedImage+(512)+100) = bufferofs+(100*800)+0);
-*/
 
 //******************************************************************************
 //
@@ -2874,7 +2863,7 @@ void ScaleAndRotateBuffer(int startangle, int endangle, int startscale,
 	int Xh = iGLOBAL_SCREENWIDTH / 2;
 	int Yh = iGLOBAL_SCREENHEIGHT / 2;
 
-	DisableScreenStretch(); // bna++
+	DisableScreenStretch();
 
 	anglestep = ((endangle - startangle) << 16) / time;
 	scalestep = ((endscale - startscale) << 6) / time;
@@ -2905,9 +2894,8 @@ void ScaleAndRotateBuffer(int startangle, int endangle, int startscale,
 					  endscale, 0);
 	CalcTics();
 	CalcTics();
-	// I_Delay (240);//bna++
 	if (playstate == ex_stillplaying)
-	{ // bna++
+	{
 		DrawViewBackground();
 		DisableScreenStretch();		   // dont strech when we go BACK TO GAME
 		DrawPlayScreen(true);		   // repaint ammo and life stat
@@ -2944,13 +2932,9 @@ void DrawRotatedScreen(int cx, int cy, byte *destscreen, int angle, int scale,
 	int y;
 
 	byte *screen;
-	// int Xres = 320;//old value
-	// int Yres = 200;//old val
+	int Xr = iGLOBAL_SCREENWIDTH;
+	int Yr = iGLOBAL_SCREENHEIGHT;
 
-	int Xr = iGLOBAL_SCREENWIDTH;	 // 640;
-	int Yr = (iGLOBAL_SCREENHEIGHT); // 400; //bna aaaa fix
-
-	//	   SetTextMode (  );
 	c = FixedMulShift(scale, costable[angle], 11);
 	s = FixedMulShift(scale, sintable[angle], 11);
 
@@ -3109,12 +3093,11 @@ void ApogeeTitle(void)
 			goto apogeeexit;
 	}
 
-	//  I_Delay(65); //bna added
 apogeeexit:
 
-	VL_ClearBuffer(bufferofs, 0); // bna added
-	MenuFadeOut();				  // bna added
-	VH_UpdateScreen();			  // bna added
+	VL_ClearBuffer(bufferofs, 0);
+	MenuFadeOut();
+	VH_UpdateScreen();
 	ShutdownRotateBuffer();
 }
 
@@ -3593,12 +3576,12 @@ static void DoSharewareEndCinematic(void)
 	byte pal[768];
 	EnableScreenStretch();
 
-	viewwidth = 320;  // MAXSCREENWIDTH;
-	viewheight = 200; // MAXSCREENHEIGHT;
+	viewwidth = 320;
+	viewheight = 200;
 
 	MU_StartSong(song_youwin);
 
-	bkgnd = SafeMalloc(800 * linewidth);
+	bkgnd = SafeMalloc(screensize);
 
 	trilogo = W_GetNumForName("trilogo");
 	world = W_GetNumForName("ap_wrld");
@@ -3613,7 +3596,7 @@ static void DoSharewareEndCinematic(void)
 	I_Delay(30);
 fadelogo:
 	MenuFadeOut();
-	ClearGraphicsScreen();
+	VL_ClearVideo(0);
 	memcpy(&pal[0], W_CacheLumpName("ap_pal", PU_CACHE, CvtNull, 1), 768);
 	VL_NormalizePalette(&pal[0]);
 	SwitchPalette(&pal[0], 35);
@@ -3639,7 +3622,7 @@ fadelogo:
 
 fadeworld:
 	MenuFadeOut();
-	ClearGraphicsScreen();
+	VL_ClearVideo(0);
 	MenuFadeIn();
 
 	sky = W_CacheLumpNum(W_GetNumForName("SKYSTART") + 2, PU_CACHE, CvtNull, 1);
@@ -3962,7 +3945,7 @@ void DoTransmitterExplosion(void)
 	int i;
 
 	VL_ClearVideo(0);
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 
 	CalcTics();
 	CalcTics();
@@ -4116,7 +4099,7 @@ void DoBurningCastle(void)
 
 	LastScan = 0;
 	VL_ClearVideo(0);
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 
 	DrawNormalSprite(0, 0, W_GetNumForName("finale"));
 	PrepareBackground(back);
@@ -4135,7 +4118,7 @@ void DoFailedScreen(void)
 {
 	byte *back;
 
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 
 	VL_DrawPostPic(W_GetNumForName("trilogo"));
 	PrepareBackground(back);
@@ -4151,7 +4134,7 @@ void DoTryAgainScreen(void)
 {
 	byte *back;
 
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 
 	VL_DrawPostPic(W_GetNumForName("trilogo"));
 	PrepareBackground(back);
@@ -4202,7 +4185,7 @@ void DestroyEarth(void)
 	int i;
 
 	VL_ClearVideo(0);
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 
 	CalcTics();
 	CalcTics();
@@ -4264,7 +4247,7 @@ void PlayerQuestionScreen(void)
 {
 	byte *back;
 
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 
 	VL_DrawPostPic(W_GetNumForName("trilogo"));
 	PrepareBackground(back);
@@ -4311,7 +4294,7 @@ void DoYouWin(void)
 	pic_t *pic;
 	byte *back;
 
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 	LastScan = 0;
 	VL_ClearVideo(0);
 	pic = (pic_t *)W_CacheLumpNum(W_GetNumForName("mmbk"), PU_CACHE, Cvt_pic_t,
@@ -4333,7 +4316,7 @@ void DoFinalEnd(void)
 	pic_t *pic;
 	byte *back;
 
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 	LastScan = 0;
 	VL_ClearVideo(0);
 	pic = (pic_t *)W_CacheLumpNum(W_GetNumForName("mmbk"), PU_CACHE, Cvt_pic_t,
@@ -4529,7 +4512,7 @@ void DIPCredits(void)
 {
 	byte *back;
 
-	back = SafeMalloc(800 * linewidth);
+	back = SafeMalloc(screensize);
 
 	VL_DrawPostPic(W_GetNumForName("trilogo"));
 	PrepareBackground(back);
@@ -4684,8 +4667,8 @@ void DoEndCinematic(void)
 
 	EnableScreenStretch();
 
-	viewwidth = 320;  // MAXSCREENWIDTH;
-	viewheight = 200; // MAXSCREENHEIGHT;
+	viewwidth = 320;
+	viewheight = 200;
 	MU_FadeOut(1000);
 	MU_StopSong();
 
@@ -4914,14 +4897,13 @@ void DoCreditScreen(void)
 	font_t *oldfont;
 	int i;
 	EnableScreenStretch();
-	viewwidth = 320;  // MAXSCREENWIDTH;
-	viewheight = 200; // MAXSCREENHEIGHT;
+	viewwidth = 320;
+	viewheight = 200;
 
-	bkgnd = SafeMalloc(800 * linewidth);
+	bkgnd = SafeMalloc(screensize);
 
 	trilogo = W_GetNumForName("trilogo");
 	VL_DrawPostPic(trilogo);
-	//  SetTextMode (  );
 
 	PrepareBackground(bkgnd);
 

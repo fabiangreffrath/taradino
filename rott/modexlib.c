@@ -18,36 +18,28 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
+#include <SDL3/SDL.h>
+
 #include "modexlib.h"
 #include "rt_util.h"
+#include "rt_vid.h"
 #include "rt_net.h" // for GamePaused
 #include "isr.h"	// for VBLCOUNTER
 
-static void StretchMemPicture();
+static void StretchMemPicture(void);
 // GLOBAL VARIABLES
 
-boolean StretchScreen = 0; // bna++
+boolean StretchScreen = false;
 int uiscale = 1;
 extern boolean sdl_fullscreen;
 
 int linewidth;
-// int    ylookup[MAXSCREENHEIGHT];
-int ylookup[600]; // just set to max res
+int ylookup[MAXSCREENHEIGHT];
 byte *SCREEN_BUFFER;
 int screensize;
 byte *bufferofs;
 byte *displayofs;
-boolean graphicsmode = false;
 
-#include <SDL3/SDL.h>
-
-/*
-====================
-=
-= GraphicsMode
-=
-====================
-*/
 SDL_Surface *sdl_surface = NULL;
 SDL_Surface *unstretch_sdl_surface = NULL;
 
@@ -79,6 +71,13 @@ void SetShowCursor(int show)
 
 extern char *package_string;
 
+/*
+====================
+=
+= GraphicsMode
+=
+====================
+*/
 void GraphicsMode(void)
 {
 	SDL_WindowFlags flags =
@@ -181,17 +180,6 @@ void SetTextMode(void)
 /*
 ====================
 =
-= TurnOffTextCursor
-=
-====================
-*/
-void TurnOffTextCursor(void)
-{
-}
-
-/*
-====================
-=
 = WaitVBL
 =
 ====================
@@ -211,9 +199,6 @@ static Uint64 time_left(void)
 
 void WaitVBL(void)
 {
-	// was:
-	// SDL_Delay (16667/1000);
-
 	if (next_time == 0)
 		next_time = SDL_GetTicks() + VBLCOUNTER;
 
@@ -248,7 +233,6 @@ void VL_SetVGAPlaneMode(void)
 		offset += linewidth;
 	}
 
-	//    screensize=MAXSCREENHEIGHT*MAXSCREENWIDTH;
 	screensize = iGLOBAL_SCREENHEIGHT * iGLOBAL_SCREENWIDTH;
 
 	SCREEN_BUFFER = displayofs = bufferofs = sdl_surface->pixels;
@@ -257,7 +241,7 @@ void VL_SetVGAPlaneMode(void)
 
 	// start stretched
 	EnableScreenStretch();
-	XFlipPage();
+	VH_UpdateScreen();
 }
 
 /*
@@ -268,18 +252,6 @@ void VL_SetVGAPlaneMode(void)
 =======================
 */
 void VL_CopyPlanarPage(byte *src, byte *dest)
-{
-	memcpy(dest, src, screensize);
-}
-
-/*
-=======================
-=
-= VL_CopyPlanarPageToMemory
-=
-=======================
-*/
-void VL_CopyPlanarPageToMemory(byte *src, byte *dest)
 {
 	memcpy(dest, src, screensize);
 }
@@ -296,7 +268,7 @@ void VL_CopyPlanarPageToMemory(byte *src, byte *dest)
 
 void VL_ClearBuffer(byte *buf, byte color)
 {
-	memset((byte *)buf, color, screensize);
+	memset(buf, color, screensize);
 }
 
 /*
@@ -311,39 +283,10 @@ void VL_ClearBuffer(byte *buf, byte color)
 
 void VL_ClearVideo(byte color)
 {
-	memset(sdl_surface->pixels, color,
-		   iGLOBAL_SCREENWIDTH * iGLOBAL_SCREENHEIGHT);
+	VL_ClearBuffer(sdl_surface->pixels, color);
 }
-
-/* C version of rt_vh_a.asm */
 
 void VH_UpdateScreen(void)
-{
-	if (StretchScreen)
-	{ // bna++
-		StretchMemPicture();
-	}
-
-	if (SDL_LockTexture(texture, NULL, &argbbuffer->pixels, &argbbuffer->pitch))
-	{
-		SDL_BlitSurface(sdl_surface, NULL, argbbuffer, NULL);
-		SDL_UnlockTexture(texture);
-	}
-
-	SDL_RenderClear(renderer);
-	SDL_RenderTexture(renderer, texture, NULL, NULL);
-	SDL_RenderPresent(renderer);
-}
-
-/*
-=================
-=
-= XFlipPage
-=
-=================
-*/
-
-void XFlipPage(void)
 {
 	if (StretchScreen)
 	{ // bna++
@@ -394,7 +337,7 @@ void DisableScreenStretch(void)
 	uiscale = GetScreenScale();
 }
 
-static void StretchMemPicture()
+static void StretchMemPicture(void)
 {
 	SDL_Rect src;
 	SDL_Rect dest;

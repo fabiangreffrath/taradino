@@ -833,7 +833,6 @@ void DrawKills(boolean bufferofsonly)
 	{
 		return;
 	}
-	//	 SetTextMode (  );
 	// Draw all the other losers
 	// #define KILLS_Y      176
 	iKILLS_Y = BASEHEIGHT - 24;
@@ -974,7 +973,6 @@ void DrawPlayers(void)
 	CurrentFont = tinyfont;
 
 	xpos = (BASEWIDTH - min(numplayers, MAXKILLBOXES) * KILLS_WIDTH) / 2;
-	// SetTextMode (  );//PLAYERSTATE
 	for (team = 0; team < BATTLE_NumberOfTeams; team++)
 	{
 		for (player = 0; player < numplayers; player++)
@@ -2396,7 +2394,6 @@ void GM_MemToScreen(byte *source, int width, int height, int x, int y)
 void ScreenShake(void)
 {
 	static int which = 0;
-	//	   SetTextMode (  );
 	if (SHAKETICS != 0xFFFF)
 	{
 		SHAKETICS -= tics;
@@ -4167,7 +4164,7 @@ void Died(void)
 		MainMenu[viewscores].texture[7] = '\0';
 		MainMenu[viewscores].letter = 'V';
 	}
-	ClearGraphicsScreen();
+	VL_ClearVideo(0);
 
 	VL_FadeIn(0, 255, origpal, 15);
 }

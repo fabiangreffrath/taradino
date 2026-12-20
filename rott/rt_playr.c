@@ -1962,7 +1962,7 @@ void PollMouseButtons(void)
 		press = buttons & mask;
 
 		if (press)
-		{ // SetTextMode (  );
+		{
 			//         if ( ( buttonmouse[ i ] != bt_nobutton ) &&
 			//            ( DoubleClickCount[ i ] != 2 ) )
 			if (buttonmouse[i] != bt_nobutton)
@@ -3392,8 +3392,7 @@ void Thrust(objtype *ob)
 #if (BNACRASHPREVENT == 1)
 			if (touchplate[index - 1] != 0)
 			{ //	CRASH IN SHAREWARE 'ride em cowboy' BNA FIX
-			  // SetTextMode (  ); qwert  // DONT ALLOW BAD touchplate ( == 0
-			  // ) see rt_door.c
+			  // DONT ALLOW BAD touchplate ( == 0 ) see rt_door.c
 #endif
 				if (touchplate[index - 1]->complete)
 					SD_PlaySoundRTP(SD_BADTOUCHSND, ob->x, ob->y);

@@ -39,7 +39,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_sound.h"
 #include "rt_rand.h"
 
-// #define	MAXVIEWHEIGHT MAXSCREENHEIGHT
 #define MAXSKYSEGS 2048
 #define MAXSKYDATA 8
 #define MINSKYHEIGHT 148
@@ -72,8 +71,7 @@ byte *mr_src;
 
 static byte *rtfloor;
 static byte *rtceiling;
-// static int xstarts[MAXVIEWHEIGHT];
-static int xstarts[600]; // set to max hight res
+static int xstarts[MAXSCREENHEIGHT];
 static byte *skysegs[MAXSKYSEGS];
 static byte *skydata[MAXSKYDATA];
 static int horizonheight;
@@ -210,7 +208,7 @@ void MakeSkyData(void)
 	byte *ptr;
 	int c;
 
-	temp = SafeMalloc(256 * 800);
+	temp = SafeMalloc(256 * 400);
 
 	ptr = temp;
 

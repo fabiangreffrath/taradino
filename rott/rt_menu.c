@@ -6957,7 +6957,6 @@ void CP_ModemGameMessage(int player)
 {
 	int i;
 	EnableScreenStretch();
-	// SetTextMode (  );
 
 	SetAlternateMenuBuf();
 	ClearMenuBuf();

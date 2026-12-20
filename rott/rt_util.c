@@ -289,16 +289,6 @@ byte BestColor(int r, int g, int b, byte *palette)
 	return bestcolor;
 }
 
-void ClearGraphicsScreen(void)
-{
-	VL_ClearVideo(0);
-}
-
-void ClearBuffer(char *buf, int size)
-{
-	memset(buf, 0, size);
-}
-
 /*
 =============================================================================
 
