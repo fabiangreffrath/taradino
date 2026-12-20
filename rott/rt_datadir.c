@@ -188,6 +188,7 @@ int rott_shareware = 0;
 #define MAX_DATADIRS 16
 static char *datadirs[MAX_DATADIRS] = { 0 };
 static int num_datadirs = 0;
+static boolean datadir_forced = false;
 
 const char **GetDataDirs(int *num)
 {
@@ -338,6 +339,23 @@ static void BuildDataDirList(void)
 		return;
 	}
 
+	const int arg = CheckParm("datadir");
+	if (arg > 0)
+	{
+		const char *const dir = _argv[arg + 1];
+		struct stat st;
+
+		if (dir == NULL)
+			Error("Missing datadir directory");
+
+		if (stat(dir, &st) != 0 || !S_ISDIR(st.st_mode))
+			Error("%s is not a directory", dir);
+
+		AddDataDir(M_StringDuplicate(dir));
+		datadir_forced = true;
+		return;
+	}
+
 	// current directory
 	AddDataDir(".");
 
@@ -362,15 +380,18 @@ char *FindFileByName(const char *name)
 	char *probe;
 	int i;
 
+	BuildDataDirList();
+
 	// Absolute path?
 
-	probe = M_FileCaseExists(name);
-	if (probe != NULL)
+	if (!datadir_forced)
 	{
-		return probe;
+		probe = M_FileCaseExists(name);
+		if (probe != NULL)
+		{
+			return probe;
+		}
 	}
-
-	BuildDataDirList();
 
 	for (i = 0; i < num_datadirs; i++)
 	{

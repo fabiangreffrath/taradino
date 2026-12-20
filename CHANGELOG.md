@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Changes since the 20261218 release.
+
+### Added
+
+- The new `datadir` parameter forces the game data directory instead of
+  searching the default locations.
+
 ## 2026.12.18
 
 Changes since the 20261129 release.

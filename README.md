@@ -30,7 +30,9 @@ Taradino requires the data files of the original game. It looks for
 `darkwar.wad` (registered version) first and falls back to `huntbgin.wad`
 (shareware version). If neither is found, the game exits with an error.
 
-The data files are searched for in the following locations, in this order:
+If the `datadir` parameter is given, only the directory specified with it is
+searched, e.g. `taradino datadir /path/to/rott`. Otherwise, the data files are
+searched for in the following locations, in this order:
 
 1. the current directory
 2. the directory of the executable

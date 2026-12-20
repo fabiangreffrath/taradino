@@ -331,7 +331,7 @@ void FileNotFoundError(const char *name)
 	for (int i = 0; i < num_datadirs; i++)
 	{
 		// looks kinda weird to show in the list
-		if (datadirs[i][0] == '.')
+		if (num_datadirs > 1 && datadirs[i][0] == '.')
 			continue;
 
 		pos +=
