@@ -335,7 +335,7 @@ boolean ludicrousgibs = false;
 
 short colheight[15];
 
-byte deathshapeoffset[8] = { 0, 7, 7, 8, 8, 9, 8, 7 };
+byte deathshapeoffset[NUMCLASSES] = { 0, 7, 7, 8, 8, 9, 8, 7 };
 
 unsigned long MAXFUNCTION, MINFUNCTION, MAXSTATE, MINSTATE;
 

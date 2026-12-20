@@ -275,7 +275,7 @@ typedef struct b_struct
 
 extern boolean ludicrousgibs;
 extern objtype *PLAYER0MISSILE;
-extern byte deathshapeoffset[8];
+extern byte deathshapeoffset[NUMCLASSES];
 extern byte RANDOMACTORTYPE[10];
 extern objtype *FIRSTACTOR, *LASTACTOR;
 extern objtype *FIRSTRAIN, *LASTRAIN;
