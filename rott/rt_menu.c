@@ -2325,11 +2325,13 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 			DisplayInfo(0);
 		}
 
-		if (Keyboard[sc_CapsLock] && Keyboard[sc_X])
+		if (Keystate[sc_CapsLock] && Keystate[sc_X])
 		{
 			SaveScreen(true);
+			while (Keystate[sc_X])
+				IN_UpdateKeyboard();
 		}
-		else if (Keyboard[sc_CapsLock] && Keyboard[sc_Q])
+		else if (Keystate[sc_CapsLock] && Keystate[sc_Q])
 			Error("Insta-Menu Quit!\n");
 
 	} while (!exit);

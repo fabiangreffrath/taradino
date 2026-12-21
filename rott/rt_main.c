@@ -2212,20 +2212,6 @@ void PollKeyboard(void)
 			SaveScreen(false);
 		}
 	}
-
-	/* SDL doesn't send proper release events for these */
-	if (Keystate[sc_CapsLock])
-	{
-		Keystate[sc_CapsLock]++;
-		if (Keystate[sc_CapsLock] == 3)
-			Keystate[sc_CapsLock] = 0;
-	}
-	if (Keystate[0x45]) /* numlock */
-	{
-		Keystate[0x45]++;
-		if (Keystate[0x45] == 3)
-			Keystate[0x45] = 0;
-	}
 }
 
 //****************************************************************************
@@ -2275,6 +2261,7 @@ void SaveScreen(boolean inhmenu)
 
 		M_snprintf(str, sizeof(str), "Screenshot \\c%s saved.", filename);
 		AddMessage(str, MSG_SYSTEM);
+		puts(str);
 	}
 	else
 	{

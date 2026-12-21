@@ -375,9 +375,7 @@ static int sdl_key_filter(const SDL_Event *event)
 			return (0);
 	} /* if */
 
-	/* Fix elweirdo SDL capslock/numlock handling, always treat as press */
-	if ((event->key.key != SDLK_CAPSLOCK) &&
-		(event->key.key != SDLK_NUMLOCKCLEAR) && !event->key.down)
+	if (!event->key.down)
 		k += 128; /* +128 signifies that the key is released in DOS. */
 
 	if (event->key.key == SDLK_SCROLLLOCK)
