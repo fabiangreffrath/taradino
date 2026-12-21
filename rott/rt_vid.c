@@ -635,7 +635,7 @@ void SetBorderColor(int color)
 	byte *cnt, *Ycnt, *b;
 	const int border = 5 * GetScreenScale();
 
-	b = (byte *)bufferofs;
+	b = (byte *)bufferofs + screenofs;
 
 	// color 56 could be used
 

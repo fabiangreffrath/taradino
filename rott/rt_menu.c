@@ -1579,7 +1579,7 @@ void SetUpControlPanel(void)
 {
 	// Save the current game screen
 
-	savedscreen = SafeMalloc(16000 * 8);
+	savedscreen = SafeMalloc(16000);
 
 	// Copy the current save game screen (\xBD size) to this buffer
 
@@ -1587,8 +1587,6 @@ void SetUpControlPanel(void)
 	{
 		GamePaused = false;
 		ThreeDRefresh();
-		FlipPage();
-		FlipPage();
 		GamePaused = true;
 	}
 
