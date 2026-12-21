@@ -2207,9 +2207,11 @@ void PollKeyboard(void)
 				AddMessage(str, MSG_SYSTEM);
 			}
 		}
-		else if (Keyboard[sc_Alt] && Keyboard[sc_C])
+		else if (Keystate[sc_Alt] && Keystate[sc_C])
 		{
 			SaveScreen(false);
+			while (Keystate[sc_C])
+				IN_UpdateKeyboard();
 		}
 	}
 }
