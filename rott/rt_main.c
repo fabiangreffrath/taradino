@@ -2263,7 +2263,7 @@ void SaveScreen(boolean inhmenu)
 
 		M_snprintf(str, sizeof(str), "Screenshot \\c%s saved.", filename);
 		AddMessage(str, MSG_SYSTEM);
-		puts(str);
+		printf("%s: %s\n", __func__, screenshotname);
 	}
 	else
 	{
