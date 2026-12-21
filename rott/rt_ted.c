@@ -5163,6 +5163,8 @@ void InitializePlayerstates(void)
 			pstate->missileweapon = pstate->oldmissileweapon;
 		}
 
+		pstate->guntarget = NULL;
+		pstate->targettime = 0;
 		ResetPlayerstate(pstate);
 	}
 
