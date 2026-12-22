@@ -637,25 +637,37 @@ void IN_GetGamepadSticks(int *move, int *strafe, int *turn)
 
 //******************************************************************************
 //
-// IN_GamepadButton () - Returns whether a gamepad button is held down
+// IN_GamepadInput () - Returns whether a bindable gamepad input is held down
 //
 //******************************************************************************
 
-boolean IN_GamepadButton(SDL_GamepadButton button)
+boolean IN_GamepadInput(gamepadinput_t input)
 {
-	return gamepad && SDL_GetGamepadButton(gamepad, button);
-}
+	static const SDL_GamepadButton buttons[NUMGAMEPADINPUTS] = {
+		[gp_a] = SDL_GAMEPAD_BUTTON_SOUTH,
+		[gp_b] = SDL_GAMEPAD_BUTTON_EAST,
+		[gp_x] = SDL_GAMEPAD_BUTTON_WEST,
+		[gp_y] = SDL_GAMEPAD_BUTTON_NORTH,
+		[gp_lb] = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
+		[gp_rb] = SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+		[gp_back] = SDL_GAMEPAD_BUTTON_BACK,
+		[gp_ls] = SDL_GAMEPAD_BUTTON_LEFT_STICK,
+		[gp_rs] = SDL_GAMEPAD_BUTTON_RIGHT_STICK,
+	};
 
-//******************************************************************************
-//
-// IN_GamepadTrigger () - Returns whether a trigger is pulled
-//
-//******************************************************************************
+	if (!gamepad)
+		return false;
 
-boolean IN_GamepadTrigger(SDL_GamepadAxis axis)
-{
-	return gamepad &&
-		   SDL_GetGamepadAxis(gamepad, axis) > SDL_JOYSTICK_AXIS_MAX / 4;
+	if (input == gp_lt || input == gp_rt)
+	{
+		const SDL_GamepadAxis axis = input == gp_lt
+										 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER
+										 : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+
+		return SDL_GetGamepadAxis(gamepad, axis) > SDL_JOYSTICK_AXIS_MAX / 4;
+	}
+
+	return SDL_GetGamepadButton(gamepad, buttons[input]);
 }
 
 //******************************************************************************
@@ -964,16 +976,12 @@ boolean IN_UserInput(long delay)
 
 byte IN_JoyButtons(void)
 {
-	// bit order matches buttonjoy[]
-	static const SDL_GamepadButton face_buttons[] = {
-		SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST,
-		SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH
-	};
 	byte buttons = 0;
 
-	for (int i = 0; i < arrlen(face_buttons); i++)
+	// only the face buttons confirm or cancel in menus and prompts
+	for (int i = gp_a; i <= gp_y; i++)
 	{
-		if (IN_GamepadButton(face_buttons[i]))
+		if (IN_GamepadInput(i))
 			buttons |= 1 << i;
 	}
 

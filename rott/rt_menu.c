@@ -864,22 +864,28 @@ CP_itemtype MouseBtnMenu[] = { { 2, "\0", 'B', { .vv = DefineMouseBtn } },
 #define JOYBTNINDEX 17
 
 CP_MenuNames JoyBtnNames[] = {
-	"             A   \x9             ", "             B   \x9             ",
-	"             X   \x9             ", "             Y   \x9             ",
-	"DOUBLE-CLICK A   \x9             ", "DOUBLE-CLICK B   \x9             ",
-	"DOUBLE-CLICK X   \x9             ", "DOUBLE-CLICK Y   \x9             "
+	"              A  \x9             ", "              B  \x9             ",
+	"              X  \x9             ", "              Y  \x9             ",
+	"  LEFT SHOULDER  \x9             ", " RIGHT SHOULDER  \x9             ",
+	"   LEFT TRIGGER  \x9             ", "  RIGHT TRIGGER  \x9             ",
+	"           BACK  \x9             ", "     LEFT STICK  \x9             ",
+	"    RIGHT STICK  \x9             ",
 };
 
-CP_iteminfo JoyBtnItems = { 19, 48, 8, 0, 11, JoyBtnNames, mn_8x8font };
+CP_iteminfo JoyBtnItems = { 19, 48,			 NUMGAMEPADINPUTS, 0,
+							11, JoyBtnNames, mn_8x8font };
 
-CP_itemtype JoyBtnMenu[] = { { 2, "\0", 'B', { .vv = DefineJoyBtn } },
+CP_itemtype JoyBtnMenu[] = { { 2, "\0", 'A', { .vv = DefineJoyBtn } },
 							 { 1, "\0", 'B', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'X', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'Y', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'L', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'R', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'L', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'R', { .vv = DefineJoyBtn } },
 							 { 1, "\0", 'B', { .vv = DefineJoyBtn } },
-							 { 1, "\0", 'B', { .vv = DefineJoyBtn } },
-							 { 1, "\0", 'D', { .vv = DefineJoyBtn } },
-							 { 1, "\0", 'D', { .vv = DefineJoyBtn } },
-							 { 1, "\0", 'D', { .vv = DefineJoyBtn } },
-							 { 1, "\0", 'D', { .vv = DefineJoyBtn } } };
+							 { 1, "\0", 'L', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'R', { .vv = DefineJoyBtn } } };
 
 CP_MenuNames PlayerMenuNames[] = { "TARADINO CASSATT", "THI BARRETT",
 								   "DOUG WENDT", "LORELEI NI",
@@ -3927,7 +3933,7 @@ void DrawCustomJoystick(void)
 	ClearMenuBuf();
 	SetMenuTitle("Customize Gamepad");
 
-	for (i = 0; i < 8; i++)
+	for (i = 0; i < NUMGAMEPADINPUTS; i++)
 	{
 		num = 0;
 		button = buttonjoy[i];
@@ -3947,7 +3953,7 @@ void DrawCustomJoystick(void)
 		strcpy(&JoyBtnNames[i][JOYBTNINDEX], ControlNames[num]);
 	}
 
-	for (i = 0; i < 8; i++)
+	for (i = 0; i < NUMGAMEPADINPUTS; i++)
 		JoyBtnMenu[i].active = CP_Active;
 
 	if (JoyBtnMenu[JoyBtnItems.curpos].active == CP_Inactive)

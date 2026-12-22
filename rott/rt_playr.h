@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef _rt_playr_public
 #define _rt_playr_public
 
+#include "rt_in.h"
 #include "rt_actor.h"
 #include "rt_stat.h"
 #include "states.h"
@@ -172,7 +173,7 @@ extern boolean mouseenabled;
 extern boolean joystickenabled;
 extern int buttonscan[NUMKEYBINDINGS];
 extern int buttonmouse[6];
-extern int buttonjoy[8];
+extern int buttonjoy[NUMGAMEPADINPUTS];
 extern boolean buttonpoll[NUMBUTTONS];
 extern boolean godmode;
 extern boolean missilecam;

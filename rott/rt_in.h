@@ -26,8 +26,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef _rt_in_public
 #define _rt_in_public
 
-#include <SDL3/SDL.h>
-
 #include "develop.h"
 #include "rottnet.h"
 
@@ -79,6 +77,23 @@ typedef enum
 	ctrl_Joystick2,
 	ctrl_Mouse
 } ControlType;
+
+// Bindable gamepad inputs, in the order of buttonjoy[].
+typedef enum
+{
+	gp_a,
+	gp_b,
+	gp_x,
+	gp_y,
+	gp_lb,
+	gp_rb,
+	gp_lt,
+	gp_rt,
+	gp_back,
+	gp_ls,
+	gp_rs,
+	NUMGAMEPADINPUTS
+} gamepadinput_t;
 
 typedef struct
 {
@@ -156,8 +171,7 @@ boolean IN_CheckAck(void);
 void IN_Ack(void);
 boolean IN_UserInput(long delay);
 void IN_GetGamepadSticks(int *move, int *strafe, int *turn);
-boolean IN_GamepadButton(SDL_GamepadButton button);
-boolean IN_GamepadTrigger(SDL_GamepadAxis axis);
+boolean IN_GamepadInput(gamepadinput_t input);
 byte IN_JoyButtons(void);
 void IN_UpdateKeyboard(void);
 void IN_ClearKeyboardQueue(void);

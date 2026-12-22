@@ -540,10 +540,10 @@ boolean ParseConfigFile(void)
 		ReadInt("JoyButton1", &buttonjoy[1]);
 		ReadInt("JoyButton2", &buttonjoy[2]);
 		ReadInt("JoyButton3", &buttonjoy[3]);
-		ReadInt("DblClickJB0", &buttonjoy[4]);
-		ReadInt("DblClickJB1", &buttonjoy[5]);
-		ReadInt("DblClickJB2", &buttonjoy[6]);
-		ReadInt("DblClickJB3", &buttonjoy[7]);
+		ReadInt("DblClickJB0", &obsolete);
+		ReadInt("DblClickJB1", &obsolete);
+		ReadInt("DblClickJB2", &obsolete);
+		ReadInt("DblClickJB3", &obsolete);
 
 		ReadInt("JoyMaxX", &obsolete);
 		ReadInt("JoyMaxY", &obsolete);
@@ -564,6 +564,14 @@ boolean ParseConfigFile(void)
 
 		// Added after the file format was fixed, so it has to come last.
 		ReadInt("Pause", &buttonscan[bt_pause]);
+
+		for (int i = gp_lb; i < NUMGAMEPADINPUTS; i++)
+		{
+			char key[16];
+
+			snprintf(key, sizeof(key), "JoyButton%d", i);
+			ReadInt(key, &buttonjoy[i]);
+		}
 
 		if (!MousePresent)
 			mouseenabled = false;
@@ -1756,10 +1764,10 @@ void WriteConfig(void)
 	WriteParameter(file, "JoyButton1       ", buttonjoy[1]);
 	WriteParameter(file, "JoyButton2       ", buttonjoy[2]);
 	WriteParameter(file, "JoyButton3       ", buttonjoy[3]);
-	WriteParameter(file, "DblClickJB0      ", buttonjoy[4]);
-	WriteParameter(file, "DblClickJB1      ", buttonjoy[5]);
-	WriteParameter(file, "DblClickJB2      ", buttonjoy[6]);
-	WriteParameter(file, "DblClickJB3      ", buttonjoy[7]);
+	WriteParameter(file, "DblClickJB0      ", bt_nobutton);
+	WriteParameter(file, "DblClickJB1      ", bt_nobutton);
+	WriteParameter(file, "DblClickJB2      ", bt_nobutton);
+	WriteParameter(file, "DblClickJB3      ", bt_nobutton);
 
 	SafeWriteString(file, "\n;\n");
 	SafeWriteString(file, "; Obsolete joystick calibration\n");
@@ -1811,6 +1819,14 @@ void WriteConfig(void)
 	SafeWriteString(file, "\n;\n");
 	SafeWriteString(file, "; Scan code for the pause key\n");
 	WriteParameter(file, "Pause            ", buttonscan[bt_pause]);
+
+	for (int i = gp_lb; i < NUMGAMEPADINPUTS; i++)
+	{
+		char key[24];
+
+		snprintf(key, sizeof(key), "JoyButton%-8d", i);
+		WriteParameter(file, key, buttonjoy[i]);
+	}
 
 	close(file);
 	inconfig--;

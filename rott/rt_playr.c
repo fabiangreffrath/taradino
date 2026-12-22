@@ -236,8 +236,12 @@ int buttonscan[NUMKEYBINDINGS] = {
 int buttonmouse[6] = { bt_attack,	bt_strafe, di_north,
 					   bt_nobutton, bt_use,	   bt_nobutton };
 
-int buttonjoy[8] = { bt_attack,	  bt_strafe,   bt_run,		bt_use,
-					 bt_nobutton, bt_nobutton, bt_nobutton, bt_nobutton };
+int buttonjoy[NUMGAMEPADINPUTS] = {
+	[gp_a] = bt_attack,	   [gp_b] = bt_strafe,		[gp_x] = bt_run,
+	[gp_y] = bt_use,	   [gp_lb] = bt_turnaround, [gp_rb] = bt_swapweapon,
+	[gp_lt] = bt_run,	   [gp_rt] = bt_attack,		[gp_back] = bt_map,
+	[gp_ls] = bt_nobutton, [gp_rs] = bt_nobutton,
+};
 
 williamdidthis FREE = { 84,
 						5,
@@ -448,9 +452,6 @@ static int turnaroundtime;
 static int DoubleClickTimer[3] = { 0 };
 static byte DoubleClickCount[3] = { 0 };
 static byte DoubleClickPressed[3] = { false };
-static int JoyDblClickTimer[4] = { 0 };
-static byte JoyDblClickCount[4] = { 0 };
-static byte JoyDblClickPressed[4] = { false };
 
 static int PlayerRecording = -1;
 static int nettics;
@@ -2037,86 +2038,10 @@ void PollMouseButtons(void)
 void PollJoystickButtons(void)
 
 {
-	int i;
-	int buttons;
-	int mask;
-	int press;
-
-	buttons = IN_JoyButtons();
-
-	if (IN_GamepadTrigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER))
-		buttonpoll[bt_attack] = true;
-	if (IN_GamepadTrigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER))
-		buttonpoll[bt_run] = true;
-	if (IN_GamepadButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER))
-		buttonpoll[bt_swapweapon] = true;
-	if (IN_GamepadButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER))
-		buttonpoll[bt_turnaround] = true;
-	if (IN_GamepadButton(SDL_GAMEPAD_BUTTON_BACK))
-		buttonpoll[bt_map] = true;
-
-	for (i = 0, mask = 1; i < 4; i++, mask <<= 1)
+	for (int i = 0; i < NUMGAMEPADINPUTS; i++)
 	{
-		press = buttons & mask;
-
-		if (press)
-		{
-			//         if ( ( buttonjoy[ i ] != bt_nobutton ) &&
-			//            ( JoyDblClickCount[ i ] != 2 ) )
-			if (buttonjoy[i] != bt_nobutton)
-			{
-				buttonpoll[buttonjoy[i]] = true;
-			}
-		}
-
-		// Check double-click
-		if (buttonjoy[i + 4] != bt_nobutton)
-		{
-			if (press)
-			{
-				// Was the button pressed last tic?
-				if (!JoyDblClickPressed[i])
-				{
-					// Yes, take note of it
-					JoyDblClickPressed[i] = true;
-
-					// Is this the first click, or a really late click?
-					if ((JoyDblClickCount[i] == 0) ||
-						(GetTicCount() >= JoyDblClickTimer[i]))
-					{
-						// Yes, now wait for a second click
-						JoyDblClickTimer[i] = GetTicCount() + DoubleClickSpeed;
-
-						//( tics << 5 );
-						JoyDblClickCount[i] = 1;
-					}
-					else
-					{
-						// Second click
-						buttonpoll[buttonjoy[i + 4]] = true;
-						JoyDblClickTimer[i] = 0;
-						JoyDblClickCount[i] = 2;
-					}
-				}
-				else
-				{
-					// After second click, button remains pressed
-					// until user releases it
-					if (JoyDblClickCount[i] == 2)
-					{
-						buttonpoll[buttonjoy[i + 4]] = true;
-					}
-				}
-			}
-			else
-			{
-				if (JoyDblClickCount[i] == 2)
-				{
-					JoyDblClickCount[i] = 0;
-				}
-				JoyDblClickPressed[i] = false;
-			}
-		}
+		if (buttonjoy[i] != bt_nobutton && IN_GamepadInput(i))
+			buttonpoll[buttonjoy[i]] = true;
 	}
 }
 
