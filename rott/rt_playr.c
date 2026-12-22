@@ -210,9 +210,9 @@ static int KX = 0;
 static int KY = 0;
 static int MX = 0;
 static int MY = 0;
-static int JX = 0;
-static int JY = 0;
-static int JS = 0; // analog strafing
+static int GX = 0;
+static int GY = 0;
+static int GS = 0; // analog strafing
 
 int leftmom = 0;
 int rightmom = 0;
@@ -236,7 +236,7 @@ int buttonscan[NUMKEYBINDINGS] = {
 int buttonmouse[6] = { bt_attack,	bt_strafe, di_north,
 					   bt_nobutton, bt_use,	   bt_nobutton };
 
-int buttonjoy[NUMGAMEPADINPUTS] = {
+int buttongamepad[NUMGAMEPADINPUTS] = {
 	[gp_a] = bt_attack,	   [gp_b] = bt_strafe,		[gp_x] = bt_run,
 	[gp_y] = bt_use,	   [gp_lb] = bt_turnaround, [gp_rb] = bt_swapweapon,
 	[gp_lt] = bt_run,	   [gp_rt] = bt_attack,		[gp_ls] = bt_nobutton,
@@ -2032,16 +2032,16 @@ void PollMouseButtons(void)
 
 //******************************************************************************
 //
-// PollJoystickButtons
+// PollGamepadButtons
 //
 //******************************************************************************
-void PollJoystickButtons(void)
+void PollGamepadButtons(void)
 
 {
 	for (int i = 0; i < NUMGAMEPADINPUTS; i++)
 	{
-		if (buttonjoy[i] != bt_nobutton && IN_GamepadInput(i))
-			buttonpoll[buttonjoy[i]] = true;
+		if (buttongamepad[i] != bt_nobutton && IN_GamepadInput(i))
+			buttonpoll[buttongamepad[i]] = true;
 	}
 }
 
@@ -2166,25 +2166,25 @@ void PollMouseMove(void)
 
 //******************************************************************************
 //
-// PollJoystickMove
+// PollGamepadMove
 //
 //******************************************************************************
 
-void PollJoystickMove(void)
+void PollGamepadMove(void)
 {
 	int move, strafe, turn;
 
 	IN_GetGamepadSticks(&move, &strafe, &turn);
 
-	JX = -turn * (KEYBOARDNORMALTURNAMOUNT / 127);
-	JY = move * (buttonpoll[bt_run] ? RUNMOVE : BASEMOVE) / 127;
-	JS = strafe * STRAFEAMOUNT / 127;
+	GX = -turn * (KEYBOARDNORMALTURNAMOUNT / 127);
+	GY = move * (buttonpoll[bt_run] ? RUNMOVE : BASEMOVE) / 127;
+	GS = strafe * STRAFEAMOUNT / 127;
 
 	if (turn)
 		turnheldtime += tics;
 
 	if (buttonpoll[bt_run])
-		JX *= 2;
+		GX *= 2;
 }
 
 //******************************************************************************
@@ -2199,8 +2199,8 @@ void PollMove(void)
 	int angle;
 	int x, y;
 
-	x = KX + MX + JX;
-	y = KY + MY + JY;
+	x = KX + MX + GX;
+	y = KY + MY + GY;
 
 	if (buttonpoll[bt_aimbutton])
 	{
@@ -2316,10 +2316,10 @@ void PollMove(void)
 			controlbuf[2] = x;
 	}
 
-	if (JS != 0 && !locplayerstate->NETCAPTURED)
+	if (GS != 0 && !locplayerstate->NETCAPTURED)
 	{
-		const int side = JS < 0 ? -FINEANGLES / 4 : FINEANGLES / 4;
-		const int amount = abs(JS);
+		const int side = GS < 0 ? -FINEANGLES / 4 : FINEANGLES / 4;
+		const int amount = abs(GS);
 
 		angle = (player->angle + side) & (FINEANGLES - 1);
 		controlbuf[0] += -(FixedMul(amount, costable[angle]));
@@ -2375,15 +2375,15 @@ void PollControls(void)
 	if (mouseenabled)
 		PollMouseButtons();
 
-	if (joystickenabled)
-		PollJoystickButtons();
+	if (gamepadenabled)
+		PollGamepadButtons();
 
 	//
 	// get movements
 	//
-	JX = JY = JS = 0;
-	if (joystickenabled)
-		PollJoystickMove();
+	GX = GY = GS = 0;
+	if (gamepadenabled)
+		PollGamepadMove();
 
 	if (mouseenabled && MousePresent)
 		PollMouseMove();

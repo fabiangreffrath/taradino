@@ -45,14 +45,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //
 //****************************************************************************
 
-#define KeyInt 9 // The keyboard ISR number
-#define MReset 0
-#define MButtons 3
-#define MDelta 11
-#define MouseInt 0x33
-
-void Mouse(int x);
-
 //****************************************************************************
 //
 // GLOBALS
@@ -256,10 +248,6 @@ static int GetScancode(const int scancode)
 	}
 }
 
-static KeyboardDef KbdDefs = { 0x1d, 0x38, 0x47, 0x48, 0x49,
-							   0x4b, 0x4d, 0x4f, 0x50, 0x51 };
-static ControlType Controls[MAXPLAYERS];
-
 static boolean IN_Started;
 
 static Direction DirTable[] = // Quick lookup for total direction
@@ -417,7 +405,7 @@ static void GamepadKey(const SDL_GamepadButtonEvent *button)
 	SDL_Event event;
 
 	// releases still pass, so no key gets stuck when disabling in the menu
-	if (!joystickenabled && button->down)
+	if (!gamepadenabled && button->down)
 		return;
 
 	SDL_zero(event);
@@ -631,7 +619,7 @@ void IN_GetGamepadSticks(int *move, int *strafe, int *turn)
 {
 	*move = *strafe = *turn = 0;
 
-	if (gamepad && joystickenabled)
+	if (gamepad && gamepadenabled)
 	{
 		*move = ReadAxis(SDL_GAMEPAD_AXIS_LEFTY);
 		*strafe = ReadAxis(SDL_GAMEPAD_AXIS_LEFTX);
@@ -659,7 +647,7 @@ boolean IN_GamepadInput(gamepadinput_t input)
 		[gp_back] = SDL_GAMEPAD_BUTTON_BACK,
 	};
 
-	if (!gamepad || !joystickenabled)
+	if (!gamepad || !gamepadenabled)
 		return false;
 
 	if (input == gp_lt || input == gp_rt)
@@ -676,30 +664,13 @@ boolean IN_GamepadInput(gamepadinput_t input)
 
 //******************************************************************************
 //
-// INL_StartMouse () - Detects and sets up the mouse
-//
-//******************************************************************************
-
-boolean INL_StartMouse(void)
-{
-
-	boolean retval = false;
-
-	/* no-op. */
-	retval = true;
-
-	return (retval);
-}
-
-//******************************************************************************
-//
 // IN_Startup() - Starts up the Input Mgr
 //
 //******************************************************************************
 
 void IN_Startup(void)
 {
-	boolean checkjoys, checkmouse;
+	boolean checkgamepad, checkmouse;
 
 	if (IN_Started == true)
 		return;
@@ -709,7 +680,7 @@ void IN_Startup(void)
 	sdl_mouse_grabbed = 1;
 #endif
 
-	checkjoys = true;
+	checkgamepad = true;
 	checkmouse = true;
 
 	for (int i = 1; i < _argc; i++)
@@ -717,7 +688,7 @@ void IN_Startup(void)
 		switch (US_CheckParm(_argv[i], ParmStrings))
 		{
 			case 0:
-				checkjoys = false;
+				checkgamepad = false;
 				break;
 
 			case 1:
@@ -726,7 +697,7 @@ void IN_Startup(void)
 		}
 	}
 
-	MousePresent = checkmouse ? INL_StartMouse() : false;
+	MousePresent = checkmouse;
 
 	if (!MousePresent)
 		mouseenabled = false;
@@ -737,7 +708,7 @@ void IN_Startup(void)
 	}
 
 	// SDL reports already connected gamepads with "added" events.
-	if (checkjoys && !SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+	if (checkgamepad && !SDL_InitSubSystem(SDL_INIT_GAMEPAD))
 		printf("IN_Startup: %s\n", SDL_GetError());
 
 	IN_Started = true;
@@ -753,8 +724,6 @@ void IN_Shutdown(void)
 {
 	if (IN_Started == false)
 		return;
-
-	//   INL_ShutMouse();
 
 	if (gamepad)
 	{
@@ -780,69 +749,33 @@ void IN_ClearKeysDown(void)
 
 //******************************************************************************
 //
-// IN_ReadControl() - Reads the device associated with the specified
-//    player and fills in the control info struct
+// IN_ReadControl() - Fills in the control info struct from the keyboard
 //
 //******************************************************************************
 
-void IN_ReadControl(int player, ControlInfo *info)
+void IN_ReadControl(ControlInfo *info)
 {
-	boolean realdelta = false;
-	unsigned short buttons;
-	int dx, dy;
-	Motion mx, my;
-	ControlType type;
+	Motion mx = motion_None;
+	Motion my = motion_None;
 
-	KeyboardDef *def;
+	if (Keyboard[sc_UpArrow])
+		my = motion_Up;
+	else if (Keyboard[sc_DownArrow])
+		my = motion_Down;
 
-	dx = dy = 0;
-	mx = my = motion_None;
-	buttons = 0;
+	if (Keyboard[sc_LeftArrow])
+		mx = motion_Left;
+	else if (Keyboard[sc_RightArrow])
+		mx = motion_Right;
 
-	switch (type = Controls[player])
-	{
-		case ctrl_Keyboard:
-			def = &KbdDefs;
-
-			if (Keyboard[sc_UpArrow])
-				my = motion_Up;
-			else if (Keyboard[sc_DownArrow])
-				my = motion_Down;
-
-			if (Keyboard[sc_LeftArrow])
-				mx = motion_Left;
-			else if (Keyboard[sc_RightArrow])
-				mx = motion_Right;
-
-			if (Keyboard[def->button0])
-				buttons += 1 << 0;
-			if (Keyboard[def->button1])
-				buttons += 1 << 1;
-			realdelta = false;
-			break;
-
-		default:;
-	}
-
-	if (realdelta)
-	{
-		mx = (dx < 0) ? motion_Left : ((dx > 0) ? motion_Right : motion_None);
-		my = (dy < 0) ? motion_Up : ((dy > 0) ? motion_Down : motion_None);
-	}
-	else
-	{
-		dx = mx * 127;
-		dy = my * 127;
-	}
-
-	info->x = dx;
+	info->x = mx * 127;
 	info->xaxis = mx;
-	info->y = dy;
+	info->y = my * 127;
 	info->yaxis = my;
-	info->button0 = buttons & (1 << 0);
-	info->button1 = buttons & (1 << 1);
-	info->button2 = buttons & (1 << 2);
-	info->button3 = buttons & (1 << 3);
+	info->button0 = Keyboard[sc_Control];
+	info->button1 = Keyboard[sc_Alt];
+	info->button2 = false;
+	info->button3 = false;
 	info->dir = DirTable[((my + 1) * 3) + (mx + 1)];
 }
 
@@ -886,7 +819,7 @@ void IN_StartAck(void)
 
 	IN_PumpEvents();
 
-	buttons = IN_JoyButtons() << 4;
+	buttons = IN_GamepadButtons() << 4;
 
 	buttons |= IN_GetMouseButtons();
 
@@ -913,7 +846,7 @@ boolean IN_CheckAck(void)
 
 	IN_PumpEvents();
 
-	buttons = IN_JoyButtons() << 4;
+	buttons = IN_GamepadButtons() << 4;
 
 	buttons |= IN_GetMouseButtons();
 
@@ -973,12 +906,12 @@ boolean IN_UserInput(long delay)
 /*
 ===================
 =
-= IN_JoyButtons
+= IN_GamepadButtons
 =
 ===================
 */
 
-byte IN_JoyButtons(void)
+byte IN_GamepadButtons(void)
 {
 	byte buttons = 0;
 
@@ -1088,24 +1021,6 @@ int IN_InputUpdateKeyboard(void)
 	//   _enable ();
 
 	return (returnval);
-}
-
-//******************************************************************************
-//
-// IN_ClearKeyboardQueue ()
-//
-//******************************************************************************
-
-void IN_ClearKeyboardQueue(void)
-{
-	return;
-
-	//   IN_ClearKeysDown ();
-
-	//   Keytail = Keyhead = 0;
-	//   memset (KeyboardQueue, 0, sizeof (KeyboardQueue));
-	//   I_SendKeyboardData(0xf6);
-	//   I_SendKeyboardData(0xf4);
 }
 
 //******************************************************************************

@@ -67,18 +67,7 @@ typedef enum
 
 typedef byte ScanCode;
 
-typedef enum
-{
-	ctrl_Keyboard,
-	ctrl_Keyboard1 = ctrl_Keyboard,
-	ctrl_Keyboard2,
-	ctrl_Joystick,
-	ctrl_Joystick1 = ctrl_Joystick,
-	ctrl_Joystick2,
-	ctrl_Mouse
-} ControlType;
-
-// Bindable gamepad inputs, in the order of buttonjoy[].
+// Bindable gamepad inputs, in the order of buttongamepad[].
 typedef enum
 {
 	gp_a,
@@ -107,12 +96,6 @@ typedef CursorInfo ControlInfo;
 
 typedef struct
 {
-	ScanCode button0, button1, upleft, up, upright, left, right, downleft, down,
-		downright;
-} KeyboardDef;
-
-typedef struct
-{
 	boolean messageon;
 	boolean directed;
 	boolean inmenu;
@@ -134,9 +117,6 @@ extern int threshold;
 
 extern boolean Paused;
 extern int LastScan;
-/* extern KeyboardDef KbdDefs;
-extern ControlType Controls[MAXPLAYERS]; */
-
 extern char LastASCII;
 extern int LastScan;
 
@@ -155,26 +135,19 @@ extern const char ScanChars[128];
 void INL_GetMouseDelta(int *x, int *y);
 unsigned short IN_GetMouseButtons(void);
 void IN_IgnoreMouseButtons(void);
-boolean INL_StartMouse(void);
-void INL_ShutMouse(void);
 void IN_Startup(void);
-void IN_Default(boolean gotit, ControlType in);
 void IN_Shutdown(void);
-void IN_SetKeyHook(void (*hook)());
 void IN_ClearKeysDown(void);
-void IN_ReadControl(int player, ControlInfo *info);
-void IN_SetControlType(int player, ControlType type);
+void IN_ReadControl(ControlInfo *info);
 ScanCode IN_WaitForKey(void);
-char IN_WaitForASCII(void);
 void IN_StartAck(void);
 boolean IN_CheckAck(void);
 void IN_Ack(void);
 boolean IN_UserInput(long delay);
 void IN_GetGamepadSticks(int *move, int *strafe, int *turn);
 boolean IN_GamepadInput(gamepadinput_t input);
-byte IN_JoyButtons(void);
+byte IN_GamepadButtons(void);
 void IN_UpdateKeyboard(void);
-void IN_ClearKeyboardQueue(void);
 int IN_InputUpdateKeyboard(void);
 void IN_PumpEvents(void);
 void QueueLetterInput(void);

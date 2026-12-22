@@ -1145,8 +1145,6 @@ void GameLoop(void)
 					SetupGameLevel();
 				}
 
-				IN_ClearKeyboardQueue();
-
 				SetupScreen(true);
 
 				MenuFixup();

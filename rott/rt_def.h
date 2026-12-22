@@ -232,11 +232,10 @@ long filelength(int handle);
 
 //***************************************************************************
 //
-//    Input Defines - joystick, keyboard and mouse
+//    Input Defines - gamepad, keyboard and mouse
 //
 //***************************************************************************
 
-#define MaxKbds 2
 #define NumCodes 128
 
 // Key definitions

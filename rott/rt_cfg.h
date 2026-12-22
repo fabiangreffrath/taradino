@@ -39,7 +39,7 @@ extern int MusicMode;
 extern int MUvolume;
 extern int FXvolume;
 extern boolean mouseenabled;
-extern boolean joystickenabled;
+extern boolean gamepadenabled;
 extern int mouseadjustment;
 extern int mouseadjustment_y;
 extern int mouseadjustment_y2;

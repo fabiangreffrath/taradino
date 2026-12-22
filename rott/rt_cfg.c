@@ -77,7 +77,7 @@ boolean usemouselook = 0;
 int inverse_mouse = 1; // set  to -1 to invert mouse
 boolean sdl_fullscreen = 1;
 
-boolean joystickenabled = 0;
+boolean gamepadenabled = 0;
 int mouseadjustment = 5;
 int mouseadjustment_y = 5;
 int mouseadjustment_y2 = 5;
@@ -414,7 +414,7 @@ boolean ParseConfigFile(void)
 		ReadBoolean("CrossHair", &iG_aimCross);
 
 		// Read in JoystickEnabled
-		ReadBoolean("JoystickEnabled", &joystickenabled);
+		ReadBoolean("JoystickEnabled", &gamepadenabled);
 
 		// Obsolete settings are still consumed, as the file is read in order.
 		int obsolete = 0;
@@ -536,10 +536,10 @@ boolean ParseConfigFile(void)
 		ReadInt("DblClickB1", &buttonmouse[4]);
 		ReadInt("DblClickB2", &buttonmouse[5]);
 
-		ReadInt("JoyButton0", &buttonjoy[0]);
-		ReadInt("JoyButton1", &buttonjoy[1]);
-		ReadInt("JoyButton2", &buttonjoy[2]);
-		ReadInt("JoyButton3", &buttonjoy[3]);
+		ReadInt("JoyButton0", &buttongamepad[0]);
+		ReadInt("JoyButton1", &buttongamepad[1]);
+		ReadInt("JoyButton2", &buttongamepad[2]);
+		ReadInt("JoyButton3", &buttongamepad[3]);
 		ReadInt("DblClickJB0", &obsolete);
 		ReadInt("DblClickJB1", &obsolete);
 		ReadInt("DblClickJB2", &obsolete);
@@ -570,7 +570,7 @@ boolean ParseConfigFile(void)
 			char key[16];
 
 			snprintf(key, sizeof(key), "JoyButton%d", i);
-			ReadInt(key, &buttonjoy[i]);
+			ReadInt(key, &buttongamepad[i]);
 		}
 
 		if (!MousePresent)
@@ -825,7 +825,7 @@ void SetConfigDefaultValues(void)
 	if (MousePresent)
 		mouseenabled = true;
 
-	joystickenabled = true;
+	gamepadenabled = true;
 	viewsize = 7;
 	mouseadjustment = 5;
 	gammaindex = 0;
@@ -1593,9 +1593,9 @@ void WriteConfig(void)
 	// Write out JoystickEnabled
 
 	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; 1 - Joystick Enabled\n");
-	SafeWriteString(file, "; 0 - Joystick Disabled\n");
-	WriteParameter(file, "JoystickEnabled  ", joystickenabled);
+	SafeWriteString(file, "; 1 - Gamepad Enabled\n");
+	SafeWriteString(file, "; 0 - Gamepad Disabled\n");
+	WriteParameter(file, "JoystickEnabled  ", gamepadenabled);
 
 	// obsolete, but the file is read in order
 	WriteParameter(file, "JoypadEnabled    ", 0);
@@ -1758,12 +1758,12 @@ void WriteConfig(void)
 	WriteParameter(file, "DblClickB2       ", buttonmouse[5]);
 
 	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; Joystick buttons\n");
+	SafeWriteString(file, "; Gamepad buttons\n");
 
-	WriteParameter(file, "JoyButton0       ", buttonjoy[0]);
-	WriteParameter(file, "JoyButton1       ", buttonjoy[1]);
-	WriteParameter(file, "JoyButton2       ", buttonjoy[2]);
-	WriteParameter(file, "JoyButton3       ", buttonjoy[3]);
+	WriteParameter(file, "JoyButton0       ", buttongamepad[0]);
+	WriteParameter(file, "JoyButton1       ", buttongamepad[1]);
+	WriteParameter(file, "JoyButton2       ", buttongamepad[2]);
+	WriteParameter(file, "JoyButton3       ", buttongamepad[3]);
 	WriteParameter(file, "DblClickJB0      ", bt_nobutton);
 	WriteParameter(file, "DblClickJB1      ", bt_nobutton);
 	WriteParameter(file, "DblClickJB2      ", bt_nobutton);
@@ -1825,7 +1825,7 @@ void WriteConfig(void)
 		char key[24];
 
 		snprintf(key, sizeof(key), "JoyButton%-8d", i);
-		WriteParameter(file, key, buttonjoy[i]);
+		WriteParameter(file, key, buttongamepad[i]);
 	}
 
 	close(file);
