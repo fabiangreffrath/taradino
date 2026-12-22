@@ -416,6 +416,10 @@ static void GamepadKey(const SDL_GamepadButtonEvent *button)
 {
 	SDL_Event event;
 
+	// releases still pass, so no key gets stuck when disabling in the menu
+	if (!joystickenabled && button->down)
+		return;
+
 	SDL_zero(event);
 
 	switch (button->button)
@@ -627,7 +631,7 @@ void IN_GetGamepadSticks(int *move, int *strafe, int *turn)
 {
 	*move = *strafe = *turn = 0;
 
-	if (gamepad)
+	if (gamepad && joystickenabled)
 	{
 		*move = ReadAxis(SDL_GAMEPAD_AXIS_LEFTY);
 		*strafe = ReadAxis(SDL_GAMEPAD_AXIS_LEFTX);
@@ -655,7 +659,7 @@ boolean IN_GamepadInput(gamepadinput_t input)
 		[gp_back] = SDL_GAMEPAD_BUTTON_BACK,
 	};
 
-	if (!gamepad)
+	if (!gamepad || !joystickenabled)
 		return false;
 
 	if (input == gp_lt || input == gp_rt)

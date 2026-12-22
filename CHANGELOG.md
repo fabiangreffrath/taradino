@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+Changes since the 20261220 release.
+
+### Changed
+
+- Gamepad support now uses the SDL gamepad API, with hot-plugging, twin-stick
+  movement including analog strafing, and support for triggers. Devices
+  without an SDL gamepad mapping, such as flight sticks, are no longer
+  supported.
+- All buttons and triggers except Start and the D-pad can be bound in the
+  "Customize Gamepad" menu. Existing configurations may need "Gamepad Enabled"
+  switched on in the options menu.
+- "Adjust Threshold" is renamed to "Adjust Deadzone".
+- The mouse keeps working while the gamepad is enabled.
+
+### Removed
+
+- Joystick calibration, the second joystick port, the "Gamepad" mode and
+  double-click bindings for gamepad buttons.
+
 ## 2026.12.20
 
 Changes since the 20261218 release.

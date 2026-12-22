@@ -4291,7 +4291,6 @@ void DrawCtlButtons(void)
 
 		if (MousePresent)
 		{
-			CtlMenu[THRESSENS].active = CP_Active;
 			CtlMenu[MOUSESENS].active = CP_Active;
 			CtlMenu[MOUSEENABLE].active = CP_Active;
 		}

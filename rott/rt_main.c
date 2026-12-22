@@ -496,7 +496,7 @@ void CheckCommandLineParameters(void)
 			printf("   FILE       - Load extern WAD files\n");
 			printf("                next parameter is WAD file name\n");
 		}
-		printf("   NOJOYS     - Disable check for joystick.\n");
+		printf("   NOJOYS     - Disable check for gamepads.\n");
 		printf("   NOMOUSE    - Disable check for mouse.\n");
 		printf("   VER        - Version number.\n");
 		printf("   MAPSTATS   - Dump Map statistics to ERROR.\n");
