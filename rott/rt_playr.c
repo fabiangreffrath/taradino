@@ -2178,7 +2178,9 @@ void PollGamepadMove(void)
 
 	IN_GetGamepadSticks(&move, &strafe, &turn);
 
-	GX = -turn * (KEYBOARDNORMALTURNAMOUNT / 127);
+	// A squared response curve allows fine aiming at small stick deflections.
+	// The turning speed at full deflection matches keyboard turning.
+	GX = -turn * abs(turn) * (KEYBOARDNORMALTURNAMOUNT / (127 * 127));
 	GY = move * (buttonpoll[bt_run] ? RUNMOVE : BASEMOVE) / 127;
 	GS = strafe * STRAFEAMOUNT / 127;
 
