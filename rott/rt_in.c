@@ -45,17 +45,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //
 //****************************************************************************
 
-#define KeyInt 9 // The keyboard ISR number
-#define MReset 0
-#define MButtons 3
-#define MDelta 11
-#define MouseInt 0x33
-#define JoyScaleMax 32768
-#define JoyScaleShift 8
-#define MaxJoyValue 5000
-
-void Mouse(int x);
-
 //****************************************************************************
 //
 // GLOBALS
@@ -73,8 +62,6 @@ int IgnoreMouse = 0;
 // configuration variables
 //
 boolean MousePresent;
-boolean JoysPresent[MaxJoys];
-boolean JoyPadPresent = 0;
 
 //    Global variables
 //
@@ -82,18 +69,12 @@ boolean Paused;
 char LastASCII;
 int LastScan;
 
-byte Joy_xb, Joy_yb, Joy_xs, Joy_ys;
-unsigned short Joy_x, Joy_y;
-
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
 ModemMessage RTMSG;
 
-static SDL_Joystick *sdl_joysticks[MaxJoys];
-static SDL_JoystickID *sdl_joystick_ids;
+static SDL_Gamepad *gamepad = NULL;
 static unsigned short sdl_mouse_button_mask = 0;
-static int sdl_total_sticks = 0;
-static unsigned short sdl_stick_button_state[MaxJoys];
 static int sdl_mouse_grabbed = 0;
 extern boolean sdl_fullscreen;
 
@@ -267,11 +248,6 @@ static int GetScancode(const int scancode)
 	}
 }
 
-static KeyboardDef KbdDefs = { 0x1d, 0x38, 0x47, 0x48, 0x49,
-							   0x4b, 0x4d, 0x4f, 0x50, 0x51 };
-static JoystickDef JoyDefs[MaxJoys];
-static ControlType Controls[MAXPLAYERS];
-
 static boolean IN_Started;
 
 static Direction DirTable[] = // Quick lookup for total direction
@@ -412,35 +388,52 @@ static int sdl_key_filter(const SDL_Event *event)
 	return (0);
 } /* sdl_key_filter */
 
-static int sdl_joystick_button_filter(const SDL_Event *event)
+static void OpenGamepad(void)
 {
-	int joy;
+	int count = 0;
+	SDL_JoystickID *const ids = SDL_GetGamepads(&count);
 
-	if (event->jbutton.button >= 16)
-		return 0;
+	for (int i = 0; !gamepad && i < count; i++)
+		gamepad = SDL_OpenGamepad(ids[i]);
 
-	// jbutton.which is the joystick's instance ID, not its device index:
-	// find the opened joystick it belongs to
-	for (joy = 0; joy < sdl_total_sticks; joy++)
+	SDL_free(ids);
+}
+
+// Start and the d-pad act like keys, so they also work in the menus.
+static void GamepadKey(const SDL_GamepadButtonEvent *button)
+{
+	SDL_Event event;
+
+	// releases still pass, so no key gets stuck when disabling in the menu
+	if (!gamepadenabled && button->down)
+		return;
+
+	SDL_zero(event);
+
+	switch (button->button)
 	{
-		if (sdl_joysticks[joy] &&
-			SDL_GetJoystickID(sdl_joysticks[joy]) == event->jbutton.which)
+		case SDL_GAMEPAD_BUTTON_START:
+			event.key.scancode = SDL_SCANCODE_ESCAPE;
 			break;
+		case SDL_GAMEPAD_BUTTON_DPAD_UP:
+			event.key.scancode = SDL_SCANCODE_UP;
+			break;
+		case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+			event.key.scancode = SDL_SCANCODE_DOWN;
+			break;
+		case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+			event.key.scancode = SDL_SCANCODE_LEFT;
+			break;
+		case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+			event.key.scancode = SDL_SCANCODE_RIGHT;
+			break;
+		default:
+			return;
 	}
 
-	if (joy >= sdl_total_sticks)
-		return 0;
-
-	if (event->type == SDL_EVENT_JOYSTICK_BUTTON_DOWN)
-	{
-		sdl_stick_button_state[joy] |= (1 << event->jbutton.button);
-	}
-	else if (event->type == SDL_EVENT_JOYSTICK_BUTTON_UP)
-	{
-		sdl_stick_button_state[joy] &= ~(1 << event->jbutton.button);
-	}
-
-	return 0;
+	event.type = button->down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+	event.key.down = button->down;
+	sdl_key_filter(&event);
 }
 
 // map mouse wheel to key presses
@@ -486,9 +479,21 @@ static int root_sdl_event_filter(SDL_Event *event)
 		case SDL_EVENT_MOUSE_BUTTON_UP:
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			return (sdl_mouse_button_filter(event));
-		case SDL_EVENT_JOYSTICK_BUTTON_UP:
-		case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
-			return (sdl_joystick_button_filter(event));
+		case SDL_EVENT_GAMEPAD_BUTTON_UP:
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+			GamepadKey(&event->gbutton);
+			return 0;
+		case SDL_EVENT_GAMEPAD_ADDED:
+			OpenGamepad();
+			return 0;
+		case SDL_EVENT_GAMEPAD_REMOVED:
+			if (gamepad && SDL_GetGamepadID(gamepad) == event->gdevice.which)
+			{
+				SDL_CloseGamepad(gamepad);
+				gamepad = NULL;
+				OpenGamepad();
+			}
+			return 0;
 		case SDL_EVENT_QUIT:
 			/* !!! rcg TEMP */
 			fprintf(stderr, "\n\n\nSDL_QUIT!\n\n\n");
@@ -588,239 +593,73 @@ void IN_IgnoreMouseButtons(void)
 	IgnoreMouse |= IN_GetMouseButtons();
 }
 
-//******************************************************************************
-//
-// IN_GetJoyAbs () - Reads the absolute position of the specified joystick
-//
-//******************************************************************************
-
-void IN_GetJoyAbs(unsigned short joy, unsigned short *xp, unsigned short *yp)
+// Returns the axis position in -127..127 with the dead zone removed.
+static int ReadAxis(SDL_GamepadAxis axis)
 {
-	Joy_x = Joy_y = 0;
-	Joy_xs = joy ? 2 : 0; // Find shift value for x axis
-	Joy_xb = 1 << Joy_xs; // Use shift value to get x bit mask
-	Joy_ys = joy ? 3 : 1; // Do the same for y axis
-	Joy_yb = 1 << Joy_ys;
+	const int value = SDL_GetGamepadAxis(gamepad, axis);
+	const int deadzone = (threshold + 3) * 1000;
+	const int magnitude = SDL_min(abs(value), SDL_JOYSTICK_AXIS_MAX);
 
-	if (joy < sdl_total_sticks)
-	{
-		Sint32 jx, jy;
+	if (magnitude <= deadzone)
+		return 0;
 
-		jx = (Sint32)SDL_GetJoystickAxis(sdl_joysticks[joy], 0) +
-			 SDL_JOYSTICK_AXIS_MAX;
-		jy = (Sint32)SDL_GetJoystickAxis(sdl_joysticks[joy], 1) +
-			 SDL_JOYSTICK_AXIS_MAX;
+	const int scaled =
+		(magnitude - deadzone) * 127 / (SDL_JOYSTICK_AXIS_MAX - deadzone);
 
-		jx = ((float)jx / 65536.0f) * MaxJoyValue;
-		jy = ((float)jy / 65536.0f) * MaxJoyValue;
-
-		Joy_x = (unsigned short)jx;
-		Joy_y = (unsigned short)jy;
-	}
-	else
-	{
-		Joy_x = 0;
-		Joy_y = 0;
-	}
-
-	*xp = Joy_x;
-	*yp = Joy_y;
+	return value < 0 ? -scaled : scaled;
 }
 
 //******************************************************************************
 //
-// INL_GetJoyDelta () - Returns the relative movement of the specified
-//                     joystick (from +/-127)
+// IN_GetGamepadSticks () - Returns the stick positions (from +/-127)
 //
 //******************************************************************************
 
-void INL_GetJoyDelta(unsigned short joy, int *dx, int *dy)
+void IN_GetGamepadSticks(int *move, int *strafe, int *turn)
 {
-	unsigned short x, y;
-	JoystickDef *def;
+	*move = *strafe = *turn = 0;
 
-	IN_GetJoyAbs(joy, &x, &y);
-	def = JoyDefs + joy;
-
-	if (x < def->threshMinX)
+	if (gamepad && gamepadenabled)
 	{
-		if (x < def->joyMinX)
-			x = def->joyMinX;
-
-		x = -(x - def->threshMinX);
-		x *= def->joyMultXL;
-		x >>= JoyScaleShift;
-		*dx = (x > 127) ? -127 : -x;
-	}
-	else if (x > def->threshMaxX)
-	{
-		if (x > def->joyMaxX)
-			x = def->joyMaxX;
-
-		x = x - def->threshMaxX;
-		x *= def->joyMultXH;
-		x >>= JoyScaleShift;
-		*dx = (x > 127) ? 127 : x;
-	}
-	else
-		*dx = 0;
-
-	if (y < def->threshMinY)
-	{
-		if (y < def->joyMinY)
-			y = def->joyMinY;
-
-		y = -(y - def->threshMinY);
-		y *= def->joyMultYL;
-		y >>= JoyScaleShift;
-		*dy = (y > 127) ? -127 : -y;
-	}
-	else if (y > def->threshMaxY)
-	{
-		if (y > def->joyMaxY)
-			y = def->joyMaxY;
-
-		y = y - def->threshMaxY;
-		y *= def->joyMultYH;
-		y >>= JoyScaleShift;
-		*dy = (y > 127) ? 127 : y;
-	}
-	else
-		*dy = 0;
-}
-
-//******************************************************************************
-//
-// INL_GetJoyButtons () - Returns the button status of the specified
-//                        joystick
-//
-//******************************************************************************
-
-unsigned short INL_GetJoyButtons(unsigned short joy)
-{
-	unsigned short result = 0;
-
-	if (joy < sdl_total_sticks)
-		result = sdl_stick_button_state[joy];
-
-	return result;
-}
-
-//******************************************************************************
-//
-// INL_StartMouse () - Detects and sets up the mouse
-//
-//******************************************************************************
-
-boolean INL_StartMouse(void)
-{
-
-	boolean retval = false;
-
-	/* no-op. */
-	retval = true;
-
-	return (retval);
-}
-
-//******************************************************************************
-//
-// INL_SetJoyScale () - Sets up scaling values for the specified joystick
-//
-//******************************************************************************
-
-void INL_SetJoyScale(unsigned short joy)
-{
-	JoystickDef *def;
-
-	def = &JoyDefs[joy];
-	def->joyMultXL = JoyScaleMax / (def->threshMinX - def->joyMinX);
-	def->joyMultXH = JoyScaleMax / (def->joyMaxX - def->threshMaxX);
-	def->joyMultYL = JoyScaleMax / (def->threshMinY - def->joyMinY);
-	def->joyMultYH = JoyScaleMax / (def->joyMaxY - def->threshMaxY);
-}
-
-//******************************************************************************
-//
-// IN_SetupJoy () - Sets up thresholding values and calls INL_SetJoyScale()
-//                  to set up scaling values
-//
-//******************************************************************************
-
-void IN_SetupJoy(unsigned short joy, unsigned short minx, unsigned short maxx,
-				 unsigned short miny, unsigned short maxy)
-{
-	unsigned short d, r;
-	JoystickDef *def;
-
-	def = &JoyDefs[joy];
-
-	def->joyMinX = minx;
-	def->joyMaxX = maxx;
-	r = maxx - minx;
-	d = r / 3;
-	def->threshMinX = ((r / 2) - d) + minx;
-	def->threshMaxX = ((r / 2) + d) + minx;
-
-	def->joyMinY = miny;
-	def->joyMaxY = maxy;
-	r = maxy - miny;
-	d = r / 3;
-	def->threshMinY = ((r / 2) - d) + miny;
-	def->threshMaxY = ((r / 2) + d) + miny;
-
-	INL_SetJoyScale(joy);
-}
-
-//******************************************************************************
-//
-// INL_StartJoy () - Detects & auto-configures the specified joystick
-//                   The auto-config assumes the joystick is centered
-//
-//******************************************************************************
-
-boolean INL_StartJoy(unsigned short joy)
-{
-	unsigned short x, y;
-
-	if (!SDL_WasInit(SDL_INIT_JOYSTICK))
-	{
-		SDL_Init(SDL_INIT_JOYSTICK);
-		sdl_joystick_ids = SDL_GetJoysticks(&sdl_total_sticks);
-		if (!sdl_joystick_ids)
-			sdl_total_sticks = 0;
-		if (sdl_total_sticks > MaxJoys)
-			sdl_total_sticks = MaxJoys;
-		SDL_SetJoystickEventsEnabled(true);
-	}
-
-	if (joy >= sdl_total_sticks)
-		return (false);
-	sdl_joysticks[joy] = SDL_OpenJoystick(sdl_joystick_ids[joy]);
-
-	IN_GetJoyAbs(joy, &x, &y);
-
-	if (((x == 0) || (x > MaxJoyValue - 10)) ||
-		((y == 0) || (y > MaxJoyValue - 10)))
-		return (false);
-	else
-	{
-		IN_SetupJoy(joy, 0, x * 2, 0, y * 2);
-		return (true);
+		*move = ReadAxis(SDL_GAMEPAD_AXIS_LEFTY);
+		*strafe = ReadAxis(SDL_GAMEPAD_AXIS_LEFTX);
+		*turn = ReadAxis(SDL_GAMEPAD_AXIS_RIGHTX);
 	}
 }
 
 //******************************************************************************
 //
-// INL_ShutJoy() - Cleans up the joystick stuff
+// IN_GamepadInput () - Returns whether a bindable gamepad input is held down
 //
 //******************************************************************************
 
-void INL_ShutJoy(unsigned short joy)
+boolean IN_GamepadInput(gamepadinput_t input)
 {
-	JoysPresent[joy] = false;
-	if (joy < sdl_total_sticks)
-		SDL_CloseJoystick(sdl_joysticks[joy]);
+	static const SDL_GamepadButton buttons[NUMGAMEPADINPUTS] = {
+		[gp_a] = SDL_GAMEPAD_BUTTON_SOUTH,
+		[gp_b] = SDL_GAMEPAD_BUTTON_EAST,
+		[gp_x] = SDL_GAMEPAD_BUTTON_WEST,
+		[gp_y] = SDL_GAMEPAD_BUTTON_NORTH,
+		[gp_lb] = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
+		[gp_rb] = SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+		[gp_ls] = SDL_GAMEPAD_BUTTON_LEFT_STICK,
+		[gp_rs] = SDL_GAMEPAD_BUTTON_RIGHT_STICK,
+		[gp_back] = SDL_GAMEPAD_BUTTON_BACK,
+	};
+
+	if (!gamepad || !gamepadenabled)
+		return false;
+
+	if (input == gp_lt || input == gp_rt)
+	{
+		const SDL_GamepadAxis axis = input == gp_lt
+										 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER
+										 : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+
+		return SDL_GetGamepadAxis(gamepad, axis) > SDL_JOYSTICK_AXIS_MAX / 4;
+	}
+
+	return SDL_GetGamepadButton(gamepad, buttons[input]);
 }
 
 //******************************************************************************
@@ -831,9 +670,7 @@ void INL_ShutJoy(unsigned short joy)
 
 void IN_Startup(void)
 {
-	boolean checkjoys, checkmouse;
-
-	unsigned short i;
+	boolean checkgamepad, checkmouse;
 
 	if (IN_Started == true)
 		return;
@@ -843,15 +680,15 @@ void IN_Startup(void)
 	sdl_mouse_grabbed = 1;
 #endif
 
-	checkjoys = true;
+	checkgamepad = true;
 	checkmouse = true;
 
-	for (i = 1; i < _argc; i++)
+	for (int i = 1; i < _argc; i++)
 	{
 		switch (US_CheckParm(_argv[i], ParmStrings))
 		{
 			case 0:
-				checkjoys = false;
+				checkgamepad = false;
 				break;
 
 			case 1:
@@ -860,7 +697,7 @@ void IN_Startup(void)
 		}
 	}
 
-	MousePresent = checkmouse ? INL_StartMouse() : false;
+	MousePresent = checkmouse;
 
 	if (!MousePresent)
 		mouseenabled = false;
@@ -870,15 +707,9 @@ void IN_Startup(void)
 			printf("IN_Startup: Mouse Present\n");
 	}
 
-	for (i = 0; i < MaxJoys; i++)
-	{
-		JoysPresent[i] = checkjoys ? INL_StartJoy(i) : false;
-		if (INL_StartJoy(i))
-		{
-			if (!quiet)
-				printf("IN_Startup: Joystick Present\n");
-		}
-	}
+	// SDL reports already connected gamepads with "added" events.
+	if (checkgamepad && !SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+		printf("IN_Startup: %s\n", SDL_GetError());
 
 	IN_Started = true;
 }
@@ -891,15 +722,15 @@ void IN_Startup(void)
 
 void IN_Shutdown(void)
 {
-	unsigned short i;
-
 	if (IN_Started == false)
 		return;
 
-	//   INL_ShutMouse();
-
-	for (i = 0; i < MaxJoys; i++)
-		INL_ShutJoy(i);
+	if (gamepad)
+	{
+		SDL_CloseGamepad(gamepad);
+		gamepad = NULL;
+	}
+	SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
 
 	IN_Started = false;
 }
@@ -918,69 +749,33 @@ void IN_ClearKeysDown(void)
 
 //******************************************************************************
 //
-// IN_ReadControl() - Reads the device associated with the specified
-//    player and fills in the control info struct
+// IN_ReadControl() - Fills in the control info struct from the keyboard
 //
 //******************************************************************************
 
-void IN_ReadControl(int player, ControlInfo *info)
+void IN_ReadControl(ControlInfo *info)
 {
-	boolean realdelta = false;
-	unsigned short buttons;
-	int dx, dy;
-	Motion mx, my;
-	ControlType type;
+	Motion mx = motion_None;
+	Motion my = motion_None;
 
-	KeyboardDef *def;
+	if (Keyboard[sc_UpArrow])
+		my = motion_Up;
+	else if (Keyboard[sc_DownArrow])
+		my = motion_Down;
 
-	dx = dy = 0;
-	mx = my = motion_None;
-	buttons = 0;
+	if (Keyboard[sc_LeftArrow])
+		mx = motion_Left;
+	else if (Keyboard[sc_RightArrow])
+		mx = motion_Right;
 
-	switch (type = Controls[player])
-	{
-		case ctrl_Keyboard:
-			def = &KbdDefs;
-
-			if (Keyboard[sc_UpArrow])
-				my = motion_Up;
-			else if (Keyboard[sc_DownArrow])
-				my = motion_Down;
-
-			if (Keyboard[sc_LeftArrow])
-				mx = motion_Left;
-			else if (Keyboard[sc_RightArrow])
-				mx = motion_Right;
-
-			if (Keyboard[def->button0])
-				buttons += 1 << 0;
-			if (Keyboard[def->button1])
-				buttons += 1 << 1;
-			realdelta = false;
-			break;
-
-		default:;
-	}
-
-	if (realdelta)
-	{
-		mx = (dx < 0) ? motion_Left : ((dx > 0) ? motion_Right : motion_None);
-		my = (dy < 0) ? motion_Up : ((dy > 0) ? motion_Down : motion_None);
-	}
-	else
-	{
-		dx = mx * 127;
-		dy = my * 127;
-	}
-
-	info->x = dx;
+	info->x = mx * 127;
 	info->xaxis = mx;
-	info->y = dy;
+	info->y = my * 127;
 	info->yaxis = my;
-	info->button0 = buttons & (1 << 0);
-	info->button1 = buttons & (1 << 1);
-	info->button2 = buttons & (1 << 2);
-	info->button3 = buttons & (1 << 3);
+	info->button0 = Keyboard[sc_Control];
+	info->button1 = Keyboard[sc_Alt];
+	info->button2 = false;
+	info->button3 = false;
 	info->dir = DirTable[((my + 1) * 3) + (mx + 1)];
 }
 
@@ -1024,7 +819,7 @@ void IN_StartAck(void)
 
 	IN_PumpEvents();
 
-	buttons = IN_JoyButtons() << 4;
+	buttons = IN_GamepadButtons() << 4;
 
 	buttons |= IN_GetMouseButtons();
 
@@ -1051,7 +846,7 @@ boolean IN_CheckAck(void)
 
 	IN_PumpEvents();
 
-	buttons = IN_JoyButtons() << 4;
+	buttons = IN_GamepadButtons() << 4;
 
 	buttons |= IN_GetMouseButtons();
 
@@ -1111,14 +906,23 @@ boolean IN_UserInput(long delay)
 /*
 ===================
 =
-= IN_JoyButtons
+= IN_GamepadButtons
 =
 ===================
 */
 
-byte IN_JoyButtons(void)
+byte IN_GamepadButtons(void)
 {
-	return (byte)sdl_stick_button_state[joystickport];
+	byte buttons = 0;
+
+	// only the face buttons confirm or cancel in menus and prompts
+	for (int i = gp_a; i <= gp_y; i++)
+	{
+		if (IN_GamepadInput(i))
+			buttons |= 1 << i;
+	}
+
+	return buttons;
 }
 
 //******************************************************************************
@@ -1217,24 +1021,6 @@ int IN_InputUpdateKeyboard(void)
 	//   _enable ();
 
 	return (returnval);
-}
-
-//******************************************************************************
-//
-// IN_ClearKeyboardQueue ()
-//
-//******************************************************************************
-
-void IN_ClearKeyboardQueue(void)
-{
-	return;
-
-	//   IN_ClearKeysDown ();
-
-	//   Keytail = Keyhead = 0;
-	//   memset (KeyboardQueue, 0, sizeof (KeyboardQueue));
-	//   I_SendKeyboardData(0xf6);
-	//   I_SendKeyboardData(0xf4);
 }
 
 //******************************************************************************

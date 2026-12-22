@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef _rt_playr_public
 #define _rt_playr_public
 
+#include "rt_in.h"
 #include "rt_actor.h"
 #include "rt_stat.h"
 #include "states.h"
@@ -169,14 +170,10 @@ extern williamdidthis FREE;
 extern statetype s_player;
 extern williamdidthis WEAPONS[MAXWEAPONS];
 extern boolean mouseenabled;
-extern boolean joystickenabled;
-extern boolean joypadenabled;
-extern boolean joystickprogressive;
-extern int joystickport;
-extern int joyxmax, joyymax, joyxmin, joyymin;
+extern boolean gamepadenabled;
 extern int buttonscan[NUMKEYBINDINGS];
 extern int buttonmouse[6];
-extern int buttonjoy[8];
+extern int buttongamepad[NUMGAMEPADINPUTS];
 extern boolean buttonpoll[NUMBUTTONS];
 extern boolean godmode;
 extern boolean missilecam;
@@ -203,10 +200,10 @@ void InitializeWeapons(playertype *);
 void DropWeapon(objtype *ob);
 void PollKeyboardButtons(void);
 void PollMouseButtons(void);
-void PollJoystickButtons(void);
+void PollGamepadButtons(void);
 void PollKeyboardMove(void);
 void PollMouseMove(void);
-void PollJoystickMove(void);
+void PollGamepadMove(void);
 void PollControls(void);
 void AddDemoCmd(void);
 void AddRemoteCmd(void);

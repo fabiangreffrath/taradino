@@ -23,6 +23,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdio.h>
 #include <stdarg.h>
 
+#include <SDL3/SDL_stdinc.h>
+
 #include "rt_def.h"
 #include "rt_sound.h"
 #include "gmove.h"
@@ -210,8 +212,9 @@ static int KX = 0;
 static int KY = 0;
 static int MX = 0;
 static int MY = 0;
-static int JX = 0;
-static int JY = 0;
+static int GX = 0;
+static int GY = 0;
+static int GS = 0; // analog strafing
 
 int leftmom = 0;
 int rightmom = 0;
@@ -232,13 +235,15 @@ int buttonscan[NUMKEYBINDINGS] = {
 	sc_T,		sc_Z,		   sc_Pause
 };
 
-int joyxmax = 0, joyymax = 0, joyxmin = 0, joyymin = 0;
-
 int buttonmouse[6] = { bt_attack,	bt_strafe, di_north,
 					   bt_nobutton, bt_use,	   bt_nobutton };
 
-int buttonjoy[8] = { bt_attack,	  bt_strafe,   bt_run,		bt_use,
-					 bt_nobutton, bt_nobutton, bt_nobutton, bt_nobutton };
+int buttongamepad[NUMGAMEPADINPUTS] = {
+	[gp_a] = bt_attack,	   [gp_b] = bt_strafe,		[gp_x] = bt_run,
+	[gp_y] = bt_use,	   [gp_lb] = bt_turnaround, [gp_rb] = bt_swapweapon,
+	[gp_lt] = bt_run,	   [gp_rt] = bt_attack,		[gp_ls] = bt_nobutton,
+	[gp_rs] = bt_nobutton, [gp_back] = bt_map,
+};
 
 williamdidthis FREE = { 84,
 						5,
@@ -449,9 +454,6 @@ static int turnaroundtime;
 static int DoubleClickTimer[3] = { 0 };
 static byte DoubleClickCount[3] = { 0 };
 static byte DoubleClickPressed[3] = { false };
-static int JoyDblClickTimer[4] = { 0 };
-static byte JoyDblClickCount[4] = { 0 };
-static byte JoyDblClickPressed[4] = { false };
 
 static int PlayerRecording = -1;
 static int nettics;
@@ -2032,100 +2034,16 @@ void PollMouseButtons(void)
 
 //******************************************************************************
 //
-// PollJoystickButtons
+// PollGamepadButtons
 //
 //******************************************************************************
-void PollJoystickButtons(void)
+void PollGamepadButtons(void)
 
 {
-	int i;
-	int buttons;
-	int mask;
-	int num;
-	int press;
-
-	buttons = IN_JoyButtons();
-
-	if (joypadenabled)
+	for (int i = 0; i < NUMGAMEPADINPUTS; i++)
 	{
-		num = 4;
-		mask = 1;
-	}
-	else
-	{
-		num = 2;
-		if (joystickport)
-		{
-			mask = 4;
-		}
-		else
-		{
-			mask = 1;
-		}
-	}
-
-	for (i = 0; i < num; i++, mask <<= 1)
-	{
-		press = buttons & mask;
-
-		if (press)
-		{
-			//         if ( ( buttonjoy[ i ] != bt_nobutton ) &&
-			//            ( JoyDblClickCount[ i ] != 2 ) )
-			if (buttonjoy[i] != bt_nobutton)
-			{
-				buttonpoll[buttonjoy[i]] = true;
-			}
-		}
-
-		// Check double-click
-		if (buttonjoy[i + 4] != bt_nobutton)
-		{
-			if (press)
-			{
-				// Was the button pressed last tic?
-				if (!JoyDblClickPressed[i])
-				{
-					// Yes, take note of it
-					JoyDblClickPressed[i] = true;
-
-					// Is this the first click, or a really late click?
-					if ((JoyDblClickCount[i] == 0) ||
-						(GetTicCount() >= JoyDblClickTimer[i]))
-					{
-						// Yes, now wait for a second click
-						JoyDblClickTimer[i] = GetTicCount() + DoubleClickSpeed;
-
-						//( tics << 5 );
-						JoyDblClickCount[i] = 1;
-					}
-					else
-					{
-						// Second click
-						buttonpoll[buttonjoy[i + 4]] = true;
-						JoyDblClickTimer[i] = 0;
-						JoyDblClickCount[i] = 2;
-					}
-				}
-				else
-				{
-					// After second click, button remains pressed
-					// until user releases it
-					if (JoyDblClickCount[i] == 2)
-					{
-						buttonpoll[buttonjoy[i + 4]] = true;
-					}
-				}
-			}
-			else
-			{
-				if (JoyDblClickCount[i] == 2)
-				{
-					JoyDblClickCount[i] = 0;
-				}
-				JoyDblClickPressed[i] = false;
-			}
-		}
+		if (buttongamepad[i] != bt_nobutton && IN_GamepadInput(i))
+			buttonpoll[buttongamepad[i]] = true;
 	}
 }
 
@@ -2250,56 +2168,27 @@ void PollMouseMove(void)
 
 //******************************************************************************
 //
-// PollJoystickMove
+// PollGamepadMove
 //
 //******************************************************************************
 
-void PollJoystickMove(void)
+void PollGamepadMove(void)
 {
-	int joyx, joyy;
+	int move, strafe, turn;
 
-	INL_GetJoyDelta(joystickport, &joyx, &joyy);
-	if (joypadenabled)
-	{
-		if (joyx >= threshold)
-		{
-			buttonpoll[di_east] = true;
-		}
-		if (-joyx >= threshold)
-		{
-			buttonpoll[di_west] = true;
-		}
-		if (joyy >= threshold)
-		{
-			buttonpoll[di_south] = true;
-		}
-		if (-joyy >= threshold)
-		{
-			buttonpoll[di_north] = true;
-		}
-	}
-	else
-	{
-		if ((abs(joyx)) >= threshold)
-		{
-			JX = ((-joyx) << 13) + ((-joyx) << 11);
-			turnheldtime += tics;
-		}
-		else
-			JX = 0;
+	IN_GetGamepadSticks(&move, &strafe, &turn);
 
-		if ((abs(joyy)) >= threshold)
-		{
-			JY = joyy << 4;
-		}
-		else
-			JY = 0;
-		if (buttonpoll[bt_run])
-		{
-			JX <<= 1;
-			JY <<= 1;
-		}
-	}
+	// A squared response curve allows fine aiming at small stick deflections.
+	// The turning speed at full deflection matches keyboard turning.
+	GX = -turn * abs(turn) * (KEYBOARDNORMALTURNAMOUNT / (127 * 127));
+	GY = move * (buttonpoll[bt_run] ? RUNMOVE : BASEMOVE) / 127;
+	GS = strafe * STRAFEAMOUNT / 127;
+
+	if (turn)
+		turnheldtime += tics;
+
+	if (buttonpoll[bt_run])
+		GX *= 2;
 }
 
 //******************************************************************************
@@ -2314,8 +2203,8 @@ void PollMove(void)
 	int angle;
 	int x, y;
 
-	x = KX + MX + JX;
-	y = KY + MY + JY;
+	x = KX + MX + GX;
+	y = KY + MY + GY;
 
 	if (buttonpoll[bt_aimbutton])
 	{
@@ -2431,17 +2320,25 @@ void PollMove(void)
 			controlbuf[2] = x;
 	}
 
+	// Stick and strafe keys together never exceed the keyboard strafing speed.
+	// The stick is ignored while the player is caught in a net.
+	int side = locplayerstate->NETCAPTURED ? 0 : GS;
+
 	if (buttonpoll[bt_strafeleft])
-	{
-		angle = (player->angle - FINEANGLES / 4) & (FINEANGLES - 1);
-		controlbuf[0] += -(FixedMul(STRAFEAMOUNT, costable[angle]));
-		controlbuf[1] += FixedMul(STRAFEAMOUNT, sintable[angle]);
-	}
+		side -= STRAFEAMOUNT;
 	else if (buttonpoll[bt_straferight])
+		side += STRAFEAMOUNT;
+
+	side = SDL_clamp(side, -STRAFEAMOUNT, STRAFEAMOUNT);
+
+	if (side != 0)
 	{
-		angle = (player->angle + FINEANGLES / 4) & (FINEANGLES - 1);
-		controlbuf[0] += -(FixedMul(STRAFEAMOUNT, costable[angle]));
-		controlbuf[1] += FixedMul(STRAFEAMOUNT, sintable[angle]);
+		const int offset = side < 0 ? -FINEANGLES / 4 : FINEANGLES / 4;
+		const int amount = abs(side);
+
+		angle = (player->angle + offset) & (FINEANGLES - 1);
+		controlbuf[0] += -(FixedMul(amount, costable[angle]));
+		controlbuf[1] += FixedMul(amount, sintable[angle]);
 	}
 }
 
@@ -2480,16 +2377,17 @@ void PollControls(void)
 	if (mouseenabled)
 		PollMouseButtons();
 
-	if (joystickenabled)
-		PollJoystickButtons();
+	if (gamepadenabled)
+		PollGamepadButtons();
 
 	//
 	// get movements
 	//
-	if (joystickenabled)
-		PollJoystickMove();
+	GX = GY = GS = 0;
+	if (gamepadenabled)
+		PollGamepadMove();
 
-	else if (mouseenabled && MousePresent)
+	if (mouseenabled && MousePresent)
 		PollMouseMove();
 
 	PollKeyboardMove();

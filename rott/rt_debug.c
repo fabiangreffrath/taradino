@@ -391,7 +391,6 @@ void DoWarp(void)
 	{
 		IN_UpdateKeyboard();
 	}
-	IN_ClearKeyboardQueue();
 
 	if ((level == -1) || (level == gamestate.mapon))
 	{
@@ -449,7 +448,6 @@ void DoJukeBox(void)
 	{
 		IN_UpdateKeyboard();
 	}
-	IN_ClearKeyboardQueue();
 
 	StartupClientControls();
 }
@@ -921,7 +919,6 @@ void EndDemo(void)
 		IN_UpdateKeyboard();
 	while (Keyboard[sc_Escape])
 		IN_UpdateKeyboard();
-	IN_ClearKeyboardQueue();
 
 	StartupClientControls();
 	DisableScreenStretch();
@@ -970,7 +967,6 @@ void RecordDemoQuery(void)
 		IN_UpdateKeyboard();
 	while (Keyboard[sc_Escape])
 		IN_UpdateKeyboard();
-	IN_ClearKeyboardQueue();
 
 	StartupClientControls();
 }
@@ -1014,7 +1010,6 @@ void PlaybackDemoQuery(void)
 		IN_UpdateKeyboard();
 	while (Keyboard[sc_Escape])
 		IN_UpdateKeyboard();
-	IN_ClearKeyboardQueue();
 
 	StartupClientControls();
 

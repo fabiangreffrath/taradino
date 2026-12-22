@@ -67,16 +67,22 @@ typedef enum
 
 typedef byte ScanCode;
 
+// Bindable gamepad inputs, in the order of buttongamepad[].
 typedef enum
 {
-	ctrl_Keyboard,
-	ctrl_Keyboard1 = ctrl_Keyboard,
-	ctrl_Keyboard2,
-	ctrl_Joystick,
-	ctrl_Joystick1 = ctrl_Joystick,
-	ctrl_Joystick2,
-	ctrl_Mouse
-} ControlType;
+	gp_a,
+	gp_b,
+	gp_x,
+	gp_y,
+	gp_lb,
+	gp_rb,
+	gp_lt,
+	gp_rt,
+	gp_ls,
+	gp_rs,
+	gp_back,
+	NUMGAMEPADINPUTS
+} gamepadinput_t;
 
 typedef struct
 {
@@ -87,19 +93,6 @@ typedef struct
 } CursorInfo;
 
 typedef CursorInfo ControlInfo;
-
-typedef struct
-{
-	ScanCode button0, button1, upleft, up, upright, left, right, downleft, down,
-		downright;
-} KeyboardDef;
-
-typedef struct
-{
-	unsigned short joyMinX, joyMinY, threshMinX, threshMinY, threshMaxX,
-		threshMaxY, joyMaxX, joyMaxY, joyMultXL, joyMultYL, joyMultXH,
-		joyMultYH;
-} JoystickDef;
 
 typedef struct
 {
@@ -119,22 +112,13 @@ typedef struct
 //***************************************************************************
 
 extern boolean MousePresent;
-extern boolean JoysPresent[MaxJoys];
-extern boolean JoyPadPresent;
 extern int mouseadjustment, mouseadjustment_y, mouseadjustment_y2;
 extern int threshold;
 
 extern boolean Paused;
 extern int LastScan;
-/* extern KeyboardDef KbdDefs;
-extern JoystickDef JoyDefs[];
-extern ControlType Controls[MAXPLAYERS]; */
-
 extern char LastASCII;
 extern int LastScan;
-
-extern byte Joy_xb, Joy_yb, Joy_xs, Joy_ys;
-extern unsigned short Joy_x, Joy_y;
 
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
@@ -151,33 +135,19 @@ extern const char ScanChars[128];
 void INL_GetMouseDelta(int *x, int *y);
 unsigned short IN_GetMouseButtons(void);
 void IN_IgnoreMouseButtons(void);
-boolean INL_StartMouse(void);
-void INL_ShutMouse(void);
 void IN_Startup(void);
-void IN_Default(boolean gotit, ControlType in);
 void IN_Shutdown(void);
-void IN_SetKeyHook(void (*hook)());
 void IN_ClearKeysDown(void);
-void IN_ReadControl(int player, ControlInfo *info);
-void IN_SetControlType(int player, ControlType type);
+void IN_ReadControl(ControlInfo *info);
 ScanCode IN_WaitForKey(void);
-char IN_WaitForASCII(void);
 void IN_StartAck(void);
 boolean IN_CheckAck(void);
 void IN_Ack(void);
 boolean IN_UserInput(long delay);
-void IN_GetJoyAbs(unsigned short joy, unsigned short *xp, unsigned short *yp);
-void INL_GetJoyDelta(unsigned short joy, int *dx, int *dy);
-unsigned short INL_GetJoyButtons(unsigned short joy);
-// unsigned short IN_GetJoyButtonsDB (unsigned short joy);
-void INL_SetJoyScale(unsigned short joy);
-void IN_SetupJoy(unsigned short joy, unsigned short minx, unsigned short maxx,
-				 unsigned short miny, unsigned short maxy);
-boolean INL_StartJoy(unsigned short joy);
-void INL_ShutJoy(unsigned short joy);
-byte IN_JoyButtons(void);
+void IN_GetGamepadSticks(int *move, int *strafe, int *turn);
+boolean IN_GamepadInput(gamepadinput_t input);
+byte IN_GamepadButtons(void);
 void IN_UpdateKeyboard(void);
-void IN_ClearKeyboardQueue(void);
 int IN_InputUpdateKeyboard(void);
 void IN_PumpEvents(void);
 void QueueLetterInput(void);

@@ -77,9 +77,7 @@ boolean usemouselook = 0;
 int inverse_mouse = 1; // set  to -1 to invert mouse
 boolean sdl_fullscreen = 1;
 
-boolean joystickenabled = 0;
-boolean joypadenabled = 0;
-int joystickport = 0;
+boolean gamepadenabled = 0;
 int mouseadjustment = 5;
 int mouseadjustment_y = 5;
 int mouseadjustment_y2 = 5;
@@ -416,14 +414,13 @@ boolean ParseConfigFile(void)
 		ReadBoolean("CrossHair", &iG_aimCross);
 
 		// Read in JoystickEnabled
-		ReadBoolean("JoystickEnabled", &joystickenabled);
+		ReadBoolean("JoystickEnabled", &gamepadenabled);
 
-		// Read in JoypadEnabled
-		ReadBoolean("JoypadEnabled", &joypadenabled);
+		// Obsolete settings are still consumed, as the file is read in order.
+		int obsolete = 0;
 
-		// Read in JoystickPort
-
-		ReadInt("JoystickPort", &joystickport);
+		ReadInt("JoypadEnabled", &obsolete);
+		ReadInt("JoystickPort", &obsolete);
 
 		// Read in fullscreen
 		ReadBoolean("FullScreen", &sdl_fullscreen);
@@ -539,19 +536,19 @@ boolean ParseConfigFile(void)
 		ReadInt("DblClickB1", &buttonmouse[4]);
 		ReadInt("DblClickB2", &buttonmouse[5]);
 
-		ReadInt("JoyButton0", &buttonjoy[0]);
-		ReadInt("JoyButton1", &buttonjoy[1]);
-		ReadInt("JoyButton2", &buttonjoy[2]);
-		ReadInt("JoyButton3", &buttonjoy[3]);
-		ReadInt("DblClickJB0", &buttonjoy[4]);
-		ReadInt("DblClickJB1", &buttonjoy[5]);
-		ReadInt("DblClickJB2", &buttonjoy[6]);
-		ReadInt("DblClickJB3", &buttonjoy[7]);
+		ReadInt("JoyButton0", &buttongamepad[0]);
+		ReadInt("JoyButton1", &buttongamepad[1]);
+		ReadInt("JoyButton2", &buttongamepad[2]);
+		ReadInt("JoyButton3", &buttongamepad[3]);
+		ReadInt("DblClickJB0", &obsolete);
+		ReadInt("DblClickJB1", &obsolete);
+		ReadInt("DblClickJB2", &obsolete);
+		ReadInt("DblClickJB3", &obsolete);
 
-		ReadInt("JoyMaxX", &joyxmax);
-		ReadInt("JoyMaxY", &joyymax);
-		ReadInt("JoyMinX", &joyxmin);
-		ReadInt("JoyMinY", &joyymin);
+		ReadInt("JoyMaxX", &obsolete);
+		ReadInt("JoyMaxY", &obsolete);
+		ReadInt("JoyMinX", &obsolete);
+		ReadInt("JoyMinY", &obsolete);
 
 		ReadInt("DefaultDifficulty", &DefaultDifficulty);
 		ReadInt("DefaultPlayerCharacter", &DefaultPlayerCharacter);
@@ -568,19 +565,16 @@ boolean ParseConfigFile(void)
 		// Added after the file format was fixed, so it has to come last.
 		ReadInt("Pause", &buttonscan[bt_pause]);
 
+		for (int i = gp_lb; i < NUMGAMEPADINPUTS; i++)
+		{
+			char key[16];
+
+			snprintf(key, sizeof(key), "JoyButton%d", i);
+			ReadInt(key, &buttongamepad[i]);
+		}
+
 		if (!MousePresent)
 			mouseenabled = false;
-
-		if (!JoysPresent[joystickport])
-			joystickenabled = false;
-
-		// precaution
-
-		if (!joyxmin || !joyxmax || !joyymin || !joyymax)
-			joystickenabled = false;
-
-		if (joystickenabled)
-			IN_SetupJoy(joystickport, joyxmin, joyxmax, joyymin, joyymax);
 	}
 	else
 		retval = false;
@@ -831,9 +825,7 @@ void SetConfigDefaultValues(void)
 	if (MousePresent)
 		mouseenabled = true;
 
-	joystickenabled = false;
-	joypadenabled = false;
-	joystickport = 0;
+	gamepadenabled = true;
 	viewsize = 7;
 	mouseadjustment = 5;
 	gammaindex = 0;
@@ -1601,23 +1593,13 @@ void WriteConfig(void)
 	// Write out JoystickEnabled
 
 	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; 1 - Joystick Enabled\n");
-	SafeWriteString(file, "; 0 - Joystick Disabled\n");
-	WriteParameter(file, "JoystickEnabled  ", joystickenabled);
+	SafeWriteString(file, "; 1 - Gamepad Enabled\n");
+	SafeWriteString(file, "; 0 - Gamepad Disabled\n");
+	WriteParameter(file, "JoystickEnabled  ", gamepadenabled);
 
-	// Write out JoypadEnabled
-
-	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; 1 - Joypad Enabled\n");
-	SafeWriteString(file, "; 0 - Joypad Disabled\n");
-	WriteParameter(file, "JoypadEnabled    ", joypadenabled);
-
-	// Write out JoystickPort
-
-	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; 0 - Use Joystick Port 1\n");
-	SafeWriteString(file, "; 1 - Use Joystick Port 2\n");
-	WriteParameter(file, "JoystickPort     ", joystickport);
+	// obsolete, but the file is read in order
+	WriteParameter(file, "JoypadEnabled    ", 0);
+	WriteParameter(file, "JoystickPort     ", 0);
 
 	// Write out fullscreen
 	SafeWriteString(file, "\n;\n");
@@ -1651,7 +1633,7 @@ void WriteConfig(void)
 	// Write out threshold
 
 	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; Threshold of Joystick\n");
+	SafeWriteString(file, "; Deadzone of the gamepad sticks\n");
 	SafeWriteString(file, "; (smallest) 1 - 15 (largest)\n");
 	WriteParameter(file, "Threshold        ", threshold);
 
@@ -1776,24 +1758,24 @@ void WriteConfig(void)
 	WriteParameter(file, "DblClickB2       ", buttonmouse[5]);
 
 	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; Joystick buttons\n");
+	SafeWriteString(file, "; Gamepad buttons\n");
 
-	WriteParameter(file, "JoyButton0       ", buttonjoy[0]);
-	WriteParameter(file, "JoyButton1       ", buttonjoy[1]);
-	WriteParameter(file, "JoyButton2       ", buttonjoy[2]);
-	WriteParameter(file, "JoyButton3       ", buttonjoy[3]);
-	WriteParameter(file, "DblClickJB0      ", buttonjoy[4]);
-	WriteParameter(file, "DblClickJB1      ", buttonjoy[5]);
-	WriteParameter(file, "DblClickJB2      ", buttonjoy[6]);
-	WriteParameter(file, "DblClickJB3      ", buttonjoy[7]);
+	WriteParameter(file, "JoyButton0       ", buttongamepad[0]);
+	WriteParameter(file, "JoyButton1       ", buttongamepad[1]);
+	WriteParameter(file, "JoyButton2       ", buttongamepad[2]);
+	WriteParameter(file, "JoyButton3       ", buttongamepad[3]);
+	WriteParameter(file, "DblClickJB0      ", bt_nobutton);
+	WriteParameter(file, "DblClickJB1      ", bt_nobutton);
+	WriteParameter(file, "DblClickJB2      ", bt_nobutton);
+	WriteParameter(file, "DblClickJB3      ", bt_nobutton);
 
 	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; Joystick calibration coordinates\n");
+	SafeWriteString(file, "; Obsolete joystick calibration\n");
 
-	WriteParameter(file, "JoyMaxX          ", joyxmax);
-	WriteParameter(file, "JoyMaxY          ", joyymax);
-	WriteParameter(file, "JoyMinX          ", joyxmin);
-	WriteParameter(file, "JoyMinY          ", joyymin);
+	WriteParameter(file, "JoyMaxX          ", 0);
+	WriteParameter(file, "JoyMaxY          ", 0);
+	WriteParameter(file, "JoyMinX          ", 0);
+	WriteParameter(file, "JoyMinY          ", 0);
 
 	// Write out DefaultDifficulty
 	SafeWriteString(file, "\n;\n");
@@ -1837,6 +1819,14 @@ void WriteConfig(void)
 	SafeWriteString(file, "\n;\n");
 	SafeWriteString(file, "; Scan code for the pause key\n");
 	WriteParameter(file, "Pause            ", buttonscan[bt_pause]);
+
+	for (int i = gp_lb; i < NUMGAMEPADINPUTS; i++)
+	{
+		char key[24];
+
+		snprintf(key, sizeof(key), "JoyButton%-8d", i);
+		WriteParameter(file, key, buttongamepad[i]);
+	}
 
 	close(file);
 	inconfig--;
