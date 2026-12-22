@@ -23,6 +23,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <stdio.h>
 #include <stdarg.h>
 
+#include <SDL3/SDL_stdinc.h>
+
 #include "rt_def.h"
 #include "rt_sound.h"
 #include "gmove.h"
@@ -2316,27 +2318,25 @@ void PollMove(void)
 			controlbuf[2] = x;
 	}
 
-	if (GS != 0 && !locplayerstate->NETCAPTURED)
-	{
-		const int side = GS < 0 ? -FINEANGLES / 4 : FINEANGLES / 4;
-		const int amount = abs(GS);
-
-		angle = (player->angle + side) & (FINEANGLES - 1);
-		controlbuf[0] += -(FixedMul(amount, costable[angle]));
-		controlbuf[1] += FixedMul(amount, sintable[angle]);
-	}
+	// Stick and strafe keys together never exceed the keyboard strafing speed.
+	// The stick is ignored while the player is caught in a net.
+	int side = locplayerstate->NETCAPTURED ? 0 : GS;
 
 	if (buttonpoll[bt_strafeleft])
-	{
-		angle = (player->angle - FINEANGLES / 4) & (FINEANGLES - 1);
-		controlbuf[0] += -(FixedMul(STRAFEAMOUNT, costable[angle]));
-		controlbuf[1] += FixedMul(STRAFEAMOUNT, sintable[angle]);
-	}
+		side -= STRAFEAMOUNT;
 	else if (buttonpoll[bt_straferight])
+		side += STRAFEAMOUNT;
+
+	side = SDL_clamp(side, -STRAFEAMOUNT, STRAFEAMOUNT);
+
+	if (side != 0)
 	{
-		angle = (player->angle + FINEANGLES / 4) & (FINEANGLES - 1);
-		controlbuf[0] += -(FixedMul(STRAFEAMOUNT, costable[angle]));
-		controlbuf[1] += FixedMul(STRAFEAMOUNT, sintable[angle]);
+		const int offset = side < 0 ? -FINEANGLES / 4 : FINEANGLES / 4;
+		const int amount = abs(side);
+
+		angle = (player->angle + offset) & (FINEANGLES - 1);
+		controlbuf[0] += -(FixedMul(amount, costable[angle]));
+		controlbuf[1] += FixedMul(amount, sintable[angle]);
 	}
 }
 
