@@ -26,6 +26,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef _rt_in_public
 #define _rt_in_public
 
+#include <SDL3/SDL.h>
+
 #include "develop.h"
 #include "rottnet.h"
 
@@ -96,13 +98,6 @@ typedef struct
 
 typedef struct
 {
-	unsigned short joyMinX, joyMinY, threshMinX, threshMinY, threshMaxX,
-		threshMaxY, joyMaxX, joyMaxY, joyMultXL, joyMultYL, joyMultXH,
-		joyMultYH;
-} JoystickDef;
-
-typedef struct
-{
 	boolean messageon;
 	boolean directed;
 	boolean inmenu;
@@ -119,22 +114,16 @@ typedef struct
 //***************************************************************************
 
 extern boolean MousePresent;
-extern boolean JoysPresent[MaxJoys];
-extern boolean JoyPadPresent;
 extern int mouseadjustment, mouseadjustment_y, mouseadjustment_y2;
 extern int threshold;
 
 extern boolean Paused;
 extern int LastScan;
 /* extern KeyboardDef KbdDefs;
-extern JoystickDef JoyDefs[];
 extern ControlType Controls[MAXPLAYERS]; */
 
 extern char LastASCII;
 extern int LastScan;
-
-extern byte Joy_xb, Joy_yb, Joy_xs, Joy_ys;
-extern unsigned short Joy_x, Joy_y;
 
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
@@ -166,15 +155,9 @@ void IN_StartAck(void);
 boolean IN_CheckAck(void);
 void IN_Ack(void);
 boolean IN_UserInput(long delay);
-void IN_GetJoyAbs(unsigned short joy, unsigned short *xp, unsigned short *yp);
-void INL_GetJoyDelta(unsigned short joy, int *dx, int *dy);
-unsigned short INL_GetJoyButtons(unsigned short joy);
-// unsigned short IN_GetJoyButtonsDB (unsigned short joy);
-void INL_SetJoyScale(unsigned short joy);
-void IN_SetupJoy(unsigned short joy, unsigned short minx, unsigned short maxx,
-				 unsigned short miny, unsigned short maxy);
-boolean INL_StartJoy(unsigned short joy);
-void INL_ShutJoy(unsigned short joy);
+void IN_GetGamepadSticks(int *move, int *strafe, int *turn);
+boolean IN_GamepadButton(SDL_GamepadButton button);
+boolean IN_GamepadTrigger(SDL_GamepadAxis axis);
 byte IN_JoyButtons(void);
 void IN_UpdateKeyboard(void);
 void IN_ClearKeyboardQueue(void);

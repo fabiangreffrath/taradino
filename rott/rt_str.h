@@ -98,7 +98,6 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					 int maxchars, int maxwidth, int color);
 boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					 int maxchars, int maxwidth, int color);
-int CalibrateJoystick(void);
 
 //
 // Window rtns

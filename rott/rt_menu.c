@@ -643,8 +643,6 @@ typedef enum
 {
 	MOUSEENABLE,
 	JOYENABLE,
-	USEPORT2,
-	PADENABLE,
 	THRESSENS,
 	MOUSESENS,
 	CUSTOMIZE
@@ -691,17 +689,14 @@ CP_itemtype LSMenu[] = {
 	{ CP_Active, "", 'o', { NULL } }
 };
 
-CP_MenuNames CtlMenuNames[] = { "MOUSE ENABLED",	   "JOYSTICK ENABLED",
-								"USE JOYSTICK PORT 2", "GAMEPAD ENABLED",
-								"ADJUST THRESHOLD",	   "MOUSE SENSITIVITY",
+CP_MenuNames CtlMenuNames[] = { "MOUSE ENABLED", "GAMEPAD ENABLED",
+								"ADJUST THRESHOLD", "MOUSE SENSITIVITY",
 								"CUSTOMIZE CONTROLS" };
 
-CP_iteminfo CtlItems = { CTL_X, MENU_Y, 7, -1, 36, CtlMenuNames, mn_largefont };
+CP_iteminfo CtlItems = { CTL_X, MENU_Y, 5, -1, 36, CtlMenuNames, mn_largefont };
 CP_itemtype CtlMenu[] = {
 	{ CP_Inactive, "ctl_mic\0", 'M', { NULL } },
 	{ CP_Inactive, "ctl_jen\0", 'J', { NULL } },
-	{ CP_Inactive, "ctl_jp2\0", 'U', { NULL } },
-	{ CP_Inactive, "ctl_gpd\0", 'G', { NULL } },
 	{ CP_Inactive, "ctl_thr\0", 'A', { .vv = DoThreshold } },
 	{ CP_Inactive, "ctl_mse\0", 'M', { .vv = MouseSensitivity } },
 	{ CP_Active, "ctl_cus\0", 'C', { .vv = CP_Custom } }
@@ -760,7 +755,7 @@ CP_itemtype TufMenu[4][7] = { {
 							  } };
 
 CP_MenuNames CustomMenuNames[] = { "CUSTOMIZE KEYBOARD", "CUSTOMIZE MOUSE",
-								   "CUSTOMIZE JOYSTICK" };
+								   "CUSTOMIZE GAMEPAD" };
 
 CP_iteminfo CustomItems = { 32, 64, 3, 0, 24, CustomMenuNames, mn_largefont };
 
@@ -869,10 +864,10 @@ CP_itemtype MouseBtnMenu[] = { { 2, "\0", 'B', { .vv = DefineMouseBtn } },
 #define JOYBTNINDEX 17
 
 CP_MenuNames JoyBtnNames[] = {
-	"             B0  \x9             ", "             B1  \x9             ",
-	"             B2  \x9             ", "             B3  \x9             ",
-	"DOUBLE-CLICK B0  \x9             ", "DOUBLE-CLICK B1  \x9             ",
-	"DOUBLE-CLICK B2  \x9             ", "DOUBLE-CLICK B3  \x9             "
+	"             A   \x9             ", "             B   \x9             ",
+	"             X   \x9             ", "             Y   \x9             ",
+	"DOUBLE-CLICK A   \x9             ", "DOUBLE-CLICK B   \x9             ",
+	"DOUBLE-CLICK X   \x9             ", "DOUBLE-CLICK Y   \x9             "
 };
 
 CP_iteminfo JoyBtnItems = { 19, 48, 8, 0, 11, JoyBtnNames, mn_8x8font };
@@ -1687,8 +1682,6 @@ void FreeSavedScreenPtr(void)
 
 void CleanUpControlPanel(void)
 {
-	int joyx, joyy;
-
 	if ((playstate == ex_resetgame) || (loadedgame == true))
 		ShutdownClientControls();
 
@@ -1697,8 +1690,6 @@ void CleanUpControlPanel(void)
 	FreeSavedScreenPtr();
 
 	WriteConfig();
-
-	INL_GetJoyDelta(joystickport, &joyx, &joyy);
 
 	if (mouseenabled)
 		PollMouseMove(); // Trying to kill movement
@@ -3597,65 +3588,7 @@ void CP_Control(void)
 
 			case JOYENABLE:
 				joystickenabled ^= 1;
-				if (joystickenabled)
-				{
-					if (!CalibrateJoystick())
-					{
-						joystickenabled = 0;
-						joypadenabled = 0;
-					}
-				}
-				else
-				{
-					joypadenabled = 0;
-				}
 				DrawCtlScreen();
-				break;
-
-			case USEPORT2:
-				joystickport ^= 1;
-				if (joystickport)
-				{
-					joypadenabled = 0;
-				}
-
-				joystickenabled = 1;
-				if (!CalibrateJoystick())
-				{
-					joystickenabled = 0;
-					joystickport = 0;
-				}
-
-				if (joystickport)
-				{
-					CtlMenu[3].active = CP_Inactive;
-					joypadenabled = 0;
-				}
-				else
-				{
-					CtlMenu[3].active = CP_Active;
-				}
-
-				DrawCtlScreen();
-				break;
-
-			case PADENABLE:
-				joypadenabled ^= 1;
-				if ((joypadenabled) && (!joystickenabled))
-				{
-					joystickenabled = 1;
-					if (!CalibrateJoystick())
-					{
-						joystickenabled = 0;
-						joypadenabled = 0;
-					}
-
-					DrawCtlScreen();
-				}
-				else
-				{
-					DrawCtlButtons();
-				}
 				break;
 
 			case THRESSENS:
@@ -3989,11 +3922,10 @@ void DrawCustomJoystick(void)
 	int j;
 	int num;
 	int button;
-	int active;
 
 	SetAlternateMenuBuf();
 	ClearMenuBuf();
-	SetMenuTitle("Customize Joystick");
+	SetMenuTitle("Customize Gamepad");
 
 	for (i = 0; i < 8; i++)
 	{
@@ -4015,24 +3947,8 @@ void DrawCustomJoystick(void)
 		strcpy(&JoyBtnNames[i][JOYBTNINDEX], ControlNames[num]);
 	}
 
-	JoyBtnMenu[0].active = CP_Active;
-	JoyBtnMenu[1].active = CP_Active;
-	JoyBtnMenu[4].active = CP_Active;
-	JoyBtnMenu[5].active = CP_Active;
-
-	if (joypadenabled)
-	{
-		active = CP_Active;
-	}
-	else
-	{
-		active = CP_Inactive;
-	}
-
-	JoyBtnMenu[2].active = active;
-	JoyBtnMenu[3].active = active;
-	JoyBtnMenu[6].active = active;
-	JoyBtnMenu[7].active = active;
+	for (i = 0; i < 8; i++)
+		JoyBtnMenu[i].active = CP_Active;
 
 	if (JoyBtnMenu[JoyBtnItems.curpos].active == CP_Inactive)
 	{
@@ -4280,149 +4196,6 @@ void PrintLSEntry(int w)
 
 //******************************************************************************
 //
-// CALIBRATE JOYSTICK
-//
-//******************************************************************************
-int CalibrateJoystick(void)
-
-{
-#define CALX 45
-#define CALY 22
-
-	unsigned short xmax, ymax, xmin, ymin, jb;
-	int checkbits;
-	int status;
-	boolean done;
-
-	if (joypadenabled)
-	{
-		// Gravis GamePad : Check all buttons
-		checkbits = (1 << 0) + (1 << 1) + (1 << 2) + (1 << 3);
-	}
-	else if (joystickport)
-	{
-		// Joystick port 2 : check only buttons 2 and 3
-		checkbits = (1 << 2) + (1 << 3);
-	}
-	else
-	{
-		// Joystick port 1 : check only buttons 0 and 1
-		checkbits = (1 << 0) + (1 << 1);
-	}
-
-	status = 0;
-	done = false;
-	while (!done)
-	{
-		SetAlternateMenuBuf();
-		ClearMenuBuf();
-		SetMenuTitle("Calibrate Joystick");
-		// DrawMenuBufItem( CALX, CALY, W_GetNumForName( "joystk2" ) );
-		WindowW = 288;
-		WindowH = 158;
-		PrintX = WindowX = 0;
-		PrintY = WindowY = 50;
-
-		newfont1 =
-			(font_t *)W_CacheLumpName("newfnt1", PU_CACHE, Cvt_font_t, 1);
-		CurrentFont = newfont1;
-		MenuBufCPrint("MOVE JOYSTICK TO\nUPPER LEFT AND\nPRESS A BUTTON.");
-
-		DisplayInfo(2);
-		FlipMenuBuf();
-
-		do
-		{
-			RefreshMenuBuf(0);
-			jb = IN_JoyButtons();
-			IN_UpdateKeyboard();
-
-			if (Keyboard[sc_Escape])
-			{
-				return (0);
-			}
-		} while (!(jb & checkbits));
-
-		IN_GetJoyAbs(joystickport, &xmin, &ymin);
-		MN_PlayMenuSnd(SD_SELECTSND);
-
-		while (IN_JoyButtons() & checkbits)
-		{
-			IN_UpdateKeyboard();
-
-			if (Keyboard[sc_Escape])
-			{
-				return (0);
-			}
-		}
-
-		ClearMenuBuf();
-		//      DrawMenuBufItem( CALX, CALY, W_GetNumForName( "joystk1" ) );
-		WindowW = 288;
-		WindowH = 158;
-		PrintX = WindowX = 0;
-		PrintY = WindowY = 50;
-
-		newfont1 =
-			(font_t *)W_CacheLumpName("newfnt1", PU_CACHE, Cvt_font_t, 1);
-		CurrentFont = newfont1;
-		MenuBufCPrint("MOVE JOYSTICK TO\nLOWER RIGHT AND\nPRESS A BUTTON.");
-
-		DisplayInfo(2);
-
-		do
-		{
-			RefreshMenuBuf(0);
-			jb = IN_JoyButtons();
-			IN_UpdateKeyboard();
-
-			if (Keyboard[sc_Escape])
-			{
-				return (0);
-			}
-		} while (!(jb & checkbits));
-
-		IN_GetJoyAbs(joystickport, &xmax, &ymax);
-		MN_PlayMenuSnd(SD_SELECTSND);
-
-		while (IN_JoyButtons() & checkbits)
-		{
-			IN_UpdateKeyboard();
-
-			if (Keyboard[sc_Escape])
-			{
-				return (0);
-			}
-		}
-
-		//
-		// ASSIGN ACTUAL VALUES HERE
-		//
-		if ((xmin < xmax) && (ymin < ymax))
-		{
-			IN_SetupJoy(joystickport, xmin, xmax, ymin, ymax);
-			joyxmin = xmin;
-			joyxmax = xmax;
-			joyymin = ymin;
-			joyymax = ymax;
-
-			status = 1;
-			done = true;
-		}
-		else
-		{
-			CP_ErrorMsg("Joystick Error",
-						"Calibration failed.  The joystick must be moved "
-						"to the upper-left first and then the lower-right.",
-						mn_smallfont);
-		}
-	}
-
-	return (status);
-}
-
-//******************************************************************************
-//
 // ADJUST MOUSE SENSITIVITY
 //
 //******************************************************************************
@@ -4507,19 +4280,8 @@ void DrawCtlButtons(void)
 
 	if (first)
 	{
-		if (JoysPresent[0] || JoysPresent[1])
-		{
-			CtlMenu[JOYENABLE].active = CP_Active;
-			CtlMenu[USEPORT2].active = CP_Active;
-			CtlMenu[PADENABLE].active = CP_Active;
-			CtlMenu[THRESSENS].active = CP_Active;
-		}
-		else
-		{
-			joystickenabled = 0;
-			joypadenabled = 0;
-			joystickport = 0;
-		}
+		CtlMenu[JOYENABLE].active = CP_Active;
+		CtlMenu[THRESSENS].active = CP_Active;
 
 		if (MousePresent)
 		{
@@ -4557,24 +4319,6 @@ void DrawCtlButtons(void)
 
 	y += 14;
 	if (joystickenabled)
-		DrawMenuBufItem(x, y, button_on);
-	else
-	{
-		EraseMenuBufRegion(x, y, 16, 16);
-		DrawMenuBufItem(x, y, button_off);
-	}
-
-	y += 14;
-	if (joystickport)
-		DrawMenuBufItem(x, y, button_on);
-	else
-	{
-		EraseMenuBufRegion(x, y, 16, 16);
-		DrawMenuBufItem(x, y, button_off);
-	}
-
-	y += 14;
-	if (joypadenabled)
 		DrawMenuBufItem(x, y, button_on);
 	else
 	{
@@ -4672,13 +4416,15 @@ void ReadAnyControl(ControlInfo *ci)
 
 	if (joystickenabled && !mouseactive)
 	{
-		int jx, jy, jb;
+		int move, strafe, turn, jb;
 
-		INL_GetJoyDelta(joystickport, &jx, &jy);
+		IN_GetGamepadSticks(&move, &strafe, &turn);
 
-		if (jy < -SENSITIVE)
+		const int jx = abs(turn) > abs(strafe) ? turn : strafe;
+
+		if (move < -SENSITIVE)
 			ci->dir = dir_North;
-		else if (jy > SENSITIVE)
+		else if (move > SENSITIVE)
 			ci->dir = dir_South;
 
 		if (jx < -SENSITIVE)
@@ -4691,13 +4437,8 @@ void ReadAnyControl(ControlInfo *ci)
 		{
 			ci->button0 = jb & 1;
 			ci->button1 = jb & 2;
-			if (joypadenabled)
-			{
-				ci->button2 = jb & 4;
-				ci->button3 = jb & 8;
-			}
-			else
-				ci->button2 = ci->button3 = false;
+			ci->button2 = jb & 4;
+			ci->button3 = jb & 8;
 		}
 	}
 }

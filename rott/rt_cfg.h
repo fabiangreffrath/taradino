@@ -40,8 +40,6 @@ extern int MUvolume;
 extern int FXvolume;
 extern boolean mouseenabled;
 extern boolean joystickenabled;
-extern boolean joypadenabled;
-extern int joystickport;
 extern int mouseadjustment;
 extern int mouseadjustment_y;
 extern int mouseadjustment_y2;
