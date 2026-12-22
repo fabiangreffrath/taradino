@@ -239,8 +239,8 @@ int buttonmouse[6] = { bt_attack,	bt_strafe, di_north,
 int buttonjoy[NUMGAMEPADINPUTS] = {
 	[gp_a] = bt_attack,	   [gp_b] = bt_strafe,		[gp_x] = bt_run,
 	[gp_y] = bt_use,	   [gp_lb] = bt_turnaround, [gp_rb] = bt_swapweapon,
-	[gp_lt] = bt_run,	   [gp_rt] = bt_attack,		[gp_back] = bt_map,
-	[gp_ls] = bt_nobutton, [gp_rs] = bt_nobutton,
+	[gp_lt] = bt_run,	   [gp_rt] = bt_attack,		[gp_ls] = bt_nobutton,
+	[gp_rs] = bt_nobutton, [gp_back] = bt_map,
 };
 
 williamdidthis FREE = { 84,

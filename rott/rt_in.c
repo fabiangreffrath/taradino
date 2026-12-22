@@ -650,9 +650,9 @@ boolean IN_GamepadInput(gamepadinput_t input)
 		[gp_y] = SDL_GAMEPAD_BUTTON_NORTH,
 		[gp_lb] = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
 		[gp_rb] = SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
-		[gp_back] = SDL_GAMEPAD_BUTTON_BACK,
 		[gp_ls] = SDL_GAMEPAD_BUTTON_LEFT_STICK,
 		[gp_rs] = SDL_GAMEPAD_BUTTON_RIGHT_STICK,
+		[gp_back] = SDL_GAMEPAD_BUTTON_BACK,
 	};
 
 	if (!gamepad)

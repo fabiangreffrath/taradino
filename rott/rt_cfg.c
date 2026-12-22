@@ -1633,7 +1633,7 @@ void WriteConfig(void)
 	// Write out threshold
 
 	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; Threshold of Joystick\n");
+	SafeWriteString(file, "; Deadzone of the gamepad sticks\n");
 	SafeWriteString(file, "; (smallest) 1 - 15 (largest)\n");
 	WriteParameter(file, "Threshold        ", threshold);
 

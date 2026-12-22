@@ -89,9 +89,9 @@ typedef enum
 	gp_rb,
 	gp_lt,
 	gp_rt,
-	gp_back,
 	gp_ls,
 	gp_rs,
+	gp_back,
 	NUMGAMEPADINPUTS
 } gamepadinput_t;
 

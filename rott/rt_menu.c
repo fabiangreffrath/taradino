@@ -690,7 +690,7 @@ CP_itemtype LSMenu[] = {
 };
 
 CP_MenuNames CtlMenuNames[] = { "MOUSE ENABLED", "GAMEPAD ENABLED",
-								"ADJUST THRESHOLD", "MOUSE SENSITIVITY",
+								"ADJUST DEADZONE", "MOUSE SENSITIVITY",
 								"CUSTOMIZE CONTROLS" };
 
 CP_iteminfo CtlItems = { CTL_X, MENU_Y, 5, -1, 36, CtlMenuNames, mn_largefont };
@@ -868,8 +868,8 @@ CP_MenuNames JoyBtnNames[] = {
 	"              X  \x9             ", "              Y  \x9             ",
 	"  LEFT SHOULDER  \x9             ", " RIGHT SHOULDER  \x9             ",
 	"   LEFT TRIGGER  \x9             ", "  RIGHT TRIGGER  \x9             ",
-	"           BACK  \x9             ", "     LEFT STICK  \x9             ",
-	"    RIGHT STICK  \x9             ",
+	"     LEFT STICK  \x9             ", "    RIGHT STICK  \x9             ",
+	"           BACK  \x9             ",
 };
 
 CP_iteminfo JoyBtnItems = { 19, 48,			 NUMGAMEPADINPUTS, 0,
@@ -883,9 +883,9 @@ CP_itemtype JoyBtnMenu[] = { { 2, "\0", 'A', { .vv = DefineJoyBtn } },
 							 { 1, "\0", 'R', { .vv = DefineJoyBtn } },
 							 { 1, "\0", 'L', { .vv = DefineJoyBtn } },
 							 { 1, "\0", 'R', { .vv = DefineJoyBtn } },
-							 { 1, "\0", 'B', { .vv = DefineJoyBtn } },
 							 { 1, "\0", 'L', { .vv = DefineJoyBtn } },
-							 { 1, "\0", 'R', { .vv = DefineJoyBtn } } };
+							 { 1, "\0", 'R', { .vv = DefineJoyBtn } },
+							 { 1, "\0", 'B', { .vv = DefineJoyBtn } } };
 
 CP_MenuNames PlayerMenuNames[] = { "TARADINO CASSATT", "THI BARRETT",
 								   "DOUG WENDT", "LORELEI NI",
@@ -4231,7 +4231,7 @@ void DoThreshold(void)
 
 {
 	SliderMenu(&threshold, 15, 1, 44, 81, 194, 1, "block2", NULL,
-			   "Adjust Threshold", "Small", "Large");
+			   "Adjust Deadzone", "Small", "Large");
 }
 
 //******************************************************************************
