@@ -248,6 +248,17 @@ boolean IN_KeycodePressed(SDL_Keycode key)
 	return false;
 }
 
+// Text input is only enabled while the typed text is visible.
+void IN_StartTextInput(void)
+{
+	SDL_StartTextInput(VL_GetVideoWindow());
+}
+
+void IN_StopTextInput(void)
+{
+	SDL_StopTextInput(VL_GetVideoWindow());
+}
+
 static boolean IN_Started;
 
 static Direction DirTable[] = // Quick lookup for total direction
