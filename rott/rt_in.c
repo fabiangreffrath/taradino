@@ -73,6 +73,10 @@ int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
 ModemMessage RTMSG;
 
+// Key presses which have not been read yet, for text input.
+static int keyqueue[KEYQMAX];
+static int keyhead, keytail;
+
 static SDL_Gamepad *gamepad = NULL;
 static unsigned short sdl_mouse_button_mask = 0;
 static int sdl_mouse_grabbed = 0;
@@ -278,49 +282,38 @@ static int sdl_mouse_button_filter(SDL_Event const *event)
 	return (0);
 } /* sdl_mouse_up_filter */
 
-/*
- * The windib driver can't alert us to the keypad enter key, which
- *  Ken's code depends on heavily. It sends it as the same key as the
- *  regular return key. These users will have to hit SHIFT-ENTER,
- *  which we check for explicitly, and give the engine a keypad enter
- *  enter event.
- */
-static int handle_keypad_enter_hack(const SDL_Event *event)
+// Append a key press to the queue, dropping the oldest one if it is full.
+static void PushKey(const int scancode)
 {
-	static int kp_enter_hack = 0;
-	int retval = 0;
+	keyqueue[keytail] = scancode;
+	keytail = (keytail + 1) & (KEYQMAX - 1);
 
-	if (event->key.scancode == SDL_SCANCODE_RETURN)
-	{
-		if (event->key.down)
-		{
-			if (event->key.mod & SDL_KMOD_SHIFT)
-			{
-				kp_enter_hack = 1;
-				retval = GetScancode(SDL_SCANCODE_KP_ENTER);
-			} /* if */
-		} /* if */
+	if (keytail == keyhead)
+		keyhead = (keyhead + 1) & (KEYQMAX - 1);
+}
 
-		else /* key released */
-		{
-			if (kp_enter_hack)
-			{
-				kp_enter_hack = 0;
-				retval = GetScancode(SDL_SCANCODE_KP_ENTER);
-			} /* if */
-		} /* if */
-	} /* if */
+// Return the oldest unread key press, or sc_None if there is none.
+static int NextKey(void)
+{
+	if (keyhead == keytail)
+		return sc_None;
 
-	return (retval);
-} /* handle_keypad_enter_hack */
+	const int scancode = keyqueue[keyhead];
+	keyhead = (keyhead + 1) & (KEYQMAX - 1);
+
+	return scancode;
+}
+
+// Hide a key from the game after the message input has used it.
+static void SwallowKey(const int scancode)
+{
+	Keyboard[scancode] = 0;
+	Keystate[scancode] = 0;
+}
 
 static int sdl_key_filter(const SDL_Event *event)
 {
-	int k;
-	int keyon;
-	int strippedkey;
 	int grab_mode = 0;
-	int extended;
 
 	if ((event->key.key == SDLK_G) && event->key.down &&
 		(event->key.mod & SDL_KMOD_CTRL))
@@ -343,46 +336,23 @@ static int sdl_key_filter(const SDL_Event *event)
 		return (0);
 	} /* if */
 
-	k = handle_keypad_enter_hack(event);
-	if (!k)
-	{
-		k = GetScancode(event->key.scancode);
-		if (!k) /* No DOS equivalent defined. */
-			return (0);
-	} /* if */
+	const int k = GetScancode(event->key.scancode);
 
-	if (!event->key.down)
-		k += 128; /* +128 signifies that the key is released in DOS. */
+	if (!k) /* No DOS equivalent defined. */
+		return (0);
 
 	if (event->key.key == SDLK_SCROLLLOCK)
-		PanicPressed = true;
-
-	else
 	{
-		extended = ((k & 0xFF00) >> 8);
+		PanicPressed = true;
+		return (0);
+	}
 
-		keyon = k & 0x80;
-		strippedkey = k & 0x7f;
+	Keyboard[k] = Keystate[k] = event->key.down;
 
-		if (extended != 0)
-		{
-			KeyboardQueue[Keytail] = extended;
-			Keytail = (Keytail + 1) & (KEYQMAX - 1);
-			k = GetScancode(event->key.scancode) & 0xFF;
-			if (!event->key.down)
-				k += 128; /* +128 signifies that the key is released in DOS. */
-		}
-
-		if (keyon) // Up event
-			Keystate[strippedkey] = 0;
-		else // Down event
-		{
-			Keystate[strippedkey] = 1;
-			LastScan = k;
-		}
-
-		KeyboardQueue[Keytail] = k;
-		Keytail = (Keytail + 1) & (KEYQMAX - 1);
+	if (event->key.down)
+	{
+		LastScan = k;
+		PushKey(k);
 	}
 
 	return (0);
@@ -927,100 +897,25 @@ byte IN_GamepadButtons(void)
 
 //******************************************************************************
 //
-// IN_UpdateKeyboard ()
+// IN_UpdateKeyboard () - Process events and discard unread key presses
 //
 //******************************************************************************
 
-/* HACK HACK HACK */
-static int queuegotit = 0;
-
 void IN_UpdateKeyboard(void)
 {
-	int tail;
-	int key;
-
-	if (!queuegotit)
-		IN_PumpEvents();
-
-	queuegotit = 0;
-
-	if (Keytail != Keyhead)
-	{
-		tail = Keytail;
-
-		while (Keyhead != tail)
-		{
-			if (KeyboardQueue[Keyhead] & 0x80) // Up event
-			{
-				key = KeyboardQueue[Keyhead] & 0x7F; // AND off high bit
-
-				//            if (keysdown[key])
-				//            {
-				//               KeyboardQueue[Keytail] =
-				//               KeyboardQueue[Keyhead]; Keytail =
-				//               (Keytail+1)&(KEYQMAX-1);
-				//            }
-				//            else
-				Keyboard[key] = 0;
-			}
-			else // Down event
-			{
-				Keyboard[KeyboardQueue[Keyhead]] = 1;
-				//            keysdown[KeyboardQueue[Keyhead]] = 1;
-			}
-
-			Keyhead = (Keyhead + 1) & (KEYQMAX - 1);
-
-		} // while
-	} // if
-
-	// Carry over movement keys from the last refresh
-	//   keysdown[sc_RightArrow] = Keyboard[sc_RightArrow];
-	//   keysdown[sc_LeftArrow]  = Keyboard[sc_LeftArrow];
-	//   keysdown[sc_UpArrow]    = Keyboard[sc_UpArrow];
-	//   keysdown[sc_DownArrow]  = Keyboard[sc_DownArrow];
+	IN_PumpEvents();
+	keyhead = keytail;
 }
 
 //******************************************************************************
 //
-// IN_InputUpdateKeyboard ()
+// IN_InputUpdateKeyboard () - Return the next unread key press
 //
 //******************************************************************************
 
 int IN_InputUpdateKeyboard(void)
 {
-	int key;
-	int returnval = 0;
-	boolean done = false;
-
-	//   _disable ();
-
-	if (Keytail != Keyhead)
-	{
-		int tail = Keytail;
-
-		while (!done && (Keyhead != tail))
-		{
-			if (KeyboardQueue[Keyhead] & 0x80) // Up event
-			{
-				key = KeyboardQueue[Keyhead] & 0x7F; // AND off high bit
-
-				Keyboard[key] = 0;
-			}
-			else // Down event
-			{
-				Keyboard[KeyboardQueue[Keyhead]] = 1;
-				returnval = KeyboardQueue[Keyhead];
-				done = true;
-			}
-
-			Keyhead = (Keyhead + 1) & (KEYQMAX - 1);
-		}
-	} // if
-
-	//   _enable ();
-
-	return (returnval);
+	return NextKey();
 }
 
 //******************************************************************************
@@ -1031,205 +926,178 @@ int IN_InputUpdateKeyboard(void)
 
 void QueueLetterInput(void)
 {
-	int head = Keyhead;
-	int tail = Keytail;
-	char c;
 	int scancode;
 	boolean send = false;
+	char c;
 
-	/* HACK HACK HACK */
-	/*
-	  OK, we want the new keys NOW, and not when the update gets them.
-	  Since this called before IN_UpdateKeyboard in PollKeyboardButtons,
-	  we shall update here.  The hack is there to prevent IN_UpdateKeyboard
-	  from stealing any keys... - SBF
-	 */
 	IN_PumpEvents();
-	head = Keyhead;
-	tail = Keytail;
-	queuegotit = 1;
-	/* HACK HACK HACK */
 
-	while (head != tail)
+	while ((scancode = NextKey()) != sc_None)
 	{
-		if (!(KeyboardQueue[head] & 0x80)) // Down event
+		if (Keyboard[sc_RShift] || Keyboard[sc_LShift])
 		{
-			scancode = KeyboardQueue[head];
+			c = ShiftedScanChars[scancode];
+		}
+		else
+		{
+			c = ScanChars[scancode];
+		}
 
-			if (Keyboard[sc_RShift] || Keyboard[sc_LShift])
+		// If "is printable char", queue the character
+		if (c)
+		{
+			LetterQueue[LastLetter] = c;
+			LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
+
+			// If typing a message, update the text with 'c'
+
+			if (RTMSG.messageon)
 			{
-				c = ShiftedScanChars[scancode];
-			}
-			else
-			{
-				c = ScanChars[scancode];
-			}
-
-			// If "is printable char", queue the character
-			if (c)
-			{
-				LetterQueue[LastLetter] = c;
-				LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
-
-				// If typing a message, update the text with 'c'
-
-				if (RTMSG.messageon)
+				SwallowKey(scancode);
+				if (RTMSG.inmenu)
 				{
-					Keystate[scancode] = 0;
-					KeyboardQueue[head] = 0;
-					if (RTMSG.inmenu)
+					if ((c == 'A') || (c == 'a'))
 					{
-						if ((c == 'A') || (c == 'a'))
-						{
-							RTMSG.towho = MSG_DIRECTED_TO_ALL;
-							send = true;
-						}
-
-						if ((gamestate.teamplay) && ((c == 'T') || (c == 't')))
-						{
-							RTMSG.towho = MSG_DIRECTED_TO_TEAM;
-							send = true;
-						}
-
-						if ((c >= '0') && (c <= '9'))
-						{
-							int who;
-
-							if (c == '0')
-							{
-								who = 10;
-							}
-							else
-							{
-								who = c - '1';
-							}
-
-							// Skip over local player
-							if (who >= consoleplayer)
-							{
-								who++;
-							}
-
-							if (who < numplayers)
-							{
-								RTMSG.towho = who;
-								send = true;
-							}
-						}
-
-						if (send)
-						{
-							RTMSG.messageon = false;
-							KeyboardQueue[head] = 0;
-							Keyboard[scancode] = 0;
-							LastScan = 0;
-							FinishModemMessage(RTMSG.textnum, true);
-						}
+						RTMSG.towho = MSG_DIRECTED_TO_ALL;
+						send = true;
 					}
-					else if ((scancode >= sc_1) && (scancode <= sc_0) &&
-							 (Keyboard[sc_Alt]))
+
+					if ((gamestate.teamplay) && ((c == 'T') || (c == 't')))
 					{
-						int msg;
+						RTMSG.towho = MSG_DIRECTED_TO_TEAM;
+						send = true;
+					}
 
-						msg = scancode - sc_1;
+					if ((c >= '0') && (c <= '9'))
+					{
+						int who;
 
-						if (CommbatMacros[msg].avail)
+						if (c == '0')
 						{
-							RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
-							strcpy(Messages[RTMSG.textnum].text,
-								   CommbatMacros[msg].macro);
-
-							RTMSG.messageon = false;
-							FinishModemMessage(RTMSG.textnum, true);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
+							who = 10;
 						}
 						else
 						{
-							RTMSG.messageon = false;
-							RTMSG.directed = false;
+							who = c - '1';
+						}
 
-							FinishModemMessage(RTMSG.textnum, false);
-							AddMessage("No macro.", MSG_MACRO);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
+						// Skip over local player
+						if (who >= consoleplayer)
+						{
+							who++;
+						}
+
+						if (who < numplayers)
+						{
+							RTMSG.towho = who;
+							send = true;
 						}
 					}
-					else if (RTMSG.length < MAXMESSAGELENGTH)
+
+					if (send)
 					{
-						UpdateModemMessage(RTMSG.textnum, c);
+						RTMSG.messageon = false;
+						LastScan = 0;
+						FinishModemMessage(RTMSG.textnum, true);
 					}
 				}
-			}
-			else
-			{
-				// If typing a message, check for special characters
-
-				if (RTMSG.messageon && RTMSG.inmenu)
+				else if ((scancode >= sc_1) && (scancode <= sc_0) &&
+						 (Keyboard[sc_Alt]))
 				{
-					if (scancode == sc_Escape)
+					int msg;
+
+					msg = scancode - sc_1;
+
+					if (CommbatMacros[msg].avail)
+					{
+						RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
+						strcpy(Messages[RTMSG.textnum].text,
+							   CommbatMacros[msg].macro);
+
+						RTMSG.messageon = false;
+						FinishModemMessage(RTMSG.textnum, true);
+						Keyboard[sc_Enter] = 0;
+						Keyboard[sc_Escape] = 0;
+						LastScan = 0;
+					}
+					else
 					{
 						RTMSG.messageon = false;
 						RTMSG.directed = false;
+
 						FinishModemMessage(RTMSG.textnum, false);
-						KeyboardQueue[head] = 0;
+						AddMessage("No macro.", MSG_MACRO);
 						Keyboard[sc_Enter] = 0;
 						Keyboard[sc_Escape] = 0;
 						LastScan = 0;
 					}
 				}
-				else if (RTMSG.messageon && !RTMSG.inmenu)
+				else if (RTMSG.length < MAXMESSAGELENGTH)
 				{
-					if ((scancode >= sc_F1) && (scancode <= sc_F10))
-					{
-						RTMSG.remoteridicule = scancode - sc_F1;
-						RTMSG.messageon = false;
-						FinishModemMessage(RTMSG.textnum, true);
-						KeyboardQueue[head] = 0;
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
-						LastScan = 0;
-					}
-
-					switch (scancode)
-					{
-						case sc_BackSpace:
-							KeyboardQueue[head] = 0;
-							if (RTMSG.length > 1)
-							{
-								ModemMessageDeleteChar(RTMSG.textnum);
-							}
-							Keystate[scancode] = 0;
-							break;
-
-						case sc_Enter:
-							RTMSG.messageon = false;
-							FinishModemMessage(RTMSG.textnum, true);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
-							Keystate[scancode] = 0;
-							break;
-
-						case sc_Escape:
-							RTMSG.messageon = false;
-							RTMSG.directed = false;
-							FinishModemMessage(RTMSG.textnum, false);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
-							break;
-					}
+					UpdateModemMessage(RTMSG.textnum, c);
 				}
 			}
 		}
+		else
+		{
+			// If typing a message, check for special characters
 
-		head = (head + 1) & (KEYQMAX - 1);
+			if (RTMSG.messageon && RTMSG.inmenu)
+			{
+				if (scancode == sc_Escape)
+				{
+					RTMSG.messageon = false;
+					RTMSG.directed = false;
+					FinishModemMessage(RTMSG.textnum, false);
+					SwallowKey(scancode);
+					Keyboard[sc_Enter] = 0;
+					Keyboard[sc_Escape] = 0;
+					LastScan = 0;
+				}
+			}
+			else if (RTMSG.messageon && !RTMSG.inmenu)
+			{
+				if ((scancode >= sc_F1) && (scancode <= sc_F10))
+				{
+					RTMSG.remoteridicule = scancode - sc_F1;
+					RTMSG.messageon = false;
+					FinishModemMessage(RTMSG.textnum, true);
+					SwallowKey(scancode);
+					Keyboard[sc_Enter] = 0;
+					Keyboard[sc_Escape] = 0;
+					LastScan = 0;
+				}
+
+				switch (scancode)
+				{
+					case sc_BackSpace:
+						SwallowKey(scancode);
+						if (RTMSG.length > 1)
+						{
+							ModemMessageDeleteChar(RTMSG.textnum);
+						}
+						break;
+
+					case sc_Enter:
+						RTMSG.messageon = false;
+						FinishModemMessage(RTMSG.textnum, true);
+						SwallowKey(scancode);
+						Keyboard[sc_Enter] = 0;
+						Keyboard[sc_Escape] = 0;
+						LastScan = 0;
+						break;
+
+					case sc_Escape:
+						RTMSG.messageon = false;
+						RTMSG.directed = false;
+						FinishModemMessage(RTMSG.textnum, false);
+						SwallowKey(scancode);
+						Keyboard[sc_Enter] = 0;
+						Keyboard[sc_Escape] = 0;
+						LastScan = 0;
+						break;
+				}
+			}
+		}
 	} // while
 }

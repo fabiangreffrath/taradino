@@ -39,10 +39,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // Global Variables
 
 int Keyboard[MAXKEYBOARDSCAN];
-int KeyboardQueue[KEYQMAX];
 int Keystate[MAXKEYBOARDSCAN];
-int Keyhead;
-int Keytail;
 
 boolean PausePressed = false;
 boolean PanicPressed = false;

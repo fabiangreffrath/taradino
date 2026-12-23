@@ -1931,7 +1931,6 @@ void PollKeyboardButtons(void)
 	int i;
 
 	QueueLetterInput();
-	IN_UpdateKeyboard();
 
 	for (i = 0; i < NUMBUTTONS; i++)
 	{
