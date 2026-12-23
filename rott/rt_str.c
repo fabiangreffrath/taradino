@@ -600,15 +600,22 @@ static void USL_XORICursor(int x, int y, const char *s, int cursor, int color)
 //    user hits return, the current string is copied into buf, and true is
 //    returned
 //
-///******************************************************************************
+// Copy the string as it is displayed, with asterisks in place of a password.
+static void MaskString(char *shown, const char *s, boolean password)
+{
+	strcpy(shown, s);
 
-extern char *IN_GetScanName(ScanCode scan);
+	if (password)
+		memset(shown, '*', strlen(s));
+}
 
-boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
-					 int maxchars, int maxwidth, int color)
+static boolean LineInput(int x, int y, char *buf, const char *def,
+						 boolean escok, int maxchars, int maxwidth, int color,
+						 boolean password)
 {
 	boolean redraw, cursorvis, cursormoved, done, result = false;
 	char s[MaxString], olds[MaxString];
+	char shown[MaxString];
 	int i, cursor, w, h, len;
 
 	int lasttime;
@@ -631,6 +638,8 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 
 	*olds = '\0';
 
+	MaskString(shown, s, password);
+
 	cursor = strlen(s);
 	cursormoved = redraw = true;
 	cursorvis = done = false;
@@ -647,7 +656,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 		IN_PumpEvents();
 
 		if (cursorvis)
-			USL_XORICursor(x, y, s, cursor, color);
+			USL_XORICursor(x, y, shown, cursor, color);
 
 		keyinput_t input = { sc_None, 0 };
 		IN_NextInput(&input);
@@ -765,7 +774,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 		if (lastkey)
 		{
 			len = strlen(s);
-			USL_MeasureString(s, &w, &h, CurrentFont);
+			USL_MeasureString(shown, &w, &h, CurrentFont);
 
 			if (isprint(lastkey) && (len < MaxString - 1) &&
 				((!maxchars) || (len < maxchars)) &&
@@ -787,19 +796,21 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 
 		if (redraw)
 		{
+			MaskString(shown, s, password);
+
 			if (color)
 				VWB_Bar(x, y, BKw, BKh, color);
 			else
 				EraseMenuBufRegion(x, y, BKw, BKh);
 
-			strcpy(olds, s);
+			strcpy(olds, shown);
 
 			px = x;
 			py = y;
 			if (color)
-				USL_DrawString(s);
+				USL_DrawString(shown);
 			else
-				DrawMenuBufPropString(px, py, s);
+				DrawMenuBufPropString(px, py, shown);
 			px = x;
 			py = y;
 
@@ -820,7 +831,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 			cursorvis ^= true;
 		}
 		if (cursorvis)
-			USL_XORICursor(x, y, s, cursor, color);
+			USL_XORICursor(x, y, shown, cursor, color);
 
 		//      if (GameEscaped==true)
 		//         PauseLoop ();
@@ -832,7 +843,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 	}
 
 	if (cursorvis)
-		USL_XORICursor(x, y, s, cursor, color);
+		USL_XORICursor(x, y, shown, cursor, color);
 
 	if (!result)
 	{
@@ -855,6 +866,16 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 	return (result);
 }
 
+///******************************************************************************
+
+extern char *IN_GetScanName(ScanCode scan);
+
+boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
+					 int maxchars, int maxwidth, int color)
+{
+	return LineInput(x, y, buf, def, escok, maxchars, maxwidth, color, false);
+}
+
 //******************************************************************************
 //
 // US_lineinput() - Gets a line of user input at (x,y), the string defaults
@@ -869,252 +890,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					 int maxchars, int maxwidth, int color)
 {
-	boolean redraw, cursorvis, cursormoved, done, result = false;
-	char s[MaxString], xx[MaxString], olds[MaxString];
-	int i, cursor, w, h, len;
-
-	int lasttime;
-
-	int lastkey;
-	int cursorwidth;
-
-	cursorwidth = CurrentFont->width[80 - 31];
-
-	memset(s, 0, MaxString);
-	memset(xx, 0, MaxString);
-	memset(olds, 0, MaxString);
-
-	BKw = maxwidth;
-	BKh = CurrentFont->height;
-
-	if (def)
-		strcpy(s, def);
-	else
-		*s = '\0';
-
-	*olds = '\0';
-
-	cursor = strlen(s);
-	cursormoved = redraw = true;
-	cursorvis = done = false;
-
-	lasttime = GetTicCount();
-
-	IN_UpdateKeyboard(); // discard earlier input
-
-	while (!done)
-	{
-		//      if (GameEscaped == true)
-		//         PauseLoop ();
-
-		IN_PumpEvents();
-
-		if (cursorvis)
-			USL_XORICursor(x, y, xx, cursor, color);
-
-		keyinput_t input = { sc_None, 0 };
-		IN_NextInput(&input);
-		LastScan = input.ch ? sc_None : input.scan;
-		lastkey = input.ch;
-
-		switch (LastScan)
-		{
-			case sc_LeftArrow:
-
-				if (cursor)
-				{
-					cursor--;
-					cursormoved = true;
-					MN_PlayMenuSnd(SD_MOVECURSORSND);
-				}
-				lastkey = key_None;
-				IN_ConsumeKey(sc_LeftArrow);
-				break;
-
-			case sc_RightArrow:
-
-				if (s[cursor])
-				{
-					cursor++;
-					cursormoved = true;
-					MN_PlayMenuSnd(SD_MOVECURSORSND);
-				}
-				lastkey = key_None;
-				IN_ConsumeKey(sc_RightArrow);
-				break;
-
-			case sc_Home:
-
-				if (cursor != 0)
-				{
-					cursor = 0;
-					cursormoved = true;
-					MN_PlayMenuSnd(SD_MOVECURSORSND);
-				}
-				IN_ConsumeKey(sc_Home);
-				lastkey = key_None;
-				break;
-
-			case sc_End:
-
-				if (cursor != (int)strlen(s))
-				{
-					cursor = strlen(s);
-					cursormoved = true;
-					MN_PlayMenuSnd(SD_MOVECURSORSND);
-				}
-				lastkey = key_None;
-				IN_ConsumeKey(sc_End);
-				break;
-
-			case sc_Return:
-				strcpy(buf, s);
-				done = true;
-				result = true;
-				lastkey = key_None;
-				MN_PlayMenuSnd(SD_SELECTSND);
-				break;
-
-			case sc_Escape:
-				if (escok)
-				{
-					done = true;
-					result = false;
-					MN_PlayMenuSnd(SD_ESCPRESSEDSND);
-				}
-				lastkey = key_None;
-				break;
-
-			case sc_BackSpace:
-
-				if (cursor)
-				{
-					strcpy(s + cursor - 1, s + cursor);
-					strcpy(xx + cursor - 1, xx + cursor);
-					cursor--;
-					redraw = true;
-					MN_PlayMenuSnd(SD_MOVECURSORSND);
-					cursormoved = true;
-				}
-				lastkey = key_None;
-				IN_ConsumeKey(sc_BackSpace);
-				break;
-
-			case sc_Delete:
-
-				if (s[cursor])
-				{
-					memmove(s + cursor, s + cursor + 1, MaxString - cursor - 1);
-					memmove(xx + cursor, xx + cursor + 1, MaxString - cursor - 1);
-					redraw = true;
-					cursormoved = true;
-					MN_PlayMenuSnd(SD_MOVECURSORSND);
-				}
-				lastkey = key_None;
-				IN_ConsumeKey(sc_Delete);
-				break;
-
-			case 0x4c: // Keypad 5
-			case sc_UpArrow:
-			case sc_DownArrow:
-			case sc_PgUp:
-			case sc_PgDn:
-			case sc_Insert:
-				lastkey = key_None;
-				break;
-		}
-
-		//      if (GameEscaped==true)
-		//         PauseLoop ();
-
-		if (lastkey)
-		{
-			len = strlen(s);
-			USL_MeasureString(xx, &w, &h, CurrentFont);
-
-			if (isprint(lastkey) && (len < MaxString - 1) &&
-				((!maxchars) || (len < maxchars)) &&
-				((!maxwidth) || ((w + 2) < (maxwidth - cursorwidth - 2))))
-			{
-				for (i = len + 1; i > cursor; i--)
-					s[i] = s[i - 1];
-				s[cursor] = lastkey;
-				xx[cursor++] = '*';
-				redraw = true;
-
-				IN_ConsumeTextKeys();
-				MN_PlayMenuSnd(SD_MOVECURSORSND);
-			}
-		}
-
-		//      if (GameEscaped==true)
-		//         PauseLoop ();
-
-		if (redraw)
-		{
-			if (color)
-				VWB_Bar(x, y, BKw, BKh, color);
-			else
-				EraseMenuBufRegion(x, y, BKw, BKh);
-
-			strcpy(olds, s);
-
-			px = x;
-			py = y;
-			if (color)
-				USL_DrawString(xx);
-			else
-				DrawMenuBufPropString(px, py, xx);
-			px = x;
-			py = y;
-
-			redraw = false;
-		}
-
-		if (cursormoved)
-		{
-			cursorvis = false;
-			lasttime = GetTicCount() - VBLCOUNTER;
-
-			cursormoved = false;
-		}
-		if (GetTicCount() - lasttime > VBLCOUNTER / 2)
-		{
-			lasttime = GetTicCount();
-
-			cursorvis ^= true;
-		}
-		if (cursorvis)
-			USL_XORICursor(x, y, xx, cursor, color);
-
-		if (color)
-			VW_UpdateScreen();
-		else
-			RefreshMenuBuf(0);
-	}
-
-	if (cursorvis)
-		USL_XORICursor(x, y, xx, cursor, color);
-
-	if (!result)
-	{
-		px = x;
-		py = y;
-		if (color)
-			USL_DrawString(xx);
-		else
-			DrawMenuBufPropString(px, py, xx);
-	}
-
-	//   if (GameEscaped==true)
-	//      PauseLoop ();
-
-	if (color)
-		VW_UpdateScreen();
-	else
-		RefreshMenuBuf(0);
-
-	return (result);
+	return LineInput(x, y, buf, def, escok, maxchars, maxwidth, color, true);
 }
 
 //******************************************************************************
