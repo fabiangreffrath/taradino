@@ -1475,10 +1475,10 @@ int getASCII(void)
 
 	while (IN_NextInput(&input))
 	{
-		const char c = input.ch ? 0 : IN_GetKeyChar(input.scan);
+		const SDL_Keycode key = input.ch ? 0 : IN_Keycode(input.scan);
 
-		if (c)
-			return c;
+		if (key > ' ' && key <= '~')
+			return key;
 	}
 
 	return 0;
@@ -2833,14 +2833,14 @@ boolean CP_DisplayMsg(char *s, int number)
 				redraw = true;
 			}
 
-			if (IN_KeyPressed(IN_GetCharKey('Y', sc_Y)))
+			if (IN_KeycodePressed(SDLK_Y))
 			{
 				YESON = 1;
 				redraw = true;
 				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
-			else if (IN_KeyPressed(IN_GetCharKey('N', sc_N)))
+			else if (IN_KeycodePressed(SDLK_N))
 			{
 				YESON = 0;
 				redraw = true;
@@ -2917,7 +2917,7 @@ boolean CP_DisplayMsg(char *s, int number)
 				retval = false;
 				CP_Acknowledge = CP_NO;
 
-				if (IN_KeyPressed(IN_GetCharKey('N', sc_N)))
+				if (IN_KeycodePressed(SDLK_N))
 				{
 					MN_PlayMenuSnd(SD_SELECTSND);
 				}

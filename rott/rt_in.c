@@ -76,6 +76,7 @@ ModemMessage RTMSG;
 // A key is down while it is held, and pressed until the game consumes it.
 static boolean keypressed[MAXKEYBOARDSCAN];
 static boolean keydown[MAXKEYBOARDSCAN];
+static SDL_Keycode keycodes[MAXKEYBOARDSCAN];
 
 // Key presses and typed characters which have not been read yet.
 static keyinput_t keyqueue[KEYQMAX];
@@ -230,30 +231,21 @@ char IN_GetKeyChar(int scancode)
 	return 0;
 }
 
-// Return the key with a character in the current keyboard layout, or the
-// fallback if no key has it, as in non-Latin layouts.
-int IN_GetCharKey(char c, int fallback)
+// Return the layout dependent keycode of the last press of a key.
+SDL_Keycode IN_Keycode(int scancode)
 {
-	for (int i = 0; i < arrlen(scancode_translate_table); i++)
-	{
-		const int scancode = scancode_translate_table[i];
+	return keycodes[scancode];
+}
 
-		if (scancode && IN_GetKeyChar(scancode) == c)
-			return scancode;
+boolean IN_KeycodePressed(SDL_Keycode key)
+{
+	for (int i = 0; i < MAXKEYBOARDSCAN; i++)
+	{
+		if (keypressed[i] && keycodes[i] == key)
+			return true;
 	}
 
-	return fallback;
-}
-
-// Text input is only enabled while the typed text is visible.
-void IN_StartTextInput(void)
-{
-	SDL_StartTextInput(VL_GetVideoWindow());
-}
-
-void IN_StopTextInput(void)
-{
-	SDL_StopTextInput(VL_GetVideoWindow());
+	return false;
 }
 
 static boolean IN_Started;
@@ -287,9 +279,10 @@ static int sdl_mouse_button_filter(SDL_Event const *event)
 } /* sdl_mouse_up_filter */
 
 // Append to the input queue, dropping the oldest entry if it is full.
-static void PushInput(const int scan, const char ch)
+static void PushInput(const int scan, const SDL_Scancode physical,
+					  const char ch)
 {
-	keyqueue[keytail] = (keyinput_t){ scan, ch };
+	keyqueue[keytail] = (keyinput_t){ scan, physical, ch };
 	keytail = (keytail + 1) & (KEYQMAX - 1);
 
 	if (keytail == keyhead)
@@ -303,31 +296,8 @@ static void PushText(const char *text)
 	for (; *text; text++)
 	{
 		if (*text >= ' ' && *text <= '~')
-			PushInput(typingkey, *text);
+			PushInput(typingkey, SDL_SCANCODE_UNKNOWN, *text);
 	}
-}
-
-// Return the character of a key on a US keyboard, as used by cheat codes.
-static char CheatChar(const int scancode)
-{
-	static const struct
-	{
-		int first;
-		const char *chars;
-	} rows[] = { { sc_1, "1234567890" },
-				 { 0x10, "qwertyuiop" },
-				 { 0x1e, "asdfghjkl" },
-				 { 0x2b, "\\zxcvbnm" } };
-
-	for (int i = 0; i < arrlen(rows); i++)
-	{
-		const int pos = scancode - rows[i].first;
-
-		if (pos >= 0 && pos < (int)strlen(rows[i].chars))
-			return rows[i].chars[pos];
-	}
-
-	return 0;
 }
 
 // Hide a key from the game after the message input has used it.
@@ -381,7 +351,8 @@ static int sdl_key_filter(const SDL_Event *event)
 	if (event->key.down)
 	{
 		LastScan = k;
-		PushInput(k, 0);
+		keycodes[k] = event->key.key;
+		PushInput(k, event->key.scancode, 0);
 	}
 
 	return (0);
@@ -1090,11 +1061,12 @@ void QueueLetterInput(void)
 		}
 		else
 		{
-			const char cheat = CheatChar(scancode);
+			// cheat codes are typed by key position, named as on a US keyboard
+			const char *name = SDL_GetScancodeName(input.physical);
 
-			if (cheat)
+			if (name[0] && !name[1])
 			{
-				LetterQueue[LastLetter] = cheat;
+				LetterQueue[LastLetter] = name[0];
 				LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
 			}
 

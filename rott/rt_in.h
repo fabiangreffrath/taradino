@@ -67,11 +67,15 @@ typedef enum
 
 typedef byte ScanCode;
 
+#include <SDL3/SDL_keycode.h>
+#include <SDL3/SDL_scancode.h>
+
 // Either a key press (ch is 0) or a typed character, in which case scan is the
 // key pressed last.
 typedef struct
 {
 	int scan;
+	SDL_Scancode physical;
 	char ch;
 } keyinput_t;
 
@@ -161,7 +165,8 @@ boolean IN_KeyPressed(int scancode);
 void IN_PressKey(int scancode);
 void IN_ConsumeKey(int scancode);
 char IN_GetKeyChar(int scancode);
-int IN_GetCharKey(char c, int fallback);
+SDL_Keycode IN_Keycode(int scancode);
+boolean IN_KeycodePressed(SDL_Keycode key);
 void IN_ConsumeTextKeys(void);
 void IN_WaitKeyRelease(int scancode);
 boolean IN_NextInput(keyinput_t *input);

@@ -1823,12 +1823,12 @@ fromloadedgame:
 				{
 					quitactive = false;
 				}
-				else if (LastScan == IN_GetCharKey('N', sc_N))
+				else if (IN_Keycode(LastScan) == SDLK_N)
 				{
 					DeletePriorityMessage(MSG_QUIT);
 					quitactive = false;
 				}
-				else if (LastScan == IN_GetCharKey('Y', sc_Y))
+				else if (IN_Keycode(LastScan) == SDLK_Y)
 				{
 					DeletePriorityMessage(MSG_QUIT);
 					if ((consoleplayer == 0) || (networkgame == false))
