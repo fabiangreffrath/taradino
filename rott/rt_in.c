@@ -314,6 +314,27 @@ static void PushText(const char *text)
 	}
 }
 
+// Record that a key went down or up.
+static void SetKeyState(const int k, const SDL_Scancode physical,
+						const SDL_Keycode key, const boolean down,
+						const boolean repeat)
+{
+	keypressed[k] = keydown[k] = down;
+
+	if (!down)
+	{
+		keyhit[k] = false;
+		return;
+	}
+
+	if (!repeat)
+		keyhit[k] = true;
+
+	lastscan = k;
+	keycodes[k] = key;
+	PushInput(k, physical, 0);
+}
+
 static int sdl_key_filter(const SDL_Event *event)
 {
 	int grab_mode = 0;
@@ -353,19 +374,8 @@ static int sdl_key_filter(const SDL_Event *event)
 		return (0);
 	}
 
-	keypressed[k] = keydown[k] = event->key.down;
-
-	if (!event->key.down)
-		keyhit[k] = false;
-	else if (!event->key.repeat)
-		keyhit[k] = true;
-
-	if (event->key.down)
-	{
-		lastscan = k;
-		keycodes[k] = event->key.key;
-		PushInput(k, event->key.scancode, 0);
-	}
+	SetKeyState(k, event->key.scancode, event->key.key, event->key.down,
+				event->key.repeat);
 
 	return (0);
 } /* sdl_key_filter */
@@ -418,52 +428,30 @@ static void GamepadKey(const SDL_GamepadButtonEvent *button)
 	sdl_key_filter(&event);
 }
 
-// map mouse wheel to key presses
-static unsigned int mwheelsym = 0;
-static inline void mwheelkey(int type)
+// The mouse wheel key which is down until the next events are processed.
+static int wheelkey;
+
+static void ReleaseWheelKey(void)
 {
-	SDL_Event event;
-
-	SDL_zero(event);
-	event.type = type;
-	event.key.scancode = mwheelsym;
-	SDL_PushEvent(&event);
-
-	mwheelsym = 0;
+	if (wheelkey)
+	{
+		SetKeyState(wheelkey, SDL_SCANCODE_UNKNOWN, 0, false, false);
+		wheelkey = sc_None;
+	}
 }
 
 static int root_sdl_event_filter(SDL_Event *event)
 {
 	switch (event->type)
 	{
-		// map mouse wheel to fake F13/F14 key presses
-		case SDL_EVENT_MOUSE_WHEEL: {
-			SDL_Event keyevent;
-
-			if (event->wheel.y == 0) // horizontal scrolling
-				return 0;
-
-			const SDL_Scancode sym =
-				event->wheel.y > 0 ? SDL_SCANCODE_F13 : SDL_SCANCODE_F14;
-
-			SDL_zero(keyevent);
-
-			// release the other direction before it is forgotten
-			if (mwheelsym && mwheelsym != sym)
+		case SDL_EVENT_MOUSE_WHEEL:
+			if (event->wheel.y != 0) // ignore horizontal scrolling
 			{
-				keyevent.type = SDL_EVENT_KEY_UP;
-				keyevent.key.scancode = mwheelsym;
-				sdl_key_filter(&keyevent);
+				ReleaseWheelKey();
+				wheelkey = event->wheel.y > 0 ? sc_WheelUp : sc_WheelDown;
+				SetKeyState(wheelkey, SDL_SCANCODE_UNKNOWN, 0, true, false);
 			}
-
-			mwheelsym = sym;
-
-			// fake key press event
-			keyevent.type = SDL_EVENT_KEY_DOWN;
-			keyevent.key.scancode = mwheelsym;
-			keyevent.key.down = true;
-			return (sdl_key_filter(&keyevent));
-		}
+			return 0;
 		case SDL_EVENT_TEXT_INPUT:
 			PushText(event->text.text);
 			return 0;
@@ -501,14 +489,10 @@ static int root_sdl_event_filter(SDL_Event *event)
 static void sdl_handle_events(void)
 {
 	SDL_Event event;
+
+	ReleaseWheelKey();
 	while (SDL_PollEvent(&event))
 		root_sdl_event_filter(&event);
-
-	// fake key release event
-	if (mwheelsym)
-	{
-		mwheelkey(SDL_EVENT_KEY_UP);
-	}
 
 } /* sdl_handle_events */
 

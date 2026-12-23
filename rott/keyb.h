@@ -58,8 +58,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define sc_LessGreater 0x56 // ISO key next to left Shift
 #define sc_F11 0x57
 #define sc_F12 0x58
-#define sc_F13 0x59
-#define sc_F14 0x60
+#define sc_WheelUp 0x59
+#define sc_WheelDown 0x60
+#define sc_F13 0x62
+#define sc_F14 0x63
 #define sc_PrintScreen 0x37
 #define sc_Pause 0x61 // Pause has no real scan code in DOS
 
