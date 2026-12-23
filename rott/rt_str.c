@@ -879,7 +879,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 
 //******************************************************************************
 //
-// US_lineinput() - Gets a line of user input at (x,y), the string defaults
+// US_PasswordInput() - Gets a line of user input at (x,y), the string defaults
 //    to whatever is pointed at by def. Input is restricted to maxchars
 //    chars or maxwidth pixels wide. If the user hits escape (and escok is
 //    true), nothing is copied into buf, and false is returned. If the
@@ -888,8 +888,8 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 //
 ///******************************************************************************
 
-boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
-					 int maxchars, int maxwidth, int color)
+boolean US_PasswordInput(int x, int y, char *buf, const char *def,
+						 boolean escok, int maxchars, int maxwidth, int color)
 {
 	return LineInput(x, y, buf, def, escok, maxchars, maxwidth, color, true);
 }

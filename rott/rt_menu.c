@@ -5707,7 +5707,7 @@ void CP_ViolenceLevel(void)
 		CurrentFont = smallfont;
 		DrawViolenceLevelPWord();
 
-		if (US_lineinput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, 110, 0))
+		if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, 110, 0))
 		{
 			// compare user entered to password
 			if (StringsNotEqual(p1, pword, StringLength(p1)) == false)
@@ -5832,7 +5832,8 @@ void CP_PWMenu(void)
 		// get old password
 		//
 		EnterNewPassword = false;
-		if (US_lineinput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, PSTRW, 0))
+		if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, PSTRW,
+							 0))
 		{
 			// compare user entered to old
 			//
@@ -5882,8 +5883,8 @@ void CP_PWMenu(void)
 			memset(p1, 0, 13);
 
 			AskForNew = false;
-			if (US_lineinput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, PSTRW,
-							 0))
+			if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12,
+								 PSTRW, 0))
 			{
 				// Check for blank password
 				if (p1[0] == 0)
@@ -5927,8 +5928,8 @@ void CP_PWMenu(void)
 
 			// reenter password
 			//
-			if (US_lineinput(PBOXX + 2, PBOXY + 1, p2, NULL, true, 12, PSTRW,
-							 0))
+			if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p2, NULL, true, 12,
+								 PSTRW, 0))
 			{
 				// compare password and retyped password
 				//
