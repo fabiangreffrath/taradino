@@ -919,11 +919,6 @@ boolean IN_KeyHit(int scancode)
 	return true;
 }
 
-void IN_PressKey(int scancode)
-{
-	keypressed[scancode] = true;
-}
-
 void IN_ConsumeKey(int scancode)
 {
 	keypressed[scancode] = false;
@@ -1003,18 +998,21 @@ void QueueLetterInput(void)
 		IN_StopTextInput();
 }
 
-static char *ScanNames[] = // Scan code names with single chars
-	{ "?",	 "?", "1", "2",	   "3",	 "4",	 "5", "6", "7",	   "8", "9", "0",
-	  "-",	 "+", "?", "?",	   "Q",	 "W",	 "E", "R", "T",	   "Y", "U", "I",
-	  "O",	 "P", "[", "]",	   "|",	 "?",	 "A", "S", "D",	   "F", "G", "H",
-	  "J",	 "K", "L", ";",	   "\"", "?",	 "?", "?", "Z",	   "X", "C", "V",
-	  "B",	 "N", "M", ",",	   ".",	 "/",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "\xf", "?", "-", "\x15", "5",	 "\x11", "+", "?", "\x13", "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?" };
+// US names of the keys without a character in the current keyboard layout.
+static char *ScanNames[] = {
+	[sc_1] = "1", [sc_2] = "2", [sc_3] = "3",			[sc_4] = "4",
+	[sc_5] = "5", [sc_6] = "6", [sc_7] = "7",			[sc_8] = "8",
+	[sc_9] = "9", [sc_0] = "0", [sc_Minus] = "-",		[sc_Equals] = "+",
+	[sc_Q] = "Q", [sc_W] = "W", [sc_E] = "E",			[sc_R] = "R",
+	[sc_T] = "T", [sc_Y] = "Y", [sc_U] = "U",			[sc_I] = "I",
+	[sc_O] = "O", [sc_P] = "P", [sc_OpenBracket] = "[", [sc_CloseBracket] = "]",
+	[sc_A] = "A", [sc_S] = "S", [sc_D] = "D",			[sc_F] = "F",
+	[sc_G] = "G", [sc_H] = "H", [sc_J] = "J",			[sc_K] = "K",
+	[sc_L] = "L", [0x27] = ";", [0x28] = "\"",			[sc_Z] = "Z",
+	[sc_X] = "X", [sc_C] = "C", [sc_V] = "V",			[sc_B] = "B",
+	[sc_N] = "N", [sc_M] = "M", [sc_Comma] = ",",		[sc_Period] = ".",
+	[0x35] = "/", [0x4a] = "-", [0x4c] = "5",			[0x4e] = "+",
+};
 
 static byte ExtScanCodes[] = // Scan codes with >1 char names
 	{ 1,	0xe,  0xf,	0x1d, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f,
@@ -1070,10 +1068,11 @@ char *IN_GetScanName(ScanCode scan)
 	if (name[0])
 		return name;
 
-	if (scan < arrlen(ScanNames))
-	{
-		return (ScanNames[scan]);
-	}
+	if (scan == sc_Bad)
+		return "NONE";
 
-	return "NONE";
+	if (scan < arrlen(ScanNames) && ScanNames[scan])
+		return ScanNames[scan];
+
+	return "?";
 }

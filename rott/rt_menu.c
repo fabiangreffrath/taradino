@@ -2808,14 +2808,12 @@ boolean CP_DisplayMsg(char *s, int number)
 			{
 				YESON = 1;
 				redraw = true;
-				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
 			else if (IN_KeycodePressed(SDLK_N))
 			{
 				YESON = 0;
 				redraw = true;
-				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
 
@@ -2864,8 +2862,8 @@ boolean CP_DisplayMsg(char *s, int number)
 				}
 			}
 
-			if ((IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
-				 ci.button0) &&
+			if ((blowout || IN_KeyPressed(sc_Space) ||
+				 IN_KeyPressed(sc_Enter) || ci.button0) &&
 				YESON)
 			{
 				done = true;
@@ -2880,8 +2878,8 @@ boolean CP_DisplayMsg(char *s, int number)
 				CP_Acknowledge = CP_ESC;
 				MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 			}
-			else if ((IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
-					  ci.button0) &&
+			else if ((blowout || IN_KeyPressed(sc_Space) ||
+					  IN_KeyPressed(sc_Enter) || ci.button0) &&
 					 !YESON)
 			{
 				done = true;
