@@ -230,6 +230,21 @@ char IN_GetKeyChar(int scancode)
 	return 0;
 }
 
+// Return the key with a character in the current keyboard layout, or the
+// fallback if no key has it, as in non-Latin layouts.
+int IN_GetCharKey(char c, int fallback)
+{
+	for (int i = 0; i < arrlen(scancode_translate_table); i++)
+	{
+		const int scancode = scancode_translate_table[i];
+
+		if (scancode && IN_GetKeyChar(scancode) == c)
+			return scancode;
+	}
+
+	return fallback;
+}
+
 static boolean IN_Started;
 
 static Direction DirTable[] = // Quick lookup for total direction

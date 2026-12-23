@@ -159,6 +159,7 @@ boolean IN_KeyPressed(int scancode);
 void IN_PressKey(int scancode);
 void IN_ConsumeKey(int scancode);
 char IN_GetKeyChar(int scancode);
+int IN_GetCharKey(char c, int fallback);
 void IN_ConsumeTextKeys(void);
 void IN_WaitKeyRelease(int scancode);
 boolean IN_NextInput(keyinput_t *input);

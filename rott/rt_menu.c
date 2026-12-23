@@ -2831,14 +2831,14 @@ boolean CP_DisplayMsg(char *s, int number)
 				redraw = true;
 			}
 
-			if (IN_KeyPressed(sc_Y))
+			if (IN_KeyPressed(IN_GetCharKey('Y', sc_Y)))
 			{
 				YESON = 1;
 				redraw = true;
 				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
-			else if (IN_KeyPressed(sc_N))
+			else if (IN_KeyPressed(IN_GetCharKey('N', sc_N)))
 			{
 				YESON = 0;
 				redraw = true;
@@ -2915,7 +2915,7 @@ boolean CP_DisplayMsg(char *s, int number)
 				retval = false;
 				CP_Acknowledge = CP_NO;
 
-				if (IN_KeyPressed(sc_N))
+				if (IN_KeyPressed(IN_GetCharKey('N', sc_N)))
 				{
 					MN_PlayMenuSnd(SD_SELECTSND);
 				}
