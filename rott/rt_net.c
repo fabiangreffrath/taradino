@@ -770,7 +770,7 @@ void UpdateClientControls(void)
 			Error("Game Aborted. Scroll Lock pressed\n");
 		}
 		// #endif
-		if (Keyboard[sc_Insert] && Keyboard[sc_Q])
+		if (IN_KeyPressed(sc_Insert) && IN_KeyPressed(sc_Q))
 			Error("Game Aborted. Insert->Q pressed\n");
 	}
 

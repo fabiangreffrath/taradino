@@ -665,7 +665,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_LeftArrow] = 0;
+				IN_ConsumeKey(sc_LeftArrow);
 				break;
 
 			case sc_RightArrow:
@@ -677,7 +677,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_RightArrow] = 0;
+				IN_ConsumeKey(sc_RightArrow);
 				break;
 
 			case sc_Home:
@@ -688,7 +688,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					cursormoved = true;
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
-				Keyboard[sc_Home] = 0;
+				IN_ConsumeKey(sc_Home);
 				lastkey = key_None;
 				break;
 
@@ -701,7 +701,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_End] = 0;
+				IN_ConsumeKey(sc_End);
 				break;
 
 			case sc_Return:
@@ -733,7 +733,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_BackSpace] = 0;
+				IN_ConsumeKey(sc_BackSpace);
 				break;
 
 			case sc_Delete:
@@ -746,7 +746,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_Delete] = 0;
+				IN_ConsumeKey(sc_Delete);
 				break;
 
 			case 0x4c: // Keypad 5
@@ -771,20 +771,12 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 				((!maxchars) || (len < maxchars)) &&
 				((!maxwidth) || ((w + 2) < (maxwidth - cursorwidth - 2))))
 			{
-				int ls;
-				int rs;
-
 				for (i = len + 1; i > cursor; i--)
 					s[i] = s[i - 1];
 				s[cursor++] = lastkey;
 				redraw = true;
 
-				ls = Keyboard[sc_LShift];
-				rs = Keyboard[sc_RShift];
-				memset((void *)Keyboard, 0,
-					   127 * sizeof(int)); // Clear printable keys
-				Keyboard[sc_LShift] = ls;
-				Keyboard[sc_RShift] = rs;
+				IN_ConsumeTextKeys();
 
 				MN_PlayMenuSnd(SD_MOVECURSORSND);
 			}
@@ -936,7 +928,7 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_LeftArrow] = 0;
+				IN_ConsumeKey(sc_LeftArrow);
 				break;
 
 			case sc_RightArrow:
@@ -948,7 +940,7 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_RightArrow] = 0;
+				IN_ConsumeKey(sc_RightArrow);
 				break;
 
 			case sc_Home:
@@ -959,7 +951,7 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					cursormoved = true;
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
-				Keyboard[sc_Home] = 0;
+				IN_ConsumeKey(sc_Home);
 				lastkey = key_None;
 				break;
 
@@ -972,7 +964,7 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_End] = 0;
+				IN_ConsumeKey(sc_End);
 				break;
 
 			case sc_Return:
@@ -1005,7 +997,7 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					cursormoved = true;
 				}
 				lastkey = key_None;
-				Keyboard[sc_BackSpace] = 0;
+				IN_ConsumeKey(sc_BackSpace);
 				break;
 
 			case sc_Delete:
@@ -1019,7 +1011,7 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 					MN_PlayMenuSnd(SD_MOVECURSORSND);
 				}
 				lastkey = key_None;
-				Keyboard[sc_Delete] = 0;
+				IN_ConsumeKey(sc_Delete);
 				break;
 
 			case 0x4c: // Keypad 5
@@ -1044,21 +1036,13 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 				((!maxchars) || (len < maxchars)) &&
 				((!maxwidth) || ((w + 2) < (maxwidth - cursorwidth - 2))))
 			{
-				int ls;
-				int rs;
-
 				for (i = len + 1; i > cursor; i--)
 					s[i] = s[i - 1];
 				s[cursor] = lastkey;
 				xx[cursor++] = '*';
 				redraw = true;
 
-				ls = Keyboard[sc_LShift];
-				rs = Keyboard[sc_RShift];
-				memset((void *)Keyboard, 0,
-					   127 * sizeof(int)); // Clear printable keys
-				Keyboard[sc_LShift] = ls;
-				Keyboard[sc_RShift] = rs;
+				IN_ConsumeTextKeys();
 				MN_PlayMenuSnd(SD_MOVECURSORSND);
 			}
 		}

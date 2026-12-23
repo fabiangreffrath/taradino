@@ -44,8 +44,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define caps_lock 2
 
 
-extern int Keyboard[MAXKEYBOARDSCAN]; // Keyboard status array
-extern int Keystate[MAXKEYBOARDSCAN]; // Keyboard state array
 
 int GetTicCount(void);
 

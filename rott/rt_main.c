@@ -1870,7 +1870,7 @@ void CheckRemoteRidicule(int scancode)
 			num = 3;
 			break;
 		case sc_F5:
-			if (!Keyboard[sc_RShift])
+			if (!IN_KeyPressed(sc_RShift))
 			{
 				num = 4;
 			}
@@ -1879,7 +1879,7 @@ void CheckRemoteRidicule(int scancode)
 			num = 5;
 			break;
 		case sc_F7:
-			if (!Keyboard[sc_RShift])
+			if (!IN_KeyPressed(sc_RShift))
 			{
 				num = 6;
 			}
@@ -1921,7 +1921,7 @@ void PollKeyboard(void)
 	if (!BATTLEMODE)
 	{
 		CheckDebug();
-		if ((Keyboard[sc_CapsLock]) && (DebugOk))
+		if ((IN_KeyPressed(sc_CapsLock)) && (DebugOk))
 		{
 			DebugKeys();
 		}
@@ -1950,7 +1950,7 @@ void PollKeyboard(void)
 
 	if ((RTMSG.messageon == false) && (!quitactive))
 	{
-		if (Keyboard[buttonscan[bt_pause]])
+		if (IN_KeyPressed(buttonscan[bt_pause]))
 		{
 			if (!pause_key_down)
 			{
@@ -1963,7 +1963,7 @@ void PollKeyboard(void)
 			pause_key_down = false;
 		}
 
-		if ((Keyboard[buttonscan[bt_message]]) && (BATTLEMODE))
+		if ((IN_KeyPressed(buttonscan[bt_message])) && (BATTLEMODE))
 		{
 			// Send message to all
 			IN_UpdateKeyboard(); // don't type the message key
@@ -1976,7 +1976,7 @@ void PollKeyboard(void)
 			RTMSG.length = 1;
 			DeletePriorityMessage(MSG_MACRO);
 		}
-		else if ((Keyboard[buttonscan[bt_directmsg]]) && (BATTLEMODE))
+		else if ((IN_KeyPressed(buttonscan[bt_directmsg])) && (BATTLEMODE))
 		{
 			// Send directed message
 			IN_UpdateKeyboard(); // don't type the message key
@@ -2016,9 +2016,9 @@ void PollKeyboard(void)
 		}
 
 		// Shrink screen
-		if (Keyboard[sc_Minus])
+		if (IN_KeyPressed(sc_Minus))
 		{
-			Keyboard[sc_Minus] = false; // HDG debounce
+			IN_ConsumeKey(sc_Minus); // HDG debounce
 			if (viewsize > 0)
 			{
 				viewsize--;
@@ -2027,9 +2027,9 @@ void PollKeyboard(void)
 		}
 
 		// Expand screen
-		if (Keyboard[sc_Plus])
+		if (IN_KeyPressed(sc_Plus))
 		{
-			Keyboard[sc_Plus] = false; // HDG debounce
+			IN_ConsumeKey(sc_Plus); // HDG debounce
 			if (viewsize < MAXVIEWSIZES - 1)
 			{
 				viewsize++;
@@ -2038,9 +2038,10 @@ void PollKeyboard(void)
 		}
 
 		// Set detail
-		if ((Keyboard[sc_F5]) && ((!BATTLEMODE) || (Keyboard[sc_RShift])))
+		if ((IN_KeyPressed(sc_F5)) &&
+			((!BATTLEMODE) || (IN_KeyPressed(sc_RShift))))
 		{
-			Keyboard[sc_F5] = false;
+			IN_ConsumeKey(sc_F5);
 			LastScan = 0;
 			DetailLevel++;
 			if (DetailLevel > 2)
@@ -2067,9 +2068,10 @@ void PollKeyboard(void)
 
 		// Turn messages on/off
 
-		if ((Keyboard[sc_F7]) && ((!BATTLEMODE) || (Keyboard[sc_RShift])))
+		if ((IN_KeyPressed(sc_F7)) &&
+			((!BATTLEMODE) || (IN_KeyPressed(sc_RShift))))
 		{
-			Keyboard[sc_F7] = false;
+			IN_ConsumeKey(sc_F7);
 			LastScan = 0;
 			MessagesEnabled = !MessagesEnabled;
 			if (!MessagesEnabled)
@@ -2082,10 +2084,10 @@ void PollKeyboard(void)
 			}
 		}
 
-		if ((Keyboard[sc_F6]) && (!BATTLEMODE))
+		if ((IN_KeyPressed(sc_F6)) && (!BATTLEMODE))
 		{
-			Keyboard[sc_F6] = false;
-			if (Keyboard[sc_RShift])
+			IN_ConsumeKey(sc_F6);
+			if (IN_KeyPressed(sc_RShift))
 			{
 				ShutdownClientControls();
 				UndoQuickSaveGame();
@@ -2110,15 +2112,15 @@ void PollKeyboard(void)
 		}
 
 		// #if 0
-		if ((Keyboard[sc_F12]) && (!BATTLEMODE))
+		if ((IN_KeyPressed(sc_F12)) && (!BATTLEMODE))
 		{
-			Keyboard[sc_F12] = false;
+			IN_ConsumeKey(sc_F12);
 			LastScan = 0;
 		}
 		// #endif
 
 		// Gamma correction
-		if (Keyboard[sc_F11])
+		if (IN_KeyPressed(sc_F11))
 		{
 			char str[50] = "Gamma Correction Level ";
 			char str2[10];
@@ -2133,15 +2135,12 @@ void PollKeyboard(void)
 			strcat(str, str2);
 			AddMessage(str, MSG_SYSTEM);
 
-			while (Keyboard[sc_F11])
-			{
-				IN_UpdateKeyboard();
-			}
+			IN_WaitKeyRelease(sc_F11);
 		}
 		// Increase volume
-		if (Keyboard[sc_CloseBracket])
+		if (IN_KeyPressed(sc_CloseBracket))
 		{
-			if (Keyboard[sc_RShift])
+			if (IN_KeyPressed(sc_RShift))
 			{
 				char str[50] = "Music Volume Level ";
 				char str2[10];
@@ -2174,9 +2173,9 @@ void PollKeyboard(void)
 		}
 
 		// Decrease volume
-		if (Keyboard[sc_OpenBracket])
+		if (IN_KeyPressed(sc_OpenBracket))
 		{
-			if (Keyboard[sc_RShift])
+			if (IN_KeyPressed(sc_RShift))
 			{
 				char str[50] = "Music Volume Level ";
 				char str2[10];
@@ -2207,10 +2206,10 @@ void PollKeyboard(void)
 				AddMessage(str, MSG_SYSTEM);
 			}
 		}
-		else if (Keystate[sc_Alt] && Keystate[sc_C])
+		else if (IN_KeyDown(sc_Alt) && IN_KeyDown(sc_C))
 		{
 			SaveScreen(false);
-			while (Keystate[sc_C])
+			while (IN_KeyDown(sc_C))
 				IN_UpdateKeyboard();
 		}
 	}

@@ -1767,13 +1767,13 @@ void ControlPanel(byte scancode)
 
 		case sc_F8:
 			LastScan = 0;
-			Keyboard[sc_F8] = 0;
+			IN_ConsumeKey(sc_F8);
 			CP_EndGame();
 			break;
 
 		case sc_F9:
 			LastScan = 0;
-			Keyboard[sc_F9] = 0;
+			IN_ConsumeKey(sc_F9);
 
 			loadsavesound = true;
 			CP_LoadGame(1, 0);
@@ -1783,7 +1783,7 @@ void ControlPanel(byte scancode)
 			SetMenuTitle("Quit");
 
 			LastScan = 0;
-			Keyboard[sc_F10] = 0;
+			IN_ConsumeKey(sc_F10);
 			CP_Quit(-1);
 			break;
 	}
@@ -2139,20 +2139,20 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		}
 
 		ReadAnyControl(&ci);
-		if (ci.button0 || Keyboard[sc_Space] || Keyboard[sc_Enter])
+		if (ci.button0 || IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter))
 		{
 			exit = 1;
 			WaitKeyUp();
 			MN_PlayMenuSnd(SD_SELECTSND);
 		}
 
-		if (ci.button1 || Keyboard[sc_Escape])
+		if (ci.button1 || IN_KeyPressed(sc_Escape))
 		{
 			WaitKeyUp();
 			exit = 2;
 		}
 
-		if ((Keyboard[sc_Home]) && (numactive > 1))
+		if ((IN_KeyPressed(sc_Home)) && (numactive > 1))
 		{
 			newpos = 0;
 			while ((items[newpos].active == CP_Inactive) ||
@@ -2187,7 +2187,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 				RefreshMenuBuf(0);
 			}
 		}
-		else if ((Keyboard[sc_End]) && (numactive > 1))
+		else if ((IN_KeyPressed(sc_End)) && (numactive > 1))
 		{
 			newpos = item_i->amount - 1;
 			while ((items[newpos].active == CP_Inactive) ||
@@ -2226,14 +2226,15 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		// Page Up/Down
 		if (MenuNum == 11)
 		{
-			if ((Keyboard[sc_PgUp]) && ((items + 1)->active != CP_Inactive))
+			if ((IN_KeyPressed(sc_PgUp)) &&
+				((items + 1)->active != CP_Inactive))
 			{
 				item_i->curpos = handlewhich;
 				handlewhich = PAGEUP;
 				exit = 3;
 				MN_PlayMenuSnd(SD_SELECTSND);
 			}
-			else if ((Keyboard[sc_PgDn]) &&
+			else if ((IN_KeyPressed(sc_PgDn)) &&
 					 ((items + 0)->active != CP_Inactive))
 			{
 				item_i->curpos = handlewhich;
@@ -2246,7 +2247,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		// Delete save games
 		if ((MenuNum == 4) || (MenuNum == 6))
 		{
-			if (Keyboard[sc_Delete] && SaveGamesAvail[handlewhich])
+			if (IN_KeyPressed(sc_Delete) && SaveGamesAvail[handlewhich])
 			{
 				if (CP_DisplayMsg("Delete saved game?\nAre you sure?", 12) ==
 					true)
@@ -2286,7 +2287,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		}
 
 		if ((items + handlewhich)->routine.v == DefineKey &&
-			Keyboard[sc_Delete])
+			IN_KeyPressed(sc_Delete))
 		{
 			buttonscan[(unsigned int)order[handlewhich]] = sc_Bad;
 			strcpy(&NormalKeyNames[handlewhich][KEYNAMEINDEX],
@@ -2297,13 +2298,13 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 			DisplayInfo(0);
 		}
 
-		if (Keystate[sc_CapsLock] && Keystate[sc_X])
+		if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_X))
 		{
 			SaveScreen(true);
-			while (Keystate[sc_X])
+			while (IN_KeyDown(sc_X))
 				IN_UpdateKeyboard();
 		}
-		else if (Keystate[sc_CapsLock] && Keystate[sc_Q])
+		else if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_Q))
 			Error("Insta-Menu Quit!\n");
 
 	} while (!exit);
@@ -2584,7 +2585,7 @@ void CP_OrderInfo(void)
 								// every time it passes VW_UpdateScreen
 		if (newpage)
 		{
-			while (Keyboard[key])
+			while (IN_KeyPressed(key))
 			{
 				VW_UpdateScreen();
 				IN_UpdateKeyboard();
@@ -2643,7 +2644,7 @@ void CP_OrderInfo(void)
 		}
 	} while (key != sc_Escape);
 
-	Keyboard[key] = 0;
+	IN_ConsumeKey(key);
 	LastScan = 0;
 	EnableScreenStretch(); // bna++
 	MN_PlayMenuSnd(SD_ESCPRESSEDSND);
@@ -2830,18 +2831,18 @@ boolean CP_DisplayMsg(char *s, int number)
 				redraw = true;
 			}
 
-			if (Keyboard[sc_Y])
+			if (IN_KeyPressed(sc_Y))
 			{
 				YESON = 1;
 				redraw = true;
-				Keyboard[sc_Enter] = true;
+				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
-			else if (Keyboard[sc_N])
+			else if (IN_KeyPressed(sc_N))
 			{
 				YESON = 0;
 				redraw = true;
-				Keyboard[sc_Enter] = true;
+				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
 
@@ -2890,7 +2891,8 @@ boolean CP_DisplayMsg(char *s, int number)
 				}
 			}
 
-			if ((Keyboard[sc_Space] || Keyboard[sc_Enter] || ci.button0) &&
+			if ((IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
+				 ci.button0) &&
 				YESON)
 			{
 				done = true;
@@ -2898,21 +2900,22 @@ boolean CP_DisplayMsg(char *s, int number)
 				MN_PlayMenuSnd(SD_SELECTSND);
 				CP_Acknowledge = CP_YES;
 			}
-			else if (Keyboard[sc_Escape] || ci.button1)
+			else if (IN_KeyPressed(sc_Escape) || ci.button1)
 			{
 				done = true;
 				retval = false;
 				CP_Acknowledge = CP_ESC;
 				MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 			}
-			else if ((Keyboard[sc_Space] || Keyboard[sc_Enter] || ci.button0) &&
+			else if ((IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
+					  ci.button0) &&
 					 !YESON)
 			{
 				done = true;
 				retval = false;
 				CP_Acknowledge = CP_NO;
 
-				if (Keyboard[sc_N])
+				if (IN_KeyPressed(sc_N))
 				{
 					MN_PlayMenuSnd(SD_SELECTSND);
 				}
@@ -2923,9 +2926,9 @@ boolean CP_DisplayMsg(char *s, int number)
 			}
 		}
 
-		while (
-			(Keyboard[sc_Enter] || Keyboard[sc_Space] || Keyboard[sc_Escape]) &&
-			!blowout)
+		while ((IN_KeyPressed(sc_Enter) || IN_KeyPressed(sc_Space) ||
+				IN_KeyPressed(sc_Escape)) &&
+			   !blowout)
 		{
 			IN_UpdateKeyboard();
 			RefreshMenuBuf(0);
@@ -3716,7 +3719,7 @@ void DefineKey(void)
 			picked = true;
 
 			WaitKeyUp();
-			Keyboard[key] = 0;
+			IN_ConsumeKey(key);
 
 			IN_ClearKeysDown();
 		}
@@ -4329,11 +4332,12 @@ void WaitKeyUp(void)
 	ReadAnyControl(&ci);
 
 	while (ci.button0 || ci.button1 || ci.button2 || ci.button3 ||
-		   Keyboard[sc_Space] || Keyboard[sc_Enter] || Keyboard[sc_Escape])
+		   IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
+		   IN_KeyPressed(sc_Escape))
 	{
 		ReadAnyControl(&ci);
 		RefreshMenuBuf(0);
-		if (Keystate[sc_CapsLock] && Keystate[sc_Q])
+		if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_Q))
 			Error("Stuck in WaitKeyUp\n");
 	}
 }
@@ -5483,11 +5487,11 @@ static boolean MultipleSliderMenu(char *title, int numsliders,
 			MN_PlayMenuSnd(SD_MOVECURSORSND);
 		}
 
-		if (ci.button0 || Keyboard[sc_Space] || Keyboard[sc_Enter])
+		if (ci.button0 || IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter))
 		{
 			exit = 1;
 		}
-		else if (ci.button1 || Keyboard[sc_Escape])
+		else if (ci.button1 || IN_KeyPressed(sc_Escape))
 		{
 			exit = 2;
 		}
@@ -6482,15 +6486,15 @@ int ColorMenu(void)
 								   locplayerstate->uniformcolor);
 		}
 
-		if (ci.button0 || Keyboard[sc_Space] || Keyboard[sc_Enter])
+		if (ci.button0 || IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter))
 		{
-			Keyboard[sc_Space] = 0;
-			Keyboard[sc_Enter] = 0;
+			IN_ConsumeKey(sc_Space);
+			IN_ConsumeKey(sc_Enter);
 			MN_PlayMenuSnd(SD_SELECTSND);
 			status = 1;
 			done = true;
 		}
-		else if (ci.button1 || Keyboard[sc_Escape])
+		else if (ci.button1 || IN_KeyPressed(sc_Escape))
 		{
 			MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 			status = 0;

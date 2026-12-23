@@ -387,10 +387,7 @@ void DoWarp(void)
 		RestoreGameScreen();
 
 	EnableScreenStretch(); // bna++ shut on streech mode
-	while (Keyboard[sc_Escape])
-	{
-		IN_UpdateKeyboard();
-	}
+	IN_WaitKeyRelease(sc_Escape);
 
 	if ((level == -1) || (level == gamestate.mapon))
 	{
@@ -444,10 +441,7 @@ void DoJukeBox(void)
 
 	SetupScreen(true);
 
-	while (Keyboard[sc_Escape])
-	{
-		IN_UpdateKeyboard();
-	}
+	IN_WaitKeyRelease(sc_Escape);
 
 	StartupClientControls();
 }
@@ -915,10 +909,8 @@ void EndDemo(void)
 
 	IN_ClearKeysDown();
 
-	while (Keyboard[sc_Enter])
-		IN_UpdateKeyboard();
-	while (Keyboard[sc_Escape])
-		IN_UpdateKeyboard();
+	IN_WaitKeyRelease(sc_Enter);
+	IN_WaitKeyRelease(sc_Escape);
 
 	StartupClientControls();
 	DisableScreenStretch();
@@ -963,10 +955,8 @@ void RecordDemoQuery(void)
 		}
 	}
 
-	while (Keyboard[sc_Enter])
-		IN_UpdateKeyboard();
-	while (Keyboard[sc_Escape])
-		IN_UpdateKeyboard();
+	IN_WaitKeyRelease(sc_Enter);
+	IN_WaitKeyRelease(sc_Escape);
 
 	StartupClientControls();
 }
@@ -1006,10 +996,8 @@ void PlaybackDemoQuery(void)
 		}
 	}
 
-	while (Keyboard[sc_Enter])
-		IN_UpdateKeyboard();
-	while (Keyboard[sc_Escape])
-		IN_UpdateKeyboard();
+	IN_WaitKeyRelease(sc_Enter);
+	IN_WaitKeyRelease(sc_Escape);
 
 	StartupClientControls();
 

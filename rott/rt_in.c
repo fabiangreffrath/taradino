@@ -72,6 +72,10 @@ int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
 ModemMessage RTMSG;
 
+// A key is down while it is held, and pressed until the game consumes it.
+static boolean keypressed[MAXKEYBOARDSCAN];
+static boolean keydown[MAXKEYBOARDSCAN];
+
 // Key presses and typed characters which have not been read yet.
 static keyinput_t keyqueue[KEYQMAX];
 static int keyhead, keytail;
@@ -280,8 +284,8 @@ static void PushText(const char *text)
 // Hide a key from the game after the message input has used it.
 static void SwallowKey(const int scancode)
 {
-	Keyboard[scancode] = 0;
-	Keystate[scancode] = 0;
+	keypressed[scancode] = 0;
+	keydown[scancode] = 0;
 }
 
 static int sdl_key_filter(const SDL_Event *event)
@@ -320,7 +324,7 @@ static int sdl_key_filter(const SDL_Event *event)
 		return (0);
 	}
 
-	Keyboard[k] = Keystate[k] = event->key.down;
+	keypressed[k] = keydown[k] = event->key.down;
 
 	if (event->key.down)
 	{
@@ -690,7 +694,7 @@ void IN_Shutdown(void)
 void IN_ClearKeysDown(void)
 {
 	LastScan = sc_None;
-	memset((void *)Keyboard, 0, sizeof(Keyboard));
+	memset(keypressed, 0, sizeof(keypressed));
 	keyhead = keytail;
 }
 
@@ -705,22 +709,22 @@ void IN_ReadControl(ControlInfo *info)
 	Motion mx = motion_None;
 	Motion my = motion_None;
 
-	if (Keyboard[sc_UpArrow])
+	if (keypressed[sc_UpArrow])
 		my = motion_Up;
-	else if (Keyboard[sc_DownArrow])
+	else if (keypressed[sc_DownArrow])
 		my = motion_Down;
 
-	if (Keyboard[sc_LeftArrow])
+	if (keypressed[sc_LeftArrow])
 		mx = motion_Left;
-	else if (Keyboard[sc_RightArrow])
+	else if (keypressed[sc_RightArrow])
 		mx = motion_Right;
 
 	info->x = mx * 127;
 	info->xaxis = mx;
 	info->y = my * 127;
 	info->yaxis = my;
-	info->button0 = Keyboard[sc_Control];
-	info->button1 = Keyboard[sc_Alt];
+	info->button0 = keypressed[sc_Control];
+	info->button1 = keypressed[sc_Alt];
 	info->button2 = false;
 	info->button3 = false;
 	info->dir = DirTable[((my + 1) * 3) + (mx + 1)];
@@ -874,6 +878,49 @@ byte IN_GamepadButtons(void)
 
 //******************************************************************************
 //
+// Keyboard state
+//
+//******************************************************************************
+
+boolean IN_KeyDown(int scancode)
+{
+	return keydown[scancode];
+}
+
+boolean IN_KeyPressed(int scancode)
+{
+	return keypressed[scancode];
+}
+
+void IN_PressKey(int scancode)
+{
+	keypressed[scancode] = true;
+}
+
+void IN_ConsumeKey(int scancode)
+{
+	keypressed[scancode] = false;
+}
+
+// Consume all keys but Shift, after a character has been typed.
+void IN_ConsumeTextKeys(void)
+{
+	const boolean lshift = keypressed[sc_LShift];
+	const boolean rshift = keypressed[sc_RShift];
+
+	memset(keypressed, 0, sizeof(keypressed));
+	keypressed[sc_LShift] = lshift;
+	keypressed[sc_RShift] = rshift;
+}
+
+void IN_WaitKeyRelease(int scancode)
+{
+	while (keypressed[scancode])
+		IN_UpdateKeyboard();
+}
+
+//******************************************************************************
+//
 // IN_UpdateKeyboard () - Process events and discard unread key presses
 //
 //******************************************************************************
@@ -995,15 +1042,15 @@ void QueueLetterInput(void)
 					RTMSG.directed = false;
 					FinishModemMessage(RTMSG.textnum, false);
 					SwallowKey(scancode);
-					Keyboard[sc_Enter] = 0;
-					Keyboard[sc_Escape] = 0;
+					keypressed[sc_Enter] = 0;
+					keypressed[sc_Escape] = 0;
 					LastScan = 0;
 				}
 			}
 			else if (RTMSG.messageon && !RTMSG.inmenu)
 			{
 				if ((scancode >= sc_1) && (scancode <= sc_0) &&
-					(Keyboard[sc_Alt]))
+					(keypressed[sc_Alt]))
 				{
 					int msg;
 
@@ -1018,8 +1065,8 @@ void QueueLetterInput(void)
 						RTMSG.messageon = false;
 						FinishModemMessage(RTMSG.textnum, true);
 						SwallowKey(scancode);
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
 						LastScan = 0;
 					}
 					else
@@ -1030,8 +1077,8 @@ void QueueLetterInput(void)
 						FinishModemMessage(RTMSG.textnum, false);
 						AddMessage("No macro.", MSG_MACRO);
 						SwallowKey(scancode);
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
 						LastScan = 0;
 					}
 				}
@@ -1041,8 +1088,8 @@ void QueueLetterInput(void)
 					RTMSG.messageon = false;
 					FinishModemMessage(RTMSG.textnum, true);
 					SwallowKey(scancode);
-					Keyboard[sc_Enter] = 0;
-					Keyboard[sc_Escape] = 0;
+					keypressed[sc_Enter] = 0;
+					keypressed[sc_Escape] = 0;
 					LastScan = 0;
 				}
 
@@ -1060,8 +1107,8 @@ void QueueLetterInput(void)
 						RTMSG.messageon = false;
 						FinishModemMessage(RTMSG.textnum, true);
 						SwallowKey(scancode);
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
 						LastScan = 0;
 						break;
 
@@ -1070,8 +1117,8 @@ void QueueLetterInput(void)
 						RTMSG.directed = false;
 						FinishModemMessage(RTMSG.textnum, false);
 						SwallowKey(scancode);
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
 						LastScan = 0;
 						break;
 				}

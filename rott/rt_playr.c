@@ -1934,7 +1934,7 @@ void PollKeyboardButtons(void)
 
 	for (i = 0; i < NUMBUTTONS; i++)
 	{
-		if (Keystate[buttonscan[i]])
+		if (IN_KeyDown(buttonscan[i]))
 		{
 			buttonpoll[i] = true;
 		}
@@ -2418,7 +2418,7 @@ void PollControls(void)
 			AddPauseStateCommand(COM_PAUSE);
 		}
 	}
-	if (Keyboard[sc_Insert] && Keyboard[sc_X])
+	if (IN_KeyPressed(sc_Insert) && IN_KeyPressed(sc_X))
 	{
 		AddExitCommand();
 	}
@@ -4269,7 +4269,7 @@ void CheckWeaponChange(objtype *ob)
 	if ((ob->flags & FL_DOGMODE) || (ob->flags & FL_GODMODE))
 		return;
 
-	if (godmode && Keyboard[sc_Insert])
+	if (godmode && IN_KeyPressed(sc_Insert))
 	{
 		SD_Play(SD_SELECTWPNSND);
 

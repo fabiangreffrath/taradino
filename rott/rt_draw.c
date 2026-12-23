@@ -2611,7 +2611,7 @@ void ThreeDRefresh(void)
 	DrawMessages();
 	bufferofs += screenofs;
 
-	if (((GamePaused == true) && (!Keyboard[sc_LShift])) ||
+	if (((GamePaused == true) && (!IN_KeyPressed(sc_LShift))) ||
 		(controlupdatestarted == 0))
 		DrawPause();
 
@@ -3168,7 +3168,7 @@ void RotationFun(void)
 
 	CalcTics();
 	CalcTics();
-	while (!Keyboard[sc_Escape])
+	while (!IN_KeyPressed(sc_Escape))
 	{
 		IN_UpdateKeyboard();
 		DrawRotatedScreen(160, 100, (byte *)bufferofs, angle, scale, 0);
@@ -3189,7 +3189,7 @@ void RotationFun(void)
 	}
 	CalcTics();
 	CalcTics();
-	Keyboard[sc_Escape] = 0;
+	IN_ConsumeKey(sc_Escape);
 
 	ShutdownRotateBuffer();
 }

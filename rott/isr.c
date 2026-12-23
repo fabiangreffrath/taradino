@@ -38,8 +38,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 // Global Variables
 
-int Keyboard[MAXKEYBOARDSCAN];
-int Keystate[MAXKEYBOARDSCAN];
 
 boolean PausePressed = false;
 boolean PanicPressed = false;
