@@ -106,17 +106,6 @@ typedef struct
 
 typedef CursorInfo ControlInfo;
 
-typedef struct
-{
-	boolean messageon;
-	boolean directed;
-	boolean inmenu;
-	int remoteridicule;
-	int towho;
-	int textnum;
-	int length;
-} ModemMessage;
-
 //***************************************************************************
 //
 // GLOBALS
@@ -131,7 +120,6 @@ extern boolean Paused;
 
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
-extern ModemMessage RTMSG;
 
 
 //***************************************************************************
@@ -166,6 +154,7 @@ boolean IN_KeyPressed(int scancode);
 boolean IN_KeyHit(int scancode);
 void IN_PressKey(int scancode);
 void IN_ConsumeKey(int scancode);
+void IN_SwallowKey(int scancode);
 char IN_GetKeyChar(int scancode);
 SDL_Keycode IN_Keycode(int scancode);
 boolean IN_KeycodePressed(SDL_Keycode key);

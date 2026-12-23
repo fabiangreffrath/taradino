@@ -33,8 +33,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_main.h"
 #include "rt_net.h"
 #include "rt_com.h"
+#include "rt_cfg.h"
 
 #include <stdlib.h>
+
+#define MAXMESSAGELENGTH (COM_MAXTEXTSTRINGLENGTH - 1)
 
 #define MESSAGETIME (35 * 6)
 
@@ -63,6 +66,7 @@ static int MessageOrder[MAXMSGS];
 static int TotalMessages = 0;
 static int MsgPos = 0;
 
+ModemMessage RTMSG;
 boolean MessagesEnabled = true;
 
 int StringLength(char *string)
@@ -730,4 +734,124 @@ void FinishModemMessage(int num, boolean send)
 	}
 
 	DeleteMessage(num);
+}
+
+// Close the message input and keep its last key away from the game.
+static void CloseMessage(const int scancode, const boolean send)
+{
+	RTMSG.messageon = false;
+
+	if (!send)
+		RTMSG.directed = false;
+
+	FinishModemMessage(RTMSG.textnum, send);
+
+	IN_SwallowKey(scancode);
+	IN_ConsumeKey(sc_Enter);
+	IN_ConsumeKey(sc_Escape);
+	IN_ClearLastKey();
+}
+
+// Handle a character which selects the receiver of a message.
+static void SelectReceiver(const char c)
+{
+	int who;
+
+	if (c == 'A' || c == 'a')
+	{
+		who = MSG_DIRECTED_TO_ALL;
+	}
+	else if (gamestate.teamplay && (c == 'T' || c == 't'))
+	{
+		who = MSG_DIRECTED_TO_TEAM;
+	}
+	else if (c >= '0' && c <= '9')
+	{
+		int player = (c == '0') ? 10 : c - '1';
+
+		// Skip over local player
+		if (player >= consoleplayer)
+			player++;
+
+		if (player >= numplayers)
+			return;
+
+		who = player;
+	}
+	else
+	{
+		return;
+	}
+
+	RTMSG.towho = who;
+	RTMSG.messageon = false;
+	IN_ClearLastKey();
+	FinishModemMessage(RTMSG.textnum, true);
+}
+
+// Add a typed character to the message.
+static void TypeChar(const int scancode, const char c)
+{
+	IN_SwallowKey(scancode);
+
+	if (RTMSG.inmenu)
+		SelectReceiver(c);
+	else if (RTMSG.length < MAXMESSAGELENGTH)
+		UpdateModemMessage(RTMSG.textnum, c);
+}
+
+// Send the combat macro of a number key.
+static void SendMacro(const int scancode)
+{
+	const int msg = scancode - sc_1;
+
+	if (CommbatMacros[msg].avail)
+	{
+		RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
+		strcpy(Messages[RTMSG.textnum].text, CommbatMacros[msg].macro);
+		CloseMessage(scancode, true);
+	}
+	else
+	{
+		CloseMessage(scancode, false);
+		AddMessage("No macro.", MSG_MACRO);
+	}
+}
+
+void ModemMessageInput(const keyinput_t *input)
+{
+	const int scancode = input->scan;
+
+	if (input->ch)
+	{
+		TypeChar(scancode, input->ch);
+	}
+	else if (scancode == sc_Escape)
+	{
+		CloseMessage(scancode, false);
+	}
+	else if (RTMSG.inmenu)
+	{
+		return;
+	}
+	else if (scancode >= sc_1 && scancode <= sc_0 && IN_KeyPressed(sc_Alt))
+	{
+		SendMacro(scancode);
+	}
+	else if (scancode >= sc_F1 && scancode <= sc_F10)
+	{
+		RTMSG.remoteridicule = scancode - sc_F1;
+		CloseMessage(scancode, true);
+	}
+	else if (scancode == sc_Enter)
+	{
+		CloseMessage(scancode, true);
+	}
+	else if (scancode == sc_BackSpace)
+	{
+		IN_SwallowKey(scancode);
+
+		if (RTMSG.length > 1)
+			ModemMessageDeleteChar(RTMSG.textnum);
+	}
 }

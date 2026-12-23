@@ -38,7 +38,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_cfg.h"
 #include "keyb.h"
 
-#define MAXMESSAGELENGTH (COM_MAXTEXTSTRINGLENGTH - 1)
 
 //****************************************************************************
 //
@@ -71,7 +70,6 @@ static int lastscan;
 
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
-ModemMessage RTMSG;
 
 // A key is down while it is held, and pressed until the game consumes it.
 static boolean keypressed[MAXKEYBOARDSCAN];
@@ -310,14 +308,6 @@ static void PushText(const char *text)
 		if (*text >= ' ' && *text <= '~')
 			PushInput(typingkey, SDL_SCANCODE_UNKNOWN, *text);
 	}
-}
-
-// Hide a key from the game after the message input has used it.
-static void SwallowKey(const int scancode)
-{
-	keypressed[scancode] = 0;
-	keydown[scancode] = 0;
-	keyhit[scancode] = false;
 }
 
 static int sdl_key_filter(const SDL_Event *event)
@@ -927,6 +917,13 @@ byte IN_GamepadButtons(void)
 	return buttons;
 }
 
+// Hide a key from the game after the message input has used it.
+void IN_SwallowKey(int scancode)
+{
+	IN_ConsumeKey(scancode);
+	keydown[scancode] = false;
+}
+
 //******************************************************************************
 //
 // Keyboard state
@@ -1016,6 +1013,18 @@ boolean IN_NextInput(keyinput_t *input)
 	return true;
 }
 
+// Cheat codes are typed by key position, named as on a US keyboard.
+static void QueueCheatLetter(const SDL_Scancode physical)
+{
+	const char *name = SDL_GetScancodeName(physical);
+
+	if (name[0] && !name[1])
+	{
+		LetterQueue[LastLetter] = name[0];
+		LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
+	}
+}
+
 //******************************************************************************
 //
 // QueueLetterInput ()
@@ -1025,180 +1034,17 @@ boolean IN_NextInput(keyinput_t *input)
 void QueueLetterInput(void)
 {
 	keyinput_t input;
-	boolean send = false;
 
 	IN_PumpEvents();
 
 	while (IN_NextInput(&input))
 	{
-		const int scancode = input.scan;
-		const char c = input.ch;
+		if (!input.ch)
+			QueueCheatLetter(input.physical);
 
-		// If "is printable char", queue the character
-		if (c)
-		{
-			// If typing a message, update the text with 'c'
-
-			if (RTMSG.messageon)
-			{
-				SwallowKey(scancode);
-				if (RTMSG.inmenu)
-				{
-					if ((c == 'A') || (c == 'a'))
-					{
-						RTMSG.towho = MSG_DIRECTED_TO_ALL;
-						send = true;
-					}
-
-					if ((gamestate.teamplay) && ((c == 'T') || (c == 't')))
-					{
-						RTMSG.towho = MSG_DIRECTED_TO_TEAM;
-						send = true;
-					}
-
-					if ((c >= '0') && (c <= '9'))
-					{
-						int who;
-
-						if (c == '0')
-						{
-							who = 10;
-						}
-						else
-						{
-							who = c - '1';
-						}
-
-						// Skip over local player
-						if (who >= consoleplayer)
-						{
-							who++;
-						}
-
-						if (who < numplayers)
-						{
-							RTMSG.towho = who;
-							send = true;
-						}
-					}
-
-					if (send)
-					{
-						RTMSG.messageon = false;
-						lastscan = 0;
-						FinishModemMessage(RTMSG.textnum, true);
-					}
-				}
-				else if (RTMSG.length < MAXMESSAGELENGTH)
-				{
-					UpdateModemMessage(RTMSG.textnum, c);
-				}
-			}
-		}
-		else
-		{
-			// cheat codes are typed by key position, named as on a US keyboard
-			const char *name = SDL_GetScancodeName(input.physical);
-
-			if (name[0] && !name[1])
-			{
-				LetterQueue[LastLetter] = name[0];
-				LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
-			}
-
-			// If typing a message, check for special characters
-
-			if (RTMSG.messageon && RTMSG.inmenu)
-			{
-				if (scancode == sc_Escape)
-				{
-					RTMSG.messageon = false;
-					RTMSG.directed = false;
-					FinishModemMessage(RTMSG.textnum, false);
-					SwallowKey(scancode);
-					keypressed[sc_Enter] = 0;
-					keypressed[sc_Escape] = 0;
-					lastscan = 0;
-				}
-			}
-			else if (RTMSG.messageon && !RTMSG.inmenu)
-			{
-				if ((scancode >= sc_1) && (scancode <= sc_0) &&
-					(keypressed[sc_Alt]))
-				{
-					int msg;
-
-					msg = scancode - sc_1;
-
-					if (CommbatMacros[msg].avail)
-					{
-						RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
-						strcpy(Messages[RTMSG.textnum].text,
-							   CommbatMacros[msg].macro);
-
-						RTMSG.messageon = false;
-						FinishModemMessage(RTMSG.textnum, true);
-						SwallowKey(scancode);
-						keypressed[sc_Enter] = 0;
-						keypressed[sc_Escape] = 0;
-						lastscan = 0;
-					}
-					else
-					{
-						RTMSG.messageon = false;
-						RTMSG.directed = false;
-
-						FinishModemMessage(RTMSG.textnum, false);
-						AddMessage("No macro.", MSG_MACRO);
-						SwallowKey(scancode);
-						keypressed[sc_Enter] = 0;
-						keypressed[sc_Escape] = 0;
-						lastscan = 0;
-					}
-				}
-				if ((scancode >= sc_F1) && (scancode <= sc_F10))
-				{
-					RTMSG.remoteridicule = scancode - sc_F1;
-					RTMSG.messageon = false;
-					FinishModemMessage(RTMSG.textnum, true);
-					SwallowKey(scancode);
-					keypressed[sc_Enter] = 0;
-					keypressed[sc_Escape] = 0;
-					lastscan = 0;
-				}
-
-				switch (scancode)
-				{
-					case sc_BackSpace:
-						SwallowKey(scancode);
-						if (RTMSG.length > 1)
-						{
-							ModemMessageDeleteChar(RTMSG.textnum);
-						}
-						break;
-
-					case sc_Enter:
-						RTMSG.messageon = false;
-						FinishModemMessage(RTMSG.textnum, true);
-						SwallowKey(scancode);
-						keypressed[sc_Enter] = 0;
-						keypressed[sc_Escape] = 0;
-						lastscan = 0;
-						break;
-
-					case sc_Escape:
-						RTMSG.messageon = false;
-						RTMSG.directed = false;
-						FinishModemMessage(RTMSG.textnum, false);
-						SwallowKey(scancode);
-						keypressed[sc_Enter] = 0;
-						keypressed[sc_Escape] = 0;
-						lastscan = 0;
-						break;
-				}
-			}
-		}
-	} // while
+		if (RTMSG.messageon)
+			ModemMessageInput(&input);
+	}
 
 	// the message may have been sent or cancelled
 	if (!RTMSG.messageon)
