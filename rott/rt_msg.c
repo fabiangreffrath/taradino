@@ -128,6 +128,7 @@ void InitializeMessages(void)
 	}
 
 	RTMSG.messageon = false;
+	IN_StopTextInput();
 
 	LastMessageTime = 0;
 	UpdateMessageBackground = 0;

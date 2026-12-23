@@ -250,14 +250,14 @@ static byte ExtScanCodes[] = // Scan codes with >1 char names
 	{ 1,	0xe,  0xf,	0x1d, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e,
 	  0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58, 0x46, 0x1c,
 	  0x36, 0x37, 0x38, 0x47, 0x49, 0x4f, 0x51, 0x52, 0x53, 0x45,
-	  0x48, 0x50, 0x4b, 0x4d, 0x2a, 0x59, 0x60, 0x61, 0x00 };
+	  0x48, 0x50, 0x4b, 0x4d, 0x2a, 0x59, 0x60, 0x61, 0x56, 0x00 };
 
 static char *ExtScanNames[] = // Names corresponding to ExtScanCodes
 	{ "Esc",  "BkSp",  "Tab",	 "Ctrl",  "Space",	"CapLk", "F1",	"F2",
 	  "F3",	  "F4",	   "F5",	 "F6",	  "F7",		"F8",	 "F9",	"F10",
 	  "F11",  "F12",   "SclLk",	 "Enter", "RShift", "PrtSc", "Alt", "Home",
 	  "PgUp", "End",   "PgDn",	 "Ins",	  "Del",	"NumLk", "Up",	"Down",
-	  "Left", "Right", "LShift", "MwUp",  "MwDn",	"Pause", "" };
+	  "Left", "Right", "LShift", "MwUp",  "MwDn",	"Pause", "<>",	"" };
 
 //******************************************************************************
 //
@@ -1463,46 +1463,25 @@ void DrawMenu(CP_iteminfo *item_i, CP_itemtype *items)
 
 //******************************************************************************
 //
-// getASCII () - Gets info from Keyboard.
+// getASCII () - Returns the character of the next pressed key, or 0.
 //
 //******************************************************************************
 
 int getASCII(void)
 {
-	int i;
-	int LS;
-	int RS;
-	int returnvalue = 0;
-	int scancode = 0;
+	keyinput_t input;
 
-	IN_UpdateKeyboard();
+	IN_PumpEvents();
 
-	LS = Keyboard[sc_LShift];
-	RS = Keyboard[sc_RShift];
-
-	Keyboard[sc_LShift] = Keyboard[sc_RShift] = 0;
-
-	scancode = 0;
-
-	for (i = 0; i < 127; i++)
-		if (Keyboard[i])
-		{
-			scancode = i;
-			break;
-		}
-
-	if (scancode)
+	while (IN_NextInput(&input))
 	{
-		if (LS || RS)
-			returnvalue = ShiftNames[scancode];
-		else
-			returnvalue = ASCIINames[scancode];
+		const SDL_Keycode key = input.ch ? 0 : IN_Keycode(input.scan);
+
+		if (key > ' ' && key <= '~')
+			return key;
 	}
 
-	Keyboard[sc_LShift] = LS;
-	Keyboard[sc_RShift] = RS;
-
-	return (returnvalue);
+	return 0;
 }
 
 //******************************************************************************
@@ -1789,14 +1768,14 @@ void ControlPanel(byte scancode)
 			break;
 
 		case sc_F8:
-			LastScan = 0;
-			Keyboard[sc_F8] = 0;
+			IN_ClearLastKey();
+			IN_ConsumeKey(sc_F8);
 			CP_EndGame();
 			break;
 
 		case sc_F9:
-			LastScan = 0;
-			Keyboard[sc_F9] = 0;
+			IN_ClearLastKey();
+			IN_ConsumeKey(sc_F9);
 
 			loadsavesound = true;
 			CP_LoadGame(1, 0);
@@ -1805,8 +1784,8 @@ void ControlPanel(byte scancode)
 		case sc_F10:
 			SetMenuTitle("Quit");
 
-			LastScan = 0;
-			Keyboard[sc_F10] = 0;
+			IN_ClearLastKey();
+			IN_ConsumeKey(sc_F10);
 			CP_Quit(-1);
 			break;
 	}
@@ -2162,20 +2141,20 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		}
 
 		ReadAnyControl(&ci);
-		if (ci.button0 || Keyboard[sc_Space] || Keyboard[sc_Enter])
+		if (ci.button0 || IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter))
 		{
 			exit = 1;
 			WaitKeyUp();
 			MN_PlayMenuSnd(SD_SELECTSND);
 		}
 
-		if (ci.button1 || Keyboard[sc_Escape])
+		if (ci.button1 || IN_KeyPressed(sc_Escape))
 		{
 			WaitKeyUp();
 			exit = 2;
 		}
 
-		if ((Keyboard[sc_Home]) && (numactive > 1))
+		if ((IN_KeyPressed(sc_Home)) && (numactive > 1))
 		{
 			newpos = 0;
 			while ((items[newpos].active == CP_Inactive) ||
@@ -2210,7 +2189,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 				RefreshMenuBuf(0);
 			}
 		}
-		else if ((Keyboard[sc_End]) && (numactive > 1))
+		else if ((IN_KeyPressed(sc_End)) && (numactive > 1))
 		{
 			newpos = item_i->amount - 1;
 			while ((items[newpos].active == CP_Inactive) ||
@@ -2249,14 +2228,15 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		// Page Up/Down
 		if (MenuNum == 11)
 		{
-			if ((Keyboard[sc_PgUp]) && ((items + 1)->active != CP_Inactive))
+			if ((IN_KeyPressed(sc_PgUp)) &&
+				((items + 1)->active != CP_Inactive))
 			{
 				item_i->curpos = handlewhich;
 				handlewhich = PAGEUP;
 				exit = 3;
 				MN_PlayMenuSnd(SD_SELECTSND);
 			}
-			else if ((Keyboard[sc_PgDn]) &&
+			else if ((IN_KeyPressed(sc_PgDn)) &&
 					 ((items + 0)->active != CP_Inactive))
 			{
 				item_i->curpos = handlewhich;
@@ -2269,7 +2249,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		// Delete save games
 		if ((MenuNum == 4) || (MenuNum == 6))
 		{
-			if (Keyboard[sc_Delete] && SaveGamesAvail[handlewhich])
+			if (IN_KeyPressed(sc_Delete) && SaveGamesAvail[handlewhich])
 			{
 				if (CP_DisplayMsg("Delete saved game?\nAre you sure?", 12) ==
 					true)
@@ -2309,7 +2289,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 		}
 
 		if ((items + handlewhich)->routine.v == DefineKey &&
-			Keyboard[sc_Delete])
+			IN_KeyPressed(sc_Delete))
 		{
 			buttonscan[(unsigned int)order[handlewhich]] = sc_Bad;
 			strcpy(&NormalKeyNames[handlewhich][KEYNAMEINDEX],
@@ -2320,13 +2300,11 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 			DisplayInfo(0);
 		}
 
-		if (Keystate[sc_CapsLock] && Keystate[sc_X])
+		if (IN_KeyDown(sc_CapsLock) && IN_KeyHit(sc_X))
 		{
 			SaveScreen(true);
-			while (Keystate[sc_X])
-				IN_UpdateKeyboard();
 		}
-		else if (Keystate[sc_CapsLock] && Keystate[sc_Q])
+		else if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_Q))
 			Error("Insta-Menu Quit!\n");
 
 	} while (!exit);
@@ -2607,21 +2585,21 @@ void CP_OrderInfo(void)
 								// every time it passes VW_UpdateScreen
 		if (newpage)
 		{
-			while (Keyboard[key])
+			while (IN_KeyPressed(key))
 			{
 				VW_UpdateScreen();
 				IN_UpdateKeyboard();
 			}
 		}
 
-		LastScan = 0;
-		while (LastScan == 0)
+		IN_ClearLastKey();
+		while (IN_LastKey() == 0)
 		{
 			VW_UpdateScreen();
 			IN_UpdateKeyboard();
 		}
 
-		key = LastScan;
+		key = IN_LastKey();
 		switch (key)
 		{
 			case sc_Home:
@@ -2666,8 +2644,8 @@ void CP_OrderInfo(void)
 		}
 	} while (key != sc_Escape);
 
-	Keyboard[key] = 0;
-	LastScan = 0;
+	IN_ConsumeKey(key);
+	IN_ClearLastKey();
 	EnableScreenStretch(); // bna++
 	MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 }
@@ -2853,18 +2831,18 @@ boolean CP_DisplayMsg(char *s, int number)
 				redraw = true;
 			}
 
-			if (Keyboard[sc_Y])
+			if (IN_KeycodePressed(SDLK_Y))
 			{
 				YESON = 1;
 				redraw = true;
-				Keyboard[sc_Enter] = true;
+				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
-			else if (Keyboard[sc_N])
+			else if (IN_KeycodePressed(SDLK_N))
 			{
 				YESON = 0;
 				redraw = true;
-				Keyboard[sc_Enter] = true;
+				IN_PressKey(sc_Enter);
 				blowout = true;
 			}
 
@@ -2913,7 +2891,8 @@ boolean CP_DisplayMsg(char *s, int number)
 				}
 			}
 
-			if ((Keyboard[sc_Space] || Keyboard[sc_Enter] || ci.button0) &&
+			if ((IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
+				 ci.button0) &&
 				YESON)
 			{
 				done = true;
@@ -2921,21 +2900,22 @@ boolean CP_DisplayMsg(char *s, int number)
 				MN_PlayMenuSnd(SD_SELECTSND);
 				CP_Acknowledge = CP_YES;
 			}
-			else if (Keyboard[sc_Escape] || ci.button1)
+			else if (IN_KeyPressed(sc_Escape) || ci.button1)
 			{
 				done = true;
 				retval = false;
 				CP_Acknowledge = CP_ESC;
 				MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 			}
-			else if ((Keyboard[sc_Space] || Keyboard[sc_Enter] || ci.button0) &&
+			else if ((IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
+					  ci.button0) &&
 					 !YESON)
 			{
 				done = true;
 				retval = false;
 				CP_Acknowledge = CP_NO;
 
-				if (Keyboard[sc_N])
+				if (IN_KeycodePressed(SDLK_N))
 				{
 					MN_PlayMenuSnd(SD_SELECTSND);
 				}
@@ -2946,9 +2926,9 @@ boolean CP_DisplayMsg(char *s, int number)
 			}
 		}
 
-		while (
-			(Keyboard[sc_Enter] || Keyboard[sc_Space] || Keyboard[sc_Escape]) &&
-			!blowout)
+		while ((IN_KeyPressed(sc_Enter) || IN_KeyPressed(sc_Space) ||
+				IN_KeyPressed(sc_Escape)) &&
+			   !blowout)
 		{
 			IN_UpdateKeyboard();
 			RefreshMenuBuf(0);
@@ -2961,13 +2941,13 @@ boolean CP_DisplayMsg(char *s, int number)
 		DrawSTMenuBuf(WindowX, L_Y, W_W, W_H, false);
 		CurrentFont = tinyfont;
 		MenuBufCPrint(s);
-		LastScan = 0;
-		while (LastScan == 0)
+		IN_ClearLastKey();
+		while (IN_LastKey() == 0)
 		{
 			IN_UpdateKeyboard();
 			RefreshMenuBuf(0);
 		}
-		LastScan = 0;
+		IN_ClearLastKey();
 	}
 	IN_ClearKeysDown();
 	return (retval);
@@ -3726,10 +3706,10 @@ void DefineKey(void)
 
 		RefreshMenuBuf(0);
 
-		if (LastScan)
+		if (IN_LastKey())
 		{
-			key = LastScan;
-			LastScan = 0;
+			key = IN_LastKey();
+			IN_ClearLastKey();
 
 			buttonscan[(unsigned int)order[handlewhich]] = key;
 
@@ -3739,7 +3719,7 @@ void DefineKey(void)
 			picked = true;
 
 			WaitKeyUp();
-			Keyboard[key] = 0;
+			IN_ConsumeKey(key);
 
 			IN_ClearKeysDown();
 		}
@@ -4352,11 +4332,12 @@ void WaitKeyUp(void)
 	ReadAnyControl(&ci);
 
 	while (ci.button0 || ci.button1 || ci.button2 || ci.button3 ||
-		   Keyboard[sc_Space] || Keyboard[sc_Enter] || Keyboard[sc_Escape])
+		   IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter) ||
+		   IN_KeyPressed(sc_Escape))
 	{
 		ReadAnyControl(&ci);
 		RefreshMenuBuf(0);
-		if (Keystate[sc_CapsLock] && Keystate[sc_Q])
+		if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_Q))
 			Error("Stuck in WaitKeyUp\n");
 	}
 }
@@ -4461,6 +4442,13 @@ char *IN_GetScanName(ScanCode scan)
 	for (s = ExtScanCodes, p = ExtScanNames; *s; p++, s++)
 		if (*s == scan)
 			return (*p);
+
+	// the name has to stay valid after returning
+	static char name[2];
+	name[0] = IN_GetKeyChar(scan);
+
+	if (name[0])
+		return name;
 
 	if (scan < arrlen(ScanNames))
 	{
@@ -5506,11 +5494,11 @@ static boolean MultipleSliderMenu(char *title, int numsliders,
 			MN_PlayMenuSnd(SD_MOVECURSORSND);
 		}
 
-		if (ci.button0 || Keyboard[sc_Space] || Keyboard[sc_Enter])
+		if (ci.button0 || IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter))
 		{
 			exit = 1;
 		}
-		else if (ci.button1 || Keyboard[sc_Escape])
+		else if (ci.button1 || IN_KeyPressed(sc_Escape))
 		{
 			exit = 2;
 		}
@@ -5566,25 +5554,25 @@ void DrawF1Help(void)
 
 void CP_F1Help(void)
 {
-	LastScan = 0;
+	IN_ClearLastKey();
 
 	DrawF1Help();
 
-	while (LastScan == 0)
+	while (IN_LastKey() == 0)
 	{
 		IN_UpdateKeyboard();
 	}
 
-	LastScan = 0;
+	IN_ClearLastKey();
 	if (rott_shareware)
 	{
 		DrawOrderInfo(2);
-		while (LastScan == 0)
+		while (IN_LastKey() == 0)
 		{
 			IN_UpdateKeyboard();
 		}
 
-		LastScan = 0;
+		IN_ClearLastKey();
 	}
 }
 
@@ -5719,7 +5707,7 @@ void CP_ViolenceLevel(void)
 		CurrentFont = smallfont;
 		DrawViolenceLevelPWord();
 
-		if (US_lineinput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, 110, 0))
+		if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, 110, 0))
 		{
 			// compare user entered to password
 			if (StringsNotEqual(p1, pword, StringLength(p1)) == false)
@@ -5844,7 +5832,8 @@ void CP_PWMenu(void)
 		// get old password
 		//
 		EnterNewPassword = false;
-		if (US_lineinput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, PSTRW, 0))
+		if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, PSTRW,
+							 0))
 		{
 			// compare user entered to old
 			//
@@ -5894,8 +5883,8 @@ void CP_PWMenu(void)
 			memset(p1, 0, 13);
 
 			AskForNew = false;
-			if (US_lineinput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12, PSTRW,
-							 0))
+			if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p1, NULL, true, 12,
+								 PSTRW, 0))
 			{
 				// Check for blank password
 				if (p1[0] == 0)
@@ -5939,8 +5928,8 @@ void CP_PWMenu(void)
 
 			// reenter password
 			//
-			if (US_lineinput(PBOXX + 2, PBOXY + 1, p2, NULL, true, 12, PSTRW,
-							 0))
+			if (US_PasswordInput(PBOXX + 2, PBOXY + 1, p2, NULL, true, 12,
+								 PSTRW, 0))
 			{
 				// compare password and retyped password
 				//
@@ -6505,15 +6494,15 @@ int ColorMenu(void)
 								   locplayerstate->uniformcolor);
 		}
 
-		if (ci.button0 || Keyboard[sc_Space] || Keyboard[sc_Enter])
+		if (ci.button0 || IN_KeyPressed(sc_Space) || IN_KeyPressed(sc_Enter))
 		{
-			Keyboard[sc_Space] = 0;
-			Keyboard[sc_Enter] = 0;
+			IN_ConsumeKey(sc_Space);
+			IN_ConsumeKey(sc_Enter);
 			MN_PlayMenuSnd(SD_SELECTSND);
 			status = 1;
 			done = true;
 		}
-		else if (ci.button1 || Keyboard[sc_Escape])
+		else if (ci.button1 || IN_KeyPressed(sc_Escape))
 		{
 			MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 			status = 0;

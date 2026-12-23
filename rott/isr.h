@@ -43,17 +43,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define num_lock 1
 #define caps_lock 2
 
-extern int KeyboardQueue[KEYQMAX];
-extern int Keyhead;
-extern int Keytail;
 
-extern int Keyboard[MAXKEYBOARDSCAN]; // Keyboard status array
-extern int Keystate[MAXKEYBOARDSCAN]; // Keyboard state array
 
 int GetTicCount(void);
 
-extern const int ASCIINames[]; // Ascii -> scan code conversion
-extern const int ShiftNames[]; // Shifted Ascii->scancode conversion
 extern boolean PausePressed;   // Game paused variable
 extern boolean PanicPressed;   // Panic key variable
 

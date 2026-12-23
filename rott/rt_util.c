@@ -227,11 +227,10 @@ void markgetch(void)
 	{
 		IN_UpdateKeyboard();
 		for (i = 0; i < 127; i++)
-			if (Keyboard[i] == 1)
+			if (IN_KeyPressed(i))
 				done = i;
 	}
-	while (Keyboard[done])
-		IN_UpdateKeyboard();
+	IN_WaitKeyRelease(done);
 }
 
 /*
@@ -1305,6 +1304,6 @@ void AbortCheck(char *abortstring)
 
 	IN_UpdateKeyboard();
 
-	if (Keyboard[sc_Escape])
+	if (IN_KeyPressed(sc_Escape))
 		Error("%s\n", abortstring);
 }

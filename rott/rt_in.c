@@ -18,6 +18,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 #include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -66,42 +67,29 @@ boolean MousePresent;
 //    Global variables
 //
 boolean Paused;
-char LastASCII;
-int LastScan;
+static int lastscan;
 
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
 ModemMessage RTMSG;
 
+// A key is down while it is held, and pressed until the game consumes it.
+static boolean keypressed[MAXKEYBOARDSCAN];
+static boolean keydown[MAXKEYBOARDSCAN];
+static boolean keyhit[MAXKEYBOARDSCAN];
+static SDL_Keycode keycodes[MAXKEYBOARDSCAN];
+
+// Key presses and typed characters which have not been read yet.
+static keyinput_t keyqueue[KEYQMAX];
+static int keyhead, keytail;
+
+// The key which types the next character, sc_None if it has no DOS scan code.
+static int typingkey;
+
 static SDL_Gamepad *gamepad = NULL;
 static unsigned short sdl_mouse_button_mask = 0;
 static int sdl_mouse_grabbed = 0;
 extern boolean sdl_fullscreen;
-
-//   'q','w','e','r','t','y','u','i','o','p','[',']','\\', 0 ,'a','s',
-
-const char ScanChars[128] = // Scan code names with single chars
-	{ 0,   0,	 '1', '2', '3',	 '4', '5', '6', '7', '8', '9', '0', '-',
-	  '=', 0,	 0,	  'q', 'w',	 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
-	  '[', ']',	 0,	  0,   'a',	 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
-	  ';', '\'', '`', 0,   '\\', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',',
-	  '.', '/',	 0,	  0,   0,	 ' ', 0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 '-', 0,   '5', 0,
-	  '+', 0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0 };
-
-const char ShiftedScanChars[128] = // Shifted Scan code names with single chars
-	{ 0,   0,	'!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '_', '+', 0,
-	  0,   'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', 0,	0,
-	  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~', 0,   '|', 'Z',
-	  'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0,	0,	 0,	  ' ', 0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	'-',
-	  0,   '5', 0,	 '+', 0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0 };
 
 //****************************************************************************
 //
@@ -109,143 +97,167 @@ const char ShiftedScanChars[128] = // Shifted Scan code names with single chars
 //
 //****************************************************************************]
 
-#define SCANCODE_TO_KEYS_ARRAY \
-	{ 0, \
-	  0, \
-	  0, \
-	  0, \
-	  sc_A, \
-	  sc_B, \
-	  sc_C, \
-	  sc_D, \
-	  sc_E, \
-	  sc_F, \
-	  sc_G, \
-	  sc_H, \
-	  sc_I, \
-	  sc_J, \
-	  sc_K, \
-	  sc_L, \
-	  sc_M, \
-	  sc_N, \
-	  sc_O, \
-	  sc_P, \
-	  sc_Q, \
-	  sc_R, \
-	  sc_S, \
-	  sc_T, \
-	  sc_U, \
-	  sc_V, \
-	  sc_W, \
-	  sc_X, \
-	  sc_Y, \
-	  sc_Z, \
-	  sc_1, \
-	  sc_2, \
-	  sc_3, \
-	  sc_4, \
-	  sc_5, \
-	  sc_6, \
-	  sc_7, \
-	  sc_8, \
-	  sc_9, \
-	  sc_0, \
-	  sc_Return, \
-	  sc_Escape, \
-	  sc_BackSpace, \
-	  sc_Tab, \
-	  sc_Space, \
-	  sc_Minus, \
-	  sc_Equals, \
-	  sc_OpenBracket, \
-	  sc_CloseBracket, \
-	  0x2B, \
-	  0, \
-	  0x27, \
-	  0x28, \
-	  0x29, \
-	  sc_Comma, \
-	  sc_Period, \
-	  0x35, \
-	  sc_CapsLock, \
-	  sc_F1, \
-	  sc_F2, \
-	  sc_F3, \
-	  sc_F4, \
-	  sc_F5, \
-	  sc_F6, \
-	  sc_F7, \
-	  sc_F8, \
-	  sc_F9, \
-	  sc_F10, \
-	  sc_F11, \
-	  sc_F12, \
-	  sc_PrintScreen, \
-	  0x46, \
-	  sc_Pause, \
-	  sc_Insert, \
-	  sc_Home, \
-	  sc_PgUp, \
-	  sc_Delete, \
-	  sc_End, \
-	  sc_PgDn, \
-	  sc_RightArrow, \
-	  sc_LeftArrow, \
-	  sc_DownArrow, \
-	  sc_UpArrow, \
-	  0x45, \
-	  0x35, \
-	  0x37, \
-	  sc_Minus, \
-	  sc_Plus, \
-	  sc_Return, \
-	  sc_End, \
-	  sc_DownArrow, \
-	  sc_PgDn, \
-	  sc_LeftArrow, \
-	  0x4c, \
-	  sc_RightArrow, \
-	  sc_Home, \
-	  sc_UpArrow, \
-	  sc_PgUp, \
-	  sc_Insert, \
-	  sc_Period, \
-	  0, \
-	  0, \
-	  0, \
-	  sc_Equals, \
-	  sc_F13, \
-	  sc_F14 }
-
-static const int scancode_translate_table[] = SCANCODE_TO_KEYS_ARRAY;
+// DOS scan codes by SDL scan code, keys without an entry are ignored.
+static const int scancode_translate_table[] = {
+	[SDL_SCANCODE_A] = sc_A,
+	[SDL_SCANCODE_B] = sc_B,
+	[SDL_SCANCODE_C] = sc_C,
+	[SDL_SCANCODE_D] = sc_D,
+	[SDL_SCANCODE_E] = sc_E,
+	[SDL_SCANCODE_F] = sc_F,
+	[SDL_SCANCODE_G] = sc_G,
+	[SDL_SCANCODE_H] = sc_H,
+	[SDL_SCANCODE_I] = sc_I,
+	[SDL_SCANCODE_J] = sc_J,
+	[SDL_SCANCODE_K] = sc_K,
+	[SDL_SCANCODE_L] = sc_L,
+	[SDL_SCANCODE_M] = sc_M,
+	[SDL_SCANCODE_N] = sc_N,
+	[SDL_SCANCODE_O] = sc_O,
+	[SDL_SCANCODE_P] = sc_P,
+	[SDL_SCANCODE_Q] = sc_Q,
+	[SDL_SCANCODE_R] = sc_R,
+	[SDL_SCANCODE_S] = sc_S,
+	[SDL_SCANCODE_T] = sc_T,
+	[SDL_SCANCODE_U] = sc_U,
+	[SDL_SCANCODE_V] = sc_V,
+	[SDL_SCANCODE_W] = sc_W,
+	[SDL_SCANCODE_X] = sc_X,
+	[SDL_SCANCODE_Y] = sc_Y,
+	[SDL_SCANCODE_Z] = sc_Z,
+	[SDL_SCANCODE_1] = sc_1,
+	[SDL_SCANCODE_2] = sc_2,
+	[SDL_SCANCODE_3] = sc_3,
+	[SDL_SCANCODE_4] = sc_4,
+	[SDL_SCANCODE_5] = sc_5,
+	[SDL_SCANCODE_6] = sc_6,
+	[SDL_SCANCODE_7] = sc_7,
+	[SDL_SCANCODE_8] = sc_8,
+	[SDL_SCANCODE_9] = sc_9,
+	[SDL_SCANCODE_0] = sc_0,
+	[SDL_SCANCODE_RETURN] = sc_Return,
+	[SDL_SCANCODE_ESCAPE] = sc_Escape,
+	[SDL_SCANCODE_BACKSPACE] = sc_BackSpace,
+	[SDL_SCANCODE_TAB] = sc_Tab,
+	[SDL_SCANCODE_SPACE] = sc_Space,
+	[SDL_SCANCODE_MINUS] = sc_Minus,
+	[SDL_SCANCODE_EQUALS] = sc_Equals,
+	[SDL_SCANCODE_LEFTBRACKET] = sc_OpenBracket,
+	[SDL_SCANCODE_RIGHTBRACKET] = sc_CloseBracket,
+	[SDL_SCANCODE_BACKSLASH] = 0x2B,
+	[SDL_SCANCODE_SEMICOLON] = 0x27,
+	[SDL_SCANCODE_APOSTROPHE] = 0x28,
+	[SDL_SCANCODE_GRAVE] = 0x29,
+	[SDL_SCANCODE_COMMA] = sc_Comma,
+	[SDL_SCANCODE_PERIOD] = sc_Period,
+	[SDL_SCANCODE_SLASH] = 0x35,
+	[SDL_SCANCODE_CAPSLOCK] = sc_CapsLock,
+	[SDL_SCANCODE_F1] = sc_F1,
+	[SDL_SCANCODE_F2] = sc_F2,
+	[SDL_SCANCODE_F3] = sc_F3,
+	[SDL_SCANCODE_F4] = sc_F4,
+	[SDL_SCANCODE_F5] = sc_F5,
+	[SDL_SCANCODE_F6] = sc_F6,
+	[SDL_SCANCODE_F7] = sc_F7,
+	[SDL_SCANCODE_F8] = sc_F8,
+	[SDL_SCANCODE_F9] = sc_F9,
+	[SDL_SCANCODE_F10] = sc_F10,
+	[SDL_SCANCODE_F11] = sc_F11,
+	[SDL_SCANCODE_F12] = sc_F12,
+	[SDL_SCANCODE_PRINTSCREEN] = sc_PrintScreen,
+	[SDL_SCANCODE_SCROLLLOCK] = 0x46,
+	[SDL_SCANCODE_PAUSE] = sc_Pause,
+	[SDL_SCANCODE_INSERT] = sc_Insert,
+	[SDL_SCANCODE_HOME] = sc_Home,
+	[SDL_SCANCODE_PAGEUP] = sc_PgUp,
+	[SDL_SCANCODE_DELETE] = sc_Delete,
+	[SDL_SCANCODE_END] = sc_End,
+	[SDL_SCANCODE_PAGEDOWN] = sc_PgDn,
+	[SDL_SCANCODE_RIGHT] = sc_RightArrow,
+	[SDL_SCANCODE_LEFT] = sc_LeftArrow,
+	[SDL_SCANCODE_DOWN] = sc_DownArrow,
+	[SDL_SCANCODE_UP] = sc_UpArrow,
+	[SDL_SCANCODE_NUMLOCKCLEAR] = 0x45,
+	[SDL_SCANCODE_KP_DIVIDE] = 0x35,
+	[SDL_SCANCODE_KP_MULTIPLY] = 0x37,
+	[SDL_SCANCODE_KP_MINUS] = sc_Minus,
+	[SDL_SCANCODE_KP_PLUS] = sc_Plus,
+	[SDL_SCANCODE_KP_ENTER] = sc_Return,
+	[SDL_SCANCODE_KP_1] = sc_End,
+	[SDL_SCANCODE_KP_2] = sc_DownArrow,
+	[SDL_SCANCODE_KP_3] = sc_PgDn,
+	[SDL_SCANCODE_KP_4] = sc_LeftArrow,
+	[SDL_SCANCODE_KP_5] = 0x4c,
+	[SDL_SCANCODE_KP_6] = sc_RightArrow,
+	[SDL_SCANCODE_KP_7] = sc_Home,
+	[SDL_SCANCODE_KP_8] = sc_UpArrow,
+	[SDL_SCANCODE_KP_9] = sc_PgUp,
+	[SDL_SCANCODE_KP_0] = sc_Insert,
+	[SDL_SCANCODE_KP_PERIOD] = sc_Period,
+	[SDL_SCANCODE_NONUSBACKSLASH] = sc_LessGreater,
+	[SDL_SCANCODE_KP_EQUALS] = sc_Equals,
+	[SDL_SCANCODE_F13] = sc_F13,
+	[SDL_SCANCODE_F14] = sc_F14,
+	[SDL_SCANCODE_LCTRL] = sc_Control,
+	[SDL_SCANCODE_RCTRL] = sc_Control,
+	[SDL_SCANCODE_LSHIFT] = sc_LShift,
+	[SDL_SCANCODE_RSHIFT] = sc_RShift,
+	[SDL_SCANCODE_LALT] = sc_Alt,
+	[SDL_SCANCODE_RALT] = sc_Alt,
+};
 
 static int GetScancode(const int scancode)
 {
-	switch (scancode)
+	if (scancode >= 0 && scancode < arrlen(scancode_translate_table))
+		return scancode_translate_table[scancode];
+
+	return 0;
+}
+
+// Return the character on a key in the current keyboard layout, or 0 if it has
+// no printable ASCII character.
+char IN_GetKeyChar(int scancode)
+{
+	for (int i = 0; i < arrlen(scancode_translate_table); i++)
 	{
-		case SDL_SCANCODE_LCTRL:
-		case SDL_SCANCODE_RCTRL:
-			return sc_Control;
+		if (scancode_translate_table[i] == scancode)
+		{
+			const SDL_Keycode key =
+				SDL_GetKeyFromScancode(i, SDL_KMOD_NONE, false);
 
-		case SDL_SCANCODE_LSHIFT:
-			return sc_LShift;
-		case SDL_SCANCODE_RSHIFT:
-			return sc_RShift;
-
-		case SDL_SCANCODE_LALT:
-		case SDL_SCANCODE_RALT:
-			return sc_Alt;
-
-		default:
-			if (scancode >= 0 && scancode < arrlen(scancode_translate_table))
-			{
-				return scancode_translate_table[scancode];
-			}
-			else
-			{
-				return 0;
-			}
+			return (key > ' ' && key <= '~') ? toupper(key) : 0;
+		}
 	}
+
+	return 0;
+}
+
+// Return the layout dependent keycode of the last press of a key.
+SDL_Keycode IN_Keycode(int scancode)
+{
+	return keycodes[scancode];
+}
+
+boolean IN_KeycodePressed(SDL_Keycode key)
+{
+	for (int i = 0; i < MAXKEYBOARDSCAN; i++)
+	{
+		if (keypressed[i] && keycodes[i] == key)
+			return true;
+	}
+
+	return false;
+}
+
+// Text input is only enabled while the typed text is visible.
+void IN_StartTextInput(void)
+{
+	SDL_StartTextInput(VL_GetVideoWindow());
+}
+
+void IN_StopTextInput(void)
+{
+	SDL_StopTextInput(VL_GetVideoWindow());
 }
 
 static boolean IN_Started;
@@ -278,49 +290,39 @@ static int sdl_mouse_button_filter(SDL_Event const *event)
 	return (0);
 } /* sdl_mouse_up_filter */
 
-/*
- * The windib driver can't alert us to the keypad enter key, which
- *  Ken's code depends on heavily. It sends it as the same key as the
- *  regular return key. These users will have to hit SHIFT-ENTER,
- *  which we check for explicitly, and give the engine a keypad enter
- *  enter event.
- */
-static int handle_keypad_enter_hack(const SDL_Event *event)
+// Append to the input queue, dropping the oldest entry if it is full.
+static void PushInput(const int scan, const SDL_Scancode physical,
+					  const char ch)
 {
-	static int kp_enter_hack = 0;
-	int retval = 0;
+	keyqueue[keytail] = (keyinput_t){ scan, physical, ch };
+	keytail = (keytail + 1) & (KEYQMAX - 1);
 
-	if (event->key.scancode == SDL_SCANCODE_RETURN)
+	if (keytail == keyhead)
+		keyhead = (keyhead + 1) & (KEYQMAX - 1);
+}
+
+// Queue the printable ASCII characters of a text event, as the fonts have no
+// others.
+static void PushText(const char *text)
+{
+	for (; *text; text++)
 	{
-		if (event->key.down)
-		{
-			if (event->key.mod & SDL_KMOD_SHIFT)
-			{
-				kp_enter_hack = 1;
-				retval = GetScancode(SDL_SCANCODE_KP_ENTER);
-			} /* if */
-		} /* if */
+		if (*text >= ' ' && *text <= '~')
+			PushInput(typingkey, SDL_SCANCODE_UNKNOWN, *text);
+	}
+}
 
-		else /* key released */
-		{
-			if (kp_enter_hack)
-			{
-				kp_enter_hack = 0;
-				retval = GetScancode(SDL_SCANCODE_KP_ENTER);
-			} /* if */
-		} /* if */
-	} /* if */
-
-	return (retval);
-} /* handle_keypad_enter_hack */
+// Hide a key from the game after the message input has used it.
+static void SwallowKey(const int scancode)
+{
+	keypressed[scancode] = 0;
+	keydown[scancode] = 0;
+	keyhit[scancode] = false;
+}
 
 static int sdl_key_filter(const SDL_Event *event)
 {
-	int k;
-	int keyon;
-	int strippedkey;
 	int grab_mode = 0;
-	int extended;
 
 	if ((event->key.key == SDLK_G) && event->key.down &&
 		(event->key.mod & SDL_KMOD_CTRL))
@@ -343,46 +345,32 @@ static int sdl_key_filter(const SDL_Event *event)
 		return (0);
 	} /* if */
 
-	k = handle_keypad_enter_hack(event);
-	if (!k)
-	{
-		k = GetScancode(event->key.scancode);
-		if (!k) /* No DOS equivalent defined. */
-			return (0);
-	} /* if */
+	const int k = GetScancode(event->key.scancode);
 
-	if (!event->key.down)
-		k += 128; /* +128 signifies that the key is released in DOS. */
+	if (event->key.down)
+		typingkey = k;
+
+	if (!k) /* No DOS equivalent defined. */
+		return (0);
 
 	if (event->key.key == SDLK_SCROLLLOCK)
-		PanicPressed = true;
-
-	else
 	{
-		extended = ((k & 0xFF00) >> 8);
+		PanicPressed = true;
+		return (0);
+	}
 
-		keyon = k & 0x80;
-		strippedkey = k & 0x7f;
+	keypressed[k] = keydown[k] = event->key.down;
 
-		if (extended != 0)
-		{
-			KeyboardQueue[Keytail] = extended;
-			Keytail = (Keytail + 1) & (KEYQMAX - 1);
-			k = GetScancode(event->key.scancode) & 0xFF;
-			if (!event->key.down)
-				k += 128; /* +128 signifies that the key is released in DOS. */
-		}
+	if (!event->key.down)
+		keyhit[k] = false;
+	else if (!event->key.repeat)
+		keyhit[k] = true;
 
-		if (keyon) // Up event
-			Keystate[strippedkey] = 0;
-		else // Down event
-		{
-			Keystate[strippedkey] = 1;
-			LastScan = k;
-		}
-
-		KeyboardQueue[Keytail] = k;
-		Keytail = (Keytail + 1) & (KEYQMAX - 1);
+	if (event->key.down)
+	{
+		lastscan = k;
+		keycodes[k] = event->key.key;
+		PushInput(k, event->key.scancode, 0);
 	}
 
 	return (0);
@@ -458,21 +446,33 @@ static int root_sdl_event_filter(SDL_Event *event)
 		case SDL_EVENT_MOUSE_WHEEL: {
 			SDL_Event keyevent;
 
-			if (event->wheel.y > 0)
-			{
-				mwheelsym = SDL_SCANCODE_F13;
-			}
-			else
-			{
-				mwheelsym = SDL_SCANCODE_F14;
-			}
-			// fake key press event
+			if (event->wheel.y == 0) // horizontal scrolling
+				return 0;
+
+			const SDL_Scancode sym =
+				event->wheel.y > 0 ? SDL_SCANCODE_F13 : SDL_SCANCODE_F14;
+
 			SDL_zero(keyevent);
+
+			// release the other direction before it is forgotten
+			if (mwheelsym && mwheelsym != sym)
+			{
+				keyevent.type = SDL_EVENT_KEY_UP;
+				keyevent.key.scancode = mwheelsym;
+				sdl_key_filter(&keyevent);
+			}
+
+			mwheelsym = sym;
+
+			// fake key press event
 			keyevent.type = SDL_EVENT_KEY_DOWN;
 			keyevent.key.scancode = mwheelsym;
 			keyevent.key.down = true;
 			return (sdl_key_filter(&keyevent));
 		}
+		case SDL_EVENT_TEXT_INPUT:
+			PushText(event->text.text);
+			return 0;
 		case SDL_EVENT_KEY_UP:
 		case SDL_EVENT_KEY_DOWN:
 			return (sdl_key_filter(event));
@@ -743,8 +743,10 @@ void IN_Shutdown(void)
 
 void IN_ClearKeysDown(void)
 {
-	LastScan = sc_None;
-	memset((void *)Keyboard, 0, sizeof(Keyboard));
+	lastscan = sc_None;
+	memset(keypressed, 0, sizeof(keypressed));
+	memset(keyhit, 0, sizeof(keyhit));
+	keyhead = keytail;
 }
 
 //******************************************************************************
@@ -758,22 +760,22 @@ void IN_ReadControl(ControlInfo *info)
 	Motion mx = motion_None;
 	Motion my = motion_None;
 
-	if (Keyboard[sc_UpArrow])
+	if (keypressed[sc_UpArrow])
 		my = motion_Up;
-	else if (Keyboard[sc_DownArrow])
+	else if (keypressed[sc_DownArrow])
 		my = motion_Down;
 
-	if (Keyboard[sc_LeftArrow])
+	if (keypressed[sc_LeftArrow])
 		mx = motion_Left;
-	else if (Keyboard[sc_RightArrow])
+	else if (keypressed[sc_RightArrow])
 		mx = motion_Right;
 
 	info->x = mx * 127;
 	info->xaxis = mx;
 	info->y = my * 127;
 	info->yaxis = my;
-	info->button0 = Keyboard[sc_Control];
-	info->button1 = Keyboard[sc_Alt];
+	info->button0 = keypressed[sc_Control];
+	info->button1 = keypressed[sc_Alt];
 	info->button2 = false;
 	info->button3 = false;
 	info->dir = DirTable[((my + 1) * 3) + (mx + 1)];
@@ -781,7 +783,7 @@ void IN_ReadControl(ControlInfo *info)
 
 //******************************************************************************
 //
-// IN_WaitForKey() - Waits for a scan code, then clears LastScan and
+// IN_WaitForKey() - Waits for a scan code, then clears lastscan and
 //    returns the scan code
 //
 //******************************************************************************
@@ -790,9 +792,9 @@ ScanCode IN_WaitForKey(void)
 {
 	ScanCode result;
 
-	while (!(result = LastScan))
+	while (!(result = lastscan))
 		IN_PumpEvents();
-	LastScan = 0;
+	lastscan = 0;
 	return (result);
 }
 
@@ -812,7 +814,7 @@ void IN_StartAck(void)
 	//
 	// get initial state of everything
 	//
-	LastScan = 0;
+	lastscan = 0;
 
 	IN_ClearKeysDown();
 	memset(btnstate, 0, sizeof(btnstate));
@@ -841,7 +843,7 @@ boolean IN_CheckAck(void)
 	//
 	// see if something has been pressed
 	//
-	if (LastScan)
+	if (lastscan)
 		return true;
 
 	IN_PumpEvents();
@@ -927,100 +929,91 @@ byte IN_GamepadButtons(void)
 
 //******************************************************************************
 //
-// IN_UpdateKeyboard ()
+// Keyboard state
 //
 //******************************************************************************
 
-/* HACK HACK HACK */
-static int queuegotit = 0;
-
-void IN_UpdateKeyboard(void)
+// Return the key pressed last, or sc_None if it has been cleared.
+int IN_LastKey(void)
 {
-	int tail;
-	int key;
+	return lastscan;
+}
 
-	if (!queuegotit)
-		IN_PumpEvents();
+void IN_SetLastKey(int scancode)
+{
+	lastscan = scancode;
+}
 
-	queuegotit = 0;
+void IN_ClearLastKey(void)
+{
+	lastscan = sc_None;
+}
 
-	if (Keytail != Keyhead)
-	{
-		tail = Keytail;
+boolean IN_KeyDown(int scancode)
+{
+	return keydown[scancode];
+}
 
-		while (Keyhead != tail)
-		{
-			if (KeyboardQueue[Keyhead] & 0x80) // Up event
-			{
-				key = KeyboardQueue[Keyhead] & 0x7F; // AND off high bit
+boolean IN_KeyPressed(int scancode)
+{
+	return keypressed[scancode];
+}
 
-				//            if (keysdown[key])
-				//            {
-				//               KeyboardQueue[Keytail] =
-				//               KeyboardQueue[Keyhead]; Keytail =
-				//               (Keytail+1)&(KEYQMAX-1);
-				//            }
-				//            else
-				Keyboard[key] = 0;
-			}
-			else // Down event
-			{
-				Keyboard[KeyboardQueue[Keyhead]] = 1;
-				//            keysdown[KeyboardQueue[Keyhead]] = 1;
-			}
+// Return true only once for each press of a key, ignoring key repeat.
+boolean IN_KeyHit(int scancode)
+{
+	if (!keyhit[scancode])
+		return false;
 
-			Keyhead = (Keyhead + 1) & (KEYQMAX - 1);
+	IN_ConsumeKey(scancode);
 
-		} // while
-	} // if
+	return true;
+}
 
-	// Carry over movement keys from the last refresh
-	//   keysdown[sc_RightArrow] = Keyboard[sc_RightArrow];
-	//   keysdown[sc_LeftArrow]  = Keyboard[sc_LeftArrow];
-	//   keysdown[sc_UpArrow]    = Keyboard[sc_UpArrow];
-	//   keysdown[sc_DownArrow]  = Keyboard[sc_DownArrow];
+void IN_PressKey(int scancode)
+{
+	keypressed[scancode] = true;
+}
+
+void IN_ConsumeKey(int scancode)
+{
+	keypressed[scancode] = false;
+	keyhit[scancode] = false;
+}
+
+void IN_WaitKeyRelease(int scancode)
+{
+	while (keypressed[scancode])
+		IN_UpdateKeyboard();
 }
 
 //******************************************************************************
 //
-// IN_InputUpdateKeyboard ()
+// IN_UpdateKeyboard () - Process events and discard unread key presses
 //
 //******************************************************************************
 
-int IN_InputUpdateKeyboard(void)
+void IN_UpdateKeyboard(void)
 {
-	int key;
-	int returnval = 0;
-	boolean done = false;
+	IN_PumpEvents();
+	keyhead = keytail;
+}
 
-	//   _disable ();
+//******************************************************************************
+//
+// IN_NextInput () - Return the oldest unread input, if there is any
+//
+//******************************************************************************
 
-	if (Keytail != Keyhead)
-	{
-		int tail = Keytail;
+boolean IN_NextInput(keyinput_t *input)
+{
+	if (keyhead == keytail)
+		return false;
 
-		while (!done && (Keyhead != tail))
-		{
-			if (KeyboardQueue[Keyhead] & 0x80) // Up event
-			{
-				key = KeyboardQueue[Keyhead] & 0x7F; // AND off high bit
+	*input = keyqueue[keyhead];
+	keyhead = (keyhead + 1) & (KEYQMAX - 1);
 
-				Keyboard[key] = 0;
-			}
-			else // Down event
-			{
-				Keyboard[KeyboardQueue[Keyhead]] = 1;
-				returnval = KeyboardQueue[Keyhead];
-				done = true;
-			}
-
-			Keyhead = (Keyhead + 1) & (KEYQMAX - 1);
-		}
-	} // if
-
-	//   _enable ();
-
-	return (returnval);
+	return true;
 }
 
 //******************************************************************************
@@ -1031,205 +1024,183 @@ int IN_InputUpdateKeyboard(void)
 
 void QueueLetterInput(void)
 {
-	int head = Keyhead;
-	int tail = Keytail;
-	char c;
-	int scancode;
+	keyinput_t input;
 	boolean send = false;
 
-	/* HACK HACK HACK */
-	/*
-	  OK, we want the new keys NOW, and not when the update gets them.
-	  Since this called before IN_UpdateKeyboard in PollKeyboardButtons,
-	  we shall update here.  The hack is there to prevent IN_UpdateKeyboard
-	  from stealing any keys... - SBF
-	 */
 	IN_PumpEvents();
-	head = Keyhead;
-	tail = Keytail;
-	queuegotit = 1;
-	/* HACK HACK HACK */
 
-	while (head != tail)
+	while (IN_NextInput(&input))
 	{
-		if (!(KeyboardQueue[head] & 0x80)) // Down event
+		const int scancode = input.scan;
+		const char c = input.ch;
+
+		// If "is printable char", queue the character
+		if (c)
 		{
-			scancode = KeyboardQueue[head];
+			// If typing a message, update the text with 'c'
 
-			if (Keyboard[sc_RShift] || Keyboard[sc_LShift])
+			if (RTMSG.messageon)
 			{
-				c = ShiftedScanChars[scancode];
-			}
-			else
-			{
-				c = ScanChars[scancode];
-			}
-
-			// If "is printable char", queue the character
-			if (c)
-			{
-				LetterQueue[LastLetter] = c;
-				LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
-
-				// If typing a message, update the text with 'c'
-
-				if (RTMSG.messageon)
+				SwallowKey(scancode);
+				if (RTMSG.inmenu)
 				{
-					Keystate[scancode] = 0;
-					KeyboardQueue[head] = 0;
-					if (RTMSG.inmenu)
+					if ((c == 'A') || (c == 'a'))
 					{
-						if ((c == 'A') || (c == 'a'))
-						{
-							RTMSG.towho = MSG_DIRECTED_TO_ALL;
-							send = true;
-						}
-
-						if ((gamestate.teamplay) && ((c == 'T') || (c == 't')))
-						{
-							RTMSG.towho = MSG_DIRECTED_TO_TEAM;
-							send = true;
-						}
-
-						if ((c >= '0') && (c <= '9'))
-						{
-							int who;
-
-							if (c == '0')
-							{
-								who = 10;
-							}
-							else
-							{
-								who = c - '1';
-							}
-
-							// Skip over local player
-							if (who >= consoleplayer)
-							{
-								who++;
-							}
-
-							if (who < numplayers)
-							{
-								RTMSG.towho = who;
-								send = true;
-							}
-						}
-
-						if (send)
-						{
-							RTMSG.messageon = false;
-							KeyboardQueue[head] = 0;
-							Keyboard[scancode] = 0;
-							LastScan = 0;
-							FinishModemMessage(RTMSG.textnum, true);
-						}
+						RTMSG.towho = MSG_DIRECTED_TO_ALL;
+						send = true;
 					}
-					else if ((scancode >= sc_1) && (scancode <= sc_0) &&
-							 (Keyboard[sc_Alt]))
+
+					if ((gamestate.teamplay) && ((c == 'T') || (c == 't')))
 					{
-						int msg;
+						RTMSG.towho = MSG_DIRECTED_TO_TEAM;
+						send = true;
+					}
 
-						msg = scancode - sc_1;
+					if ((c >= '0') && (c <= '9'))
+					{
+						int who;
 
-						if (CommbatMacros[msg].avail)
+						if (c == '0')
 						{
-							RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
-							strcpy(Messages[RTMSG.textnum].text,
-								   CommbatMacros[msg].macro);
-
-							RTMSG.messageon = false;
-							FinishModemMessage(RTMSG.textnum, true);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
+							who = 10;
 						}
 						else
 						{
-							RTMSG.messageon = false;
-							RTMSG.directed = false;
+							who = c - '1';
+						}
 
-							FinishModemMessage(RTMSG.textnum, false);
-							AddMessage("No macro.", MSG_MACRO);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
+						// Skip over local player
+						if (who >= consoleplayer)
+						{
+							who++;
+						}
+
+						if (who < numplayers)
+						{
+							RTMSG.towho = who;
+							send = true;
 						}
 					}
-					else if (RTMSG.length < MAXMESSAGELENGTH)
-					{
-						UpdateModemMessage(RTMSG.textnum, c);
-					}
-				}
-			}
-			else
-			{
-				// If typing a message, check for special characters
 
-				if (RTMSG.messageon && RTMSG.inmenu)
-				{
-					if (scancode == sc_Escape)
+					if (send)
 					{
 						RTMSG.messageon = false;
-						RTMSG.directed = false;
-						FinishModemMessage(RTMSG.textnum, false);
-						KeyboardQueue[head] = 0;
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
-						LastScan = 0;
-					}
-				}
-				else if (RTMSG.messageon && !RTMSG.inmenu)
-				{
-					if ((scancode >= sc_F1) && (scancode <= sc_F10))
-					{
-						RTMSG.remoteridicule = scancode - sc_F1;
-						RTMSG.messageon = false;
+						lastscan = 0;
 						FinishModemMessage(RTMSG.textnum, true);
-						KeyboardQueue[head] = 0;
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
-						LastScan = 0;
 					}
-
-					switch (scancode)
-					{
-						case sc_BackSpace:
-							KeyboardQueue[head] = 0;
-							if (RTMSG.length > 1)
-							{
-								ModemMessageDeleteChar(RTMSG.textnum);
-							}
-							Keystate[scancode] = 0;
-							break;
-
-						case sc_Enter:
-							RTMSG.messageon = false;
-							FinishModemMessage(RTMSG.textnum, true);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
-							Keystate[scancode] = 0;
-							break;
-
-						case sc_Escape:
-							RTMSG.messageon = false;
-							RTMSG.directed = false;
-							FinishModemMessage(RTMSG.textnum, false);
-							KeyboardQueue[head] = 0;
-							Keyboard[sc_Enter] = 0;
-							Keyboard[sc_Escape] = 0;
-							LastScan = 0;
-							break;
-					}
+				}
+				else if (RTMSG.length < MAXMESSAGELENGTH)
+				{
+					UpdateModemMessage(RTMSG.textnum, c);
 				}
 			}
 		}
+		else
+		{
+			// cheat codes are typed by key position, named as on a US keyboard
+			const char *name = SDL_GetScancodeName(input.physical);
 
-		head = (head + 1) & (KEYQMAX - 1);
+			if (name[0] && !name[1])
+			{
+				LetterQueue[LastLetter] = name[0];
+				LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
+			}
+
+			// If typing a message, check for special characters
+
+			if (RTMSG.messageon && RTMSG.inmenu)
+			{
+				if (scancode == sc_Escape)
+				{
+					RTMSG.messageon = false;
+					RTMSG.directed = false;
+					FinishModemMessage(RTMSG.textnum, false);
+					SwallowKey(scancode);
+					keypressed[sc_Enter] = 0;
+					keypressed[sc_Escape] = 0;
+					lastscan = 0;
+				}
+			}
+			else if (RTMSG.messageon && !RTMSG.inmenu)
+			{
+				if ((scancode >= sc_1) && (scancode <= sc_0) &&
+					(keypressed[sc_Alt]))
+				{
+					int msg;
+
+					msg = scancode - sc_1;
+
+					if (CommbatMacros[msg].avail)
+					{
+						RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
+						strcpy(Messages[RTMSG.textnum].text,
+							   CommbatMacros[msg].macro);
+
+						RTMSG.messageon = false;
+						FinishModemMessage(RTMSG.textnum, true);
+						SwallowKey(scancode);
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
+						lastscan = 0;
+					}
+					else
+					{
+						RTMSG.messageon = false;
+						RTMSG.directed = false;
+
+						FinishModemMessage(RTMSG.textnum, false);
+						AddMessage("No macro.", MSG_MACRO);
+						SwallowKey(scancode);
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
+						lastscan = 0;
+					}
+				}
+				if ((scancode >= sc_F1) && (scancode <= sc_F10))
+				{
+					RTMSG.remoteridicule = scancode - sc_F1;
+					RTMSG.messageon = false;
+					FinishModemMessage(RTMSG.textnum, true);
+					SwallowKey(scancode);
+					keypressed[sc_Enter] = 0;
+					keypressed[sc_Escape] = 0;
+					lastscan = 0;
+				}
+
+				switch (scancode)
+				{
+					case sc_BackSpace:
+						SwallowKey(scancode);
+						if (RTMSG.length > 1)
+						{
+							ModemMessageDeleteChar(RTMSG.textnum);
+						}
+						break;
+
+					case sc_Enter:
+						RTMSG.messageon = false;
+						FinishModemMessage(RTMSG.textnum, true);
+						SwallowKey(scancode);
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
+						lastscan = 0;
+						break;
+
+					case sc_Escape:
+						RTMSG.messageon = false;
+						RTMSG.directed = false;
+						FinishModemMessage(RTMSG.textnum, false);
+						SwallowKey(scancode);
+						keypressed[sc_Enter] = 0;
+						keypressed[sc_Escape] = 0;
+						lastscan = 0;
+						break;
+				}
+			}
+		}
 	} // while
+
+	// the message may have been sent or cancelled
+	if (!RTMSG.messageon)
+		IN_StopTextInput();
 }

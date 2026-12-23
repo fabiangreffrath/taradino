@@ -3737,7 +3737,7 @@ void BattleLevelCompleted(int localplayer)
 			MN_PlayMenuSnd(SD_MOVECURSORSND);
 		}
 		// Allow us to select which player to view
-		if (Keyboard[sc_RShift] && (key == dir_South))
+		if (IN_KeyPressed(sc_RShift) && (key == dir_South))
 		{
 			Player++;
 			if (Player >= numplayers)
@@ -3748,7 +3748,7 @@ void BattleLevelCompleted(int localplayer)
 			MN_PlayMenuSnd(SD_SELECTSND);
 		}
 
-		if (Keyboard[sc_RShift] && (key == dir_North))
+		if (IN_KeyPressed(sc_RShift) && (key == dir_North))
 		{
 			Player--;
 			if (Player < 0)
@@ -3759,16 +3759,13 @@ void BattleLevelCompleted(int localplayer)
 			MN_PlayMenuSnd(SD_SELECTSND);
 		}
 
-		if (Keyboard[sc_Escape])
+		if (IN_KeyPressed(sc_Escape))
 		{
 			break;
 		}
 	}
 
-	while (Keyboard[sc_Escape])
-	{
-		IN_UpdateKeyboard();
-	}
+	IN_WaitKeyRelease(sc_Escape);
 
 	MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 

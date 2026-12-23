@@ -986,7 +986,7 @@ void GameLoop(void)
 					while (IN_GetMouseButtons())
 					{
 					}
-					while ((!LastScan) && (!IN_GetMouseButtons()))
+					while ((!IN_LastKey()) && (!IN_GetMouseButtons()))
 					{
 						int i;
 						byte *tempbuf;
@@ -994,14 +994,14 @@ void GameLoop(void)
 						VL_ClearVideo(0);
 						SetPalette(&dimpal[0]);
 						PlayMovie("shartitl", true);
-						if ((LastScan) || (IN_GetMouseButtons()))
+						if ((IN_LastKey()) || (IN_GetMouseButtons()))
 						{
 							break;
 						}
 
 						PlayMovie("shartit2", true);
 
-						if ((LastScan) || (IN_GetMouseButtons()))
+						if ((IN_LastKey()) || (IN_GetMouseButtons()))
 						{
 							break;
 						}
@@ -1017,20 +1017,20 @@ void GameLoop(void)
 						bufferofs = tempbuf;
 						I_Delay(30);
 
-						if ((LastScan) || (IN_GetMouseButtons()))
+						if ((IN_LastKey()) || (IN_GetMouseButtons()))
 						{
 							break;
 						}
 
 						DoCreditScreen();
-						if ((!LastScan) && (!IN_GetMouseButtons()))
+						if ((!IN_LastKey()) && (!IN_GetMouseButtons()))
 							CheckHighScore(0, 0, false);
-						if (!rott_shareware && (!LastScan) &&
+						if (!rott_shareware && (!IN_LastKey()) &&
 							(!IN_GetMouseButtons()))
 						{
 							DoMicroStoryScreen();
 						}
-						if ((!LastScan) && (!IN_GetMouseButtons()) &&
+						if ((!IN_LastKey()) && (!IN_GetMouseButtons()) &&
 							(GameLevels.avail == false))
 						{
 							if (demonumber == -1)
@@ -1286,10 +1286,10 @@ void GameLoop(void)
 					MenuFadeIn();
 
 					WaitKeyUp();
-					LastScan = 0;
-					while (!LastScan)
+					IN_ClearLastKey();
+					while (!IN_LastKey())
 						IN_UpdateKeyboard(); // Thanks again DrLex
-					LastScan = 0;
+					IN_ClearLastKey();
 				}
 				LevelCompleted(playstate);
 
@@ -1725,11 +1725,11 @@ fromloadedgame:
 
 		UpdateClientControls();
 
-		if ((!BATTLEMODE) && (CP_CheckQuick(LastScan)))
+		if ((!BATTLEMODE) && (CP_CheckQuick(IN_LastKey())))
 		{
 			boolean escaped = false;
 
-			if (LastScan == sc_Escape)
+			if (IN_LastKey() == sc_Escape)
 			{
 				MU_StoreSongPosition();
 				MU_StartSong(song_menu);
@@ -1749,7 +1749,7 @@ fromloadedgame:
 				return;
 			}
 
-			ControlPanel(LastScan);
+			ControlPanel(IN_LastKey());
 
 			// set detail level
 			doublestep = 2 - DetailLevel;
@@ -1794,11 +1794,11 @@ fromloadedgame:
 		{
 			if (RTMSG.messageon == false)
 			{
-				CheckRemoteRidicule(LastScan);
+				CheckRemoteRidicule(IN_LastKey());
 			}
 			if (quitactive == false)
 			{
-				if ((LastScan == sc_Escape) && (canquit))
+				if ((IN_LastKey() == sc_Escape) && (canquit))
 				{
 					quitactive = true;
 					quittime = GetTicCount() + QUITTIMEINTERVAL;
@@ -1823,12 +1823,12 @@ fromloadedgame:
 				{
 					quitactive = false;
 				}
-				else if (LastScan == sc_N)
+				else if (IN_Keycode(IN_LastKey()) == SDLK_N)
 				{
 					DeletePriorityMessage(MSG_QUIT);
 					quitactive = false;
 				}
-				else if (LastScan == sc_Y)
+				else if (IN_Keycode(IN_LastKey()) == SDLK_Y)
 				{
 					DeletePriorityMessage(MSG_QUIT);
 					if ((consoleplayer == 0) || (networkgame == false))
@@ -1870,7 +1870,7 @@ void CheckRemoteRidicule(int scancode)
 			num = 3;
 			break;
 		case sc_F5:
-			if (!Keyboard[sc_RShift])
+			if (!IN_KeyDown(sc_RShift))
 			{
 				num = 4;
 			}
@@ -1879,7 +1879,7 @@ void CheckRemoteRidicule(int scancode)
 			num = 5;
 			break;
 		case sc_F7:
-			if (!Keyboard[sc_RShift])
+			if (!IN_KeyDown(sc_RShift))
 			{
 				num = 6;
 			}
@@ -1897,7 +1897,7 @@ void CheckRemoteRidicule(int scancode)
 	if (num >= 0)
 	{
 		AddRemoteRidiculeCommand(consoleplayer, MSG_DIRECTED_TO_ALL, num);
-		LastScan = 0;
+		IN_ClearLastKey();
 	}
 }
 
@@ -1921,7 +1921,7 @@ void PollKeyboard(void)
 	if (!BATTLEMODE)
 	{
 		CheckDebug();
-		if ((Keyboard[sc_CapsLock]) && (DebugOk))
+		if ((IN_KeyDown(sc_CapsLock)) && (DebugOk))
 		{
 			DebugKeys();
 		}
@@ -1950,7 +1950,7 @@ void PollKeyboard(void)
 
 	if ((RTMSG.messageon == false) && (!quitactive))
 	{
-		if (Keyboard[buttonscan[bt_pause]])
+		if (IN_KeyPressed(buttonscan[bt_pause]))
 		{
 			if (!pause_key_down)
 			{
@@ -1963,10 +1963,12 @@ void PollKeyboard(void)
 			pause_key_down = false;
 		}
 
-		if ((Keyboard[buttonscan[bt_message]]) && (BATTLEMODE))
+		if ((IN_KeyPressed(buttonscan[bt_message])) && (BATTLEMODE))
 		{
 			// Send message to all
+			IN_UpdateKeyboard(); // don't type the message key
 			RTMSG.messageon = true;
+			IN_StartTextInput();
 			RTMSG.directed = false;
 			RTMSG.inmenu = false;
 			RTMSG.remoteridicule = -1;
@@ -1975,10 +1977,12 @@ void PollKeyboard(void)
 			RTMSG.length = 1;
 			DeletePriorityMessage(MSG_MACRO);
 		}
-		else if ((Keyboard[buttonscan[bt_directmsg]]) && (BATTLEMODE))
+		else if ((IN_KeyPressed(buttonscan[bt_directmsg])) && (BATTLEMODE))
 		{
 			// Send directed message
+			IN_UpdateKeyboard(); // don't type the message key
 			RTMSG.messageon = true;
+			IN_StartTextInput();
 			RTMSG.directed = true;
 			RTMSG.inmenu = false;
 			RTMSG.remoteridicule = -1;
@@ -2014,9 +2018,9 @@ void PollKeyboard(void)
 		}
 
 		// Shrink screen
-		if (Keyboard[sc_Minus])
+		if (IN_KeyPressed(sc_Minus))
 		{
-			Keyboard[sc_Minus] = false; // HDG debounce
+			IN_ConsumeKey(sc_Minus); // HDG debounce
 			if (viewsize > 0)
 			{
 				viewsize--;
@@ -2025,9 +2029,9 @@ void PollKeyboard(void)
 		}
 
 		// Expand screen
-		if (Keyboard[sc_Plus])
+		if (IN_KeyPressed(sc_Plus))
 		{
-			Keyboard[sc_Plus] = false; // HDG debounce
+			IN_ConsumeKey(sc_Plus); // HDG debounce
 			if (viewsize < MAXVIEWSIZES - 1)
 			{
 				viewsize++;
@@ -2036,10 +2040,9 @@ void PollKeyboard(void)
 		}
 
 		// Set detail
-		if ((Keyboard[sc_F5]) && ((!BATTLEMODE) || (Keyboard[sc_RShift])))
+		if ((!BATTLEMODE || IN_KeyDown(sc_RShift)) && IN_KeyHit(sc_F5))
 		{
-			Keyboard[sc_F5] = false;
-			LastScan = 0;
+			IN_ClearLastKey();
 			DetailLevel++;
 			if (DetailLevel > 2)
 			{
@@ -2065,10 +2068,9 @@ void PollKeyboard(void)
 
 		// Turn messages on/off
 
-		if ((Keyboard[sc_F7]) && ((!BATTLEMODE) || (Keyboard[sc_RShift])))
+		if ((!BATTLEMODE || IN_KeyDown(sc_RShift)) && IN_KeyHit(sc_F7))
 		{
-			Keyboard[sc_F7] = false;
-			LastScan = 0;
+			IN_ClearLastKey();
 			MessagesEnabled = !MessagesEnabled;
 			if (!MessagesEnabled)
 			{
@@ -2080,10 +2082,9 @@ void PollKeyboard(void)
 			}
 		}
 
-		if ((Keyboard[sc_F6]) && (!BATTLEMODE))
+		if (!BATTLEMODE && IN_KeyHit(sc_F6))
 		{
-			Keyboard[sc_F6] = false;
-			if (Keyboard[sc_RShift])
+			if (IN_KeyDown(sc_RShift))
 			{
 				ShutdownClientControls();
 				UndoQuickSaveGame();
@@ -2092,14 +2093,14 @@ void PollKeyboard(void)
 			else if (quicksaveslot == -1)
 			{
 				ShutdownClientControls();
-				LastScan = sc_F2;
+				IN_SetLastKey(sc_F2);
 				inmenu = true;
-				ControlPanel(LastScan);
+				ControlPanel(IN_LastKey());
 				StartupClientControls();
 			}
 			else
 			{
-				LastScan = 0;
+				IN_ClearLastKey();
 				ShutdownClientControls();
 				ThreeDRefresh();
 				QuickSaveGame();
@@ -2108,15 +2109,15 @@ void PollKeyboard(void)
 		}
 
 		// #if 0
-		if ((Keyboard[sc_F12]) && (!BATTLEMODE))
+		if ((IN_KeyPressed(sc_F12)) && (!BATTLEMODE))
 		{
-			Keyboard[sc_F12] = false;
-			LastScan = 0;
+			IN_ConsumeKey(sc_F12);
+			IN_ClearLastKey();
 		}
 		// #endif
 
 		// Gamma correction
-		if (Keyboard[sc_F11])
+		if (IN_KeyHit(sc_F11))
 		{
 			char str[50] = "Gamma Correction Level ";
 			char str2[10];
@@ -2130,16 +2131,11 @@ void PollKeyboard(void)
 			itoa(gammaindex, str2, 10);
 			strcat(str, str2);
 			AddMessage(str, MSG_SYSTEM);
-
-			while (Keyboard[sc_F11])
-			{
-				IN_UpdateKeyboard();
-			}
 		}
 		// Increase volume
-		if (Keyboard[sc_CloseBracket])
+		if (IN_KeyPressed(sc_CloseBracket))
 		{
-			if (Keyboard[sc_RShift])
+			if (IN_KeyDown(sc_RShift))
 			{
 				char str[50] = "Music Volume Level ";
 				char str2[10];
@@ -2172,9 +2168,9 @@ void PollKeyboard(void)
 		}
 
 		// Decrease volume
-		if (Keyboard[sc_OpenBracket])
+		if (IN_KeyPressed(sc_OpenBracket))
 		{
-			if (Keyboard[sc_RShift])
+			if (IN_KeyDown(sc_RShift))
 			{
 				char str[50] = "Music Volume Level ";
 				char str2[10];
@@ -2205,11 +2201,9 @@ void PollKeyboard(void)
 				AddMessage(str, MSG_SYSTEM);
 			}
 		}
-		else if (Keystate[sc_Alt] && Keystate[sc_C])
+		else if (IN_KeyDown(sc_Alt) && IN_KeyHit(sc_C))
 		{
 			SaveScreen(false);
-			while (Keystate[sc_C])
-				IN_UpdateKeyboard();
 		}
 	}
 }
@@ -2307,9 +2301,9 @@ void PlayCinematic(void)
 			I_Delay(60);
 			VL_FadeOut(0, 255, 0, 0, 0, 20);
 			IN_UpdateKeyboard();
-			if (LastScan != 0)
+			if (IN_LastKey() != 0)
 			{
-				LastScan = 0;
+				IN_ClearLastKey();
 				return;
 			}
 			SD_PlayPitchedSound(SD_LIGHTNINGSND, 255, -1500);
@@ -2317,9 +2311,9 @@ void PlayCinematic(void)
 								 "The HUNT cases an\n"
 								 "ancient monastery.");
 			IN_UpdateKeyboard();
-			if (LastScan != 0)
+			if (IN_LastKey() != 0)
 			{
-				LastScan = 0;
+				IN_ClearLastKey();
 				return;
 			}
 			SD_Play(SD_NMESEESND);
@@ -2328,18 +2322,18 @@ void PlayCinematic(void)
 								 "Cassatt. \"Let's get back\n"
 								 "to the boat and inform HQ.\"");
 			IN_UpdateKeyboard();
-			if (LastScan != 0)
+			if (IN_LastKey() != 0)
 			{
-				LastScan = 0;
+				IN_ClearLastKey();
 				return;
 			}
 			SD_Play(SD_HIGHGUARD1SEESND);
 			DoInBetweenCinematic(20, W_GetNumForName("boatgard"), 80,
 								 "\"The intruders, on that hill!\"");
 			IN_UpdateKeyboard();
-			if (LastScan != 0)
+			if (IN_LastKey() != 0)
 			{
-				LastScan = 0;
+				IN_ClearLastKey();
 				return;
 			}
 			SD_Play(SD_EXPLODESND);
@@ -2348,7 +2342,7 @@ void PlayCinematic(void)
 								 "says Barrett.  \"Looks like\n"
 								 "the only way out is in....\"");
 			IN_UpdateKeyboard();
-			LastScan = 0;
+			IN_ClearLastKey();
 			break;
 
 		case 8: // Start of EPISODE 2
@@ -2357,7 +2351,7 @@ void PlayCinematic(void)
 								 "The HUNT makes their way\n"
 								 "into the main keep.");
 			IN_UpdateKeyboard();
-			LastScan = 0;
+			IN_ClearLastKey();
 			break;
 
 		case 16: // Start of EPISODE 3
@@ -2368,7 +2362,7 @@ void PlayCinematic(void)
 								 "The sounds of machinery and\n"
 								 "servomotors fill the air.\n");
 			IN_UpdateKeyboard();
-			LastScan = 0;
+			IN_ClearLastKey();
 			break;
 
 		case 24: // Start of EPISODE 4
@@ -2378,7 +2372,7 @@ void PlayCinematic(void)
 								 "keep.  From behind the doors\n"
 								 "come the moans of the undead.");
 			IN_UpdateKeyboard();
-			LastScan = 0;
+			IN_ClearLastKey();
 			break;
 	}
 }

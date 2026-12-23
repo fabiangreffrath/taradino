@@ -603,7 +603,7 @@ void SD_WaitSound(int handle)
 		while (time > GetTicCount())
 		{
 		}
-		if ((LastScan) || IN_GetMouseButtons())
+		if ((IN_LastKey()) || IN_GetMouseButtons())
 		{
 			break;
 		}

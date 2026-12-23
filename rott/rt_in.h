@@ -67,6 +67,18 @@ typedef enum
 
 typedef byte ScanCode;
 
+#include <SDL3/SDL_keycode.h>
+#include <SDL3/SDL_scancode.h>
+
+// Either a key press (ch is 0) or a typed character, in which case scan is the
+// key pressed last.
+typedef struct
+{
+	int scan;
+	SDL_Scancode physical;
+	char ch;
+} keyinput_t;
+
 // Bindable gamepad inputs, in the order of buttongamepad[].
 typedef enum
 {
@@ -116,15 +128,11 @@ extern int mouseadjustment, mouseadjustment_y, mouseadjustment_y2;
 extern int threshold;
 
 extern boolean Paused;
-extern int LastScan;
-extern char LastASCII;
-extern int LastScan;
 
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
 extern ModemMessage RTMSG;
 
-extern const char ScanChars[128];
 
 //***************************************************************************
 //
@@ -148,7 +156,21 @@ void IN_GetGamepadSticks(int *move, int *strafe, int *turn);
 boolean IN_GamepadInput(gamepadinput_t input);
 byte IN_GamepadButtons(void);
 void IN_UpdateKeyboard(void);
-int IN_InputUpdateKeyboard(void);
+void IN_StartTextInput(void);
+void IN_StopTextInput(void);
+int IN_LastKey(void);
+void IN_SetLastKey(int scancode);
+void IN_ClearLastKey(void);
+boolean IN_KeyDown(int scancode);
+boolean IN_KeyPressed(int scancode);
+boolean IN_KeyHit(int scancode);
+void IN_PressKey(int scancode);
+void IN_ConsumeKey(int scancode);
+char IN_GetKeyChar(int scancode);
+SDL_Keycode IN_Keycode(int scancode);
+boolean IN_KeycodePressed(SDL_Keycode key);
+void IN_WaitKeyRelease(int scancode);
+boolean IN_NextInput(keyinput_t *input);
 void IN_PumpEvents(void);
 void QueueLetterInput(void);
 

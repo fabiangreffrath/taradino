@@ -86,4 +86,8 @@ static inline void PutScaledPixel(byte *base, int x, int y, byte color)
 	}
 }
 
+#include <SDL3/SDL_video.h>
+
+SDL_Window *VL_GetVideoWindow(void);
+
 #endif

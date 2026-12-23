@@ -1530,7 +1530,7 @@ void RotatePlane(void)
 {
 	SetupMenuBuf();
 
-	while (!(Keyboard[0x01]))
+	while (!(IN_KeyPressed(0x01)))
 	{
 		RefreshMenuBuf(100);
 		SetAlternateMenuBuf();

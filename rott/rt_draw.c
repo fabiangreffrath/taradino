@@ -2611,7 +2611,7 @@ void ThreeDRefresh(void)
 	DrawMessages();
 	bufferofs += screenofs;
 
-	if (((GamePaused == true) && (!Keyboard[sc_LShift])) ||
+	if (((GamePaused == true) && (!IN_KeyPressed(sc_LShift))) ||
 		(controlupdatestarted == 0))
 		DrawPause();
 
@@ -3079,7 +3079,7 @@ void ApogeeTitle(void)
 		y += dy * tics;
 		anglex += danglex * tics;
 		time -= tics;
-		if ((LastScan) || IN_GetMouseButtons())
+		if ((IN_LastKey()) || IN_GetMouseButtons())
 			goto apogeeexit;
 	}
 	CalcTics();
@@ -3091,7 +3091,7 @@ void ApogeeTitle(void)
 	while (MU_SongPlaying())
 	{
 		IN_PumpEvents();
-		if ((LastScan) || IN_GetMouseButtons())
+		if ((IN_LastKey()) || IN_GetMouseButtons())
 			goto apogeeexit;
 	}
 
@@ -3124,7 +3124,7 @@ void DopefishTitle(void)
 		DrawPositionedScaledSprite(160, 100, shapenum, height, 0);
 		FlipPage();
 		CalcTics();
-		if ((LastScan) || IN_GetMouseButtons())
+		if ((IN_LastKey()) || IN_GetMouseButtons())
 			break;
 	}
 	SD_Play(SD_DOPEFISHSND);
@@ -3138,7 +3138,7 @@ void DopefishTitle(void)
 		FlipPage();
 		VL_CopyPlanarPage((byte *)displayofs, (byte *)bufferofs);
 		CalcTics();
-		if ((LastScan) || IN_GetMouseButtons())
+		if ((IN_LastKey()) || IN_GetMouseButtons())
 			break;
 	}
 	SD_Play(SD_DOPEFISHSND);
@@ -3168,7 +3168,7 @@ void RotationFun(void)
 
 	CalcTics();
 	CalcTics();
-	while (!Keyboard[sc_Escape])
+	while (!IN_KeyPressed(sc_Escape))
 	{
 		IN_UpdateKeyboard();
 		DrawRotatedScreen(160, 100, (byte *)bufferofs, angle, scale, 0);
@@ -3189,7 +3189,7 @@ void RotationFun(void)
 	}
 	CalcTics();
 	CalcTics();
-	Keyboard[sc_Escape] = 0;
+	IN_ConsumeKey(sc_Escape);
 
 	ShutdownRotateBuffer();
 }
@@ -3398,7 +3398,7 @@ void WarpString(int x, int y, int endx, int endy, int time, byte *back,
 	int cx;
 	int cy;
 
-	LastScan = 0;
+	IN_ClearLastKey();
 
 	dx = ((endx - x) << 16) / time;
 	dy = ((endy - y) << 16) / time;
@@ -3418,7 +3418,7 @@ void WarpString(int x, int y, int endx, int endy, int time, byte *back,
 		cx += dx * tics;
 		cy += dy * tics;
 		time -= tics;
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 	}
 
@@ -3447,7 +3447,7 @@ void WarpSprite(int x, int y, int endx, int endy, int time, byte *back,
 	int cx;
 	int cy;
 
-	LastScan = 0;
+	IN_ClearLastKey();
 
 	dx = ((endx - x) << 16) / time;
 	dy = ((endy - y) << 16) / time;
@@ -3465,7 +3465,7 @@ void WarpSprite(int x, int y, int endx, int endy, int time, byte *back,
 		cx += dx * tics;
 		cy += dy * tics;
 		time -= tics;
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 	}
 }
@@ -3592,7 +3592,7 @@ static void DoSharewareEndCinematic(void)
 
 	WarpSprite(160, -100, 160, 100, (VBLCOUNTER * 3), bkgnd,
 			   W_GetNumForName("youwin"));
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		goto fadelogo;
 
 	I_Delay(30);
@@ -3608,16 +3608,16 @@ fadelogo:
 
 	WarpSprite(160, 250, 160, 100, (VBLCOUNTER * 3), bkgnd,
 			   W_GetNumForName("wrldsafe"));
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		goto fadeworld;
 
 	I_Delay(10);
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		goto fadeworld;
 
 	WarpSprite(160, 100, 160, -50, (VBLCOUNTER * 3), bkgnd,
 			   W_GetNumForName("wrldsafe"));
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		goto fadeworld;
 
 	I_Delay(20);
@@ -3661,7 +3661,7 @@ fadeworld:
 
 	// CurrentFont = (font_t *)W_CacheLumpName ("newfnt1", PU_CACHE);
 	CurrentFont = smallfont;
-	LastScan = 0;
+	IN_ClearLastKey();
 
 	for (i = 0; i < NUMENDMESSAGES; i++)
 	{
@@ -3669,7 +3669,7 @@ fadeworld:
 			I_Delay(50);
 
 		US_MeasureStr(&width, &height, "%s", &(EndCinematicText[i][0]));
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 
 		x = (320 - width) >> 1;
@@ -3678,23 +3678,23 @@ fadeworld:
 		time2 = VBLCOUNTER * 4 - time1;
 
 		WarpString(x, 250, x, y - 50, time1, bkgnd, EndCinematicText[i]);
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 		I_Delay(40);
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 
 		if (i <= 3)
 			I_Delay(40);
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 
 		WarpString(x, y - 50, x, -50, time2, bkgnd, EndCinematicText[i]);
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 	}
 
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		goto finalfade;
 
 	sky = W_CacheLumpNum(W_GetNumForName("SKYSTART") + 2, PU_CACHE, CvtNull, 1);
@@ -3730,12 +3730,12 @@ fadeworld:
 	shape = W_GetNumForName("robogrd3");
 	PrepareBackground(bkgnd);
 	WarpSprite(420, 100, 300, 100, VBLCOUNTER * 3, bkgnd, shape);
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		goto finalfade;
 
 	PrepareBackground(bkgnd);
 	WarpString(200, 80, 200, 80, VBLCOUNTER * 3, bkgnd, "Am I late?");
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		goto finalfade;
 
 	I_Delay(20);
@@ -3745,7 +3745,7 @@ finalfade:
 	VL_ClearVideo(0);
 	I_Delay(10);
 
-	if (LastScan == 0)
+	if (IN_LastKey() == 0)
 	{
 		US_MeasureStr(&width, &height, "%s", NextGameString1);
 		x = (320 - width) >> 1;
@@ -4074,7 +4074,7 @@ void ScrollString(int cy, char *string, byte *bkgnd, int scrolltime,
 	int width, height;
 	int time1, time2;
 
-	LastScan = 0;
+	IN_ClearLastKey();
 	US_MeasureStr(&width, &height, "%s", string);
 
 	x = (320 - width) >> 1;
@@ -4084,12 +4084,12 @@ void ScrollString(int cy, char *string, byte *bkgnd, int scrolltime,
 
 	WarpString(x, 210, x, y, time1, bkgnd, string);
 
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		return;
 
 	I_Delay(pausetime);
 
-	if (LastScan != 0)
+	if (IN_LastKey() != 0)
 		return;
 
 	WarpString(x, y, x, -10 - height, time2, bkgnd, string);
@@ -4099,7 +4099,7 @@ void DoBurningCastle(void)
 {
 	byte *back;
 
-	LastScan = 0;
+	IN_ClearLastKey();
 	VL_ClearVideo(0);
 	back = SafeMalloc(screensize);
 
@@ -4233,7 +4233,7 @@ void DoSanNicolas(void)
 {
 	byte pal[768];
 
-	LastScan = 0;
+	IN_ClearLastKey();
 	VL_ClearVideo(0);
 	DrawNormalSprite(0, 16, W_GetNumForName("nicolas"));
 	DrawNormalSprite(10, 200 - 58, W_GetNumForName("budgcut"));
@@ -4297,7 +4297,7 @@ void DoYouWin(void)
 	byte *back;
 
 	back = SafeMalloc(screensize);
-	LastScan = 0;
+	IN_ClearLastKey();
 	VL_ClearVideo(0);
 	pic = (pic_t *)W_CacheLumpNum(W_GetNumForName("mmbk"), PU_CACHE, Cvt_pic_t,
 								  1);
@@ -4319,7 +4319,7 @@ void DoFinalEnd(void)
 	byte *back;
 
 	back = SafeMalloc(screensize);
-	LastScan = 0;
+	IN_ClearLastKey();
 	VL_ClearVideo(0);
 	pic = (pic_t *)W_CacheLumpNum(W_GetNumForName("mmbk"), PU_CACHE, Cvt_pic_t,
 								  1);
@@ -4686,7 +4686,7 @@ void DoEndCinematic(void)
 		PlayerQuestionScreen();
 		DIPCredits();
 		DoYouWin();
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 		{
 			IN_UpdateKeyboard();
 			return;
@@ -4833,7 +4833,7 @@ void WarpCreditString(int time, byte *back, int num, CreditType *Credits)
 	int height;
 	boolean soundplayed;
 
-	LastScan = 0;
+	IN_ClearLastKey();
 
 	if (Credits[num].font == 0)
 		CurrentFont = smallfont;
@@ -4886,7 +4886,7 @@ void WarpCreditString(int time, byte *back, int num, CreditType *Credits)
 		CalcTics();
 		cy += dy * tics;
 		time -= tics;
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 	}
 }
@@ -4919,7 +4919,7 @@ void DoCreditScreen(void)
 		WarpCreditString(time, bkgnd, i, FirstCredits);
 		IN_PumpEvents();
 		//      SD_Play ( SD_EXPLODESND );
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 	}
 	i = NUMFIRSTCREDITMESSAGES;
@@ -4938,7 +4938,7 @@ void DoCreditScreen(void)
 		WarpCreditString(time, bkgnd, i, SecondCredits);
 		IN_PumpEvents();
 		//      SD_Play ( SD_EXPLODESND );
-		if (LastScan != 0)
+		if (IN_LastKey() != 0)
 			break;
 	}
 	i = NUMSECONDCREDITMESSAGES;

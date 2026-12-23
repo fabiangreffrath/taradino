@@ -877,8 +877,7 @@ void DoMap(int cx, int cy)
 
 	done = false;
 
-	while (Keyboard[sc_Tab])
-		IN_UpdateKeyboard();
+	IN_WaitKeyRelease(sc_Tab);
 
 	x = (cx - (xscale >> 1)) << 16;
 	y = (cy - (yscale >> 1)) << 16;
@@ -892,15 +891,15 @@ void DoMap(int cx, int cy)
 	while (done == false)
 	{
 		IN_UpdateKeyboard();
-		if ((Keyboard[sc_Tab]) || (Keyboard[sc_Escape]))
+		if ((IN_KeyPressed(sc_Tab)) || (IN_KeyPressed(sc_Escape)))
 		{
-			if (Keyboard[sc_Tab])
+			if (IN_KeyPressed(sc_Tab))
 				quitkey = sc_Tab;
 			else
 				quitkey = sc_Escape;
 			done = true;
 		}
-		if (Keyboard[sc_Home])
+		if (IN_KeyPressed(sc_Home))
 		{
 			x = (cx - (xscale >> 1)) << 16;
 			y = (cy - (yscale >> 1)) << 16;
@@ -919,45 +918,39 @@ void DoMap(int cx, int cy)
 			AnimateWalls();
 		}
 		ReadAnyControl(&control);
-		if ((Keyboard[sc_PgUp]) || (Keyboard[sc_Plus]) || (control.button1))
+		if ((IN_KeyPressed(sc_PgUp)) || (IN_KeyPressed(sc_Plus)) ||
+			(control.button1))
 		{
 			ChangeMapScale(&x, &y, mapscale + 1);
-			while (Keyboard[sc_PgUp])
-				IN_UpdateKeyboard();
-			while (Keyboard[sc_Plus])
-				IN_UpdateKeyboard();
+			IN_WaitKeyRelease(sc_PgUp);
+			IN_WaitKeyRelease(sc_Plus);
 			while (control.button1)
 				ReadAnyControl(&control);
 		}
-		if ((Keyboard[sc_PgDn]) || (Keyboard[sc_Minus]) || (control.button0))
+		if ((IN_KeyPressed(sc_PgDn)) || (IN_KeyPressed(sc_Minus)) ||
+			(control.button0))
 		{
 			ChangeMapScale(&x, &y, mapscale - 1);
-			while (Keyboard[sc_PgDn])
-				IN_UpdateKeyboard();
-			while (Keyboard[sc_Minus])
-				IN_UpdateKeyboard();
+			IN_WaitKeyRelease(sc_PgDn);
+			IN_WaitKeyRelease(sc_Minus);
 			while (control.button0)
 				ReadAnyControl(&control);
 		}
-		if (Keystate[sc_CapsLock] && Keystate[sc_X])
+		if (IN_KeyDown(sc_CapsLock) && IN_KeyHit(sc_X))
 		{
 			SaveScreen(true);
-			while (Keystate[sc_X])
-				IN_UpdateKeyboard();
 		}
-		if (Keyboard[sc_Comma])
+		if (IN_KeyPressed(sc_Comma))
 		{
 			if (mapcolor > 0)
 				mapcolor--;
-			while (Keyboard[sc_Comma])
-				IN_UpdateKeyboard();
+			IN_WaitKeyRelease(sc_Comma);
 		}
-		if (Keyboard[sc_Period])
+		if (IN_KeyPressed(sc_Period))
 		{
 			if (mapcolor < 15)
 				mapcolor++;
-			while (Keyboard[sc_Period])
-				IN_UpdateKeyboard();
+			IN_WaitKeyRelease(sc_Period);
 		}
 		if (mapscale != FULLMAP_SCALE)
 		{
@@ -986,12 +979,11 @@ void DoMap(int cx, int cy)
 
 	if (playstate == ex_stillplaying)
 		RestoreGameScreen();
-	while (Keyboard[quitkey])
-		IN_UpdateKeyboard();
+	IN_WaitKeyRelease(quitkey);
 
-	LastScan = 0;
-	Keyboard[sc_Escape] = 0;
-	Keyboard[sc_Tab] = 0;
+	IN_ClearLastKey();
+	IN_ConsumeKey(sc_Escape);
+	IN_ConsumeKey(sc_Tab);
 
 	ShutdownMapper();
 

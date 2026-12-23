@@ -38,56 +38,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 // Global Variables
 
-int Keyboard[MAXKEYBOARDSCAN];
-int KeyboardQueue[KEYQMAX];
-int Keystate[MAXKEYBOARDSCAN];
-int Keyhead;
-int Keytail;
 
 boolean PausePressed = false;
 boolean PanicPressed = false;
-
-const int ASCIINames[] = // Unshifted ASCII for scan codes
-	{
-		//       0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
-		0,	 27,  '1', '2', '3', '4', '5', '6',
-		'7', '8', '9', '0', '-', '=', 8,   9, // 0
-		'q', 'w', 'e', 'r', 't', 'y', 'u', 'i',
-		'o', 'p', '[', ']', 13,	 0,	  'a', 's', // 1
-		'd', 'f', 'g', 'h', 'j', 'k', 'l', ';',
-		39,	 '`', 0,   92,	'z', 'x', 'c', 'v', // 2
-		'b', 'n', 'm', ',', '.', '/', 0,   '*',
-		0,	 ' ', 0,   0,	0,	 0,	  0,   0, // 3
-		0,	 0,	  0,   0,	0,	 0,	  0,   '7',
-		'8', '9', '-', '4', '5', '6', '+', '1', // 4
-		'2', '3', '0', 127, 0,	 0,	  0,   0,
-		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 5
-		0,	 0,	  0,   0,	0,	 0,	  0,   0,
-		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 6
-		0,	 0,	  0,   0,	0,	 0,	  0,   0,
-		0,	 0,	  0,   0,	0,	 0,	  0,   0 // 7
-	};
-
-const int ShiftNames[] = // Shifted ASCII for scan codes
-	{
-		//       0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
-		0,	 27,  '!', '@', '#', '$', '%', '^',
-		'&', '*', '(', ')', '_', '+', 8,   9, // 0
-		'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I',
-		'O', 'P', '{', '}', 13,	 0,	  'A', 'S', // 1
-		'D', 'F', 'G', 'H', 'J', 'K', 'L', ':',
-		34,	 '~', 0,   '|', 'Z', 'X', 'C', 'V', // 2
-		'B', 'N', 'M', '<', '>', '?', 0,   '*',
-		0,	 ' ', 0,   0,	0,	 0,	  0,   0, // 3
-		0,	 0,	  0,   0,	0,	 0,	  0,   '7',
-		'8', '9', '-', '4', '5', '6', '+', '1', // 4
-		'2', '3', '0', 127, 0,	 0,	  0,   0,
-		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 5
-		0,	 0,	  0,   0,	0,	 0,	  0,   0,
-		0,	 0,	  0,   0,	0,	 0,	  0,   0, // 6
-		0,	 0,	  0,   0,	0,	 0,	  0,   0,
-		0,	 0,	  0,   0,	0,	 0,	  0,   0 // 7
-	};
 
 #include <SDL3/SDL.h>
 
@@ -132,7 +85,8 @@ void I_Delay(int delay)
 	delay = (VBLCOUNTER * delay) / 10;
 	IN_ClearKeysDown();
 	time = GetTicCount();
-	while (!LastScan && !IN_GetMouseButtons() && GetTicCount() < time + delay)
+	while (!IN_LastKey() && !IN_GetMouseButtons() &&
+		   GetTicCount() < time + delay)
 	{
 		IN_UpdateKeyboard();
 	}
