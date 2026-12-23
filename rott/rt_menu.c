@@ -2300,11 +2300,9 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 			DisplayInfo(0);
 		}
 
-		if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_X))
+		if (IN_KeyDown(sc_CapsLock) && IN_KeyHit(sc_X))
 		{
 			SaveScreen(true);
-			while (IN_KeyDown(sc_X))
-				IN_UpdateKeyboard();
 		}
 		else if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_Q))
 			Error("Insta-Menu Quit!\n");

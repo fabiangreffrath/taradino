@@ -76,6 +76,7 @@ ModemMessage RTMSG;
 // A key is down while it is held, and pressed until the game consumes it.
 static boolean keypressed[MAXKEYBOARDSCAN];
 static boolean keydown[MAXKEYBOARDSCAN];
+static boolean keyhit[MAXKEYBOARDSCAN];
 static SDL_Keycode keycodes[MAXKEYBOARDSCAN];
 
 // Key presses and typed characters which have not been read yet.
@@ -316,6 +317,7 @@ static void SwallowKey(const int scancode)
 {
 	keypressed[scancode] = 0;
 	keydown[scancode] = 0;
+	keyhit[scancode] = false;
 }
 
 static int sdl_key_filter(const SDL_Event *event)
@@ -358,6 +360,11 @@ static int sdl_key_filter(const SDL_Event *event)
 	}
 
 	keypressed[k] = keydown[k] = event->key.down;
+
+	if (!event->key.down)
+		keyhit[k] = false;
+	else if (!event->key.repeat)
+		keyhit[k] = true;
 
 	if (event->key.down)
 	{
@@ -738,6 +745,7 @@ void IN_ClearKeysDown(void)
 {
 	lastscan = sc_None;
 	memset(keypressed, 0, sizeof(keypressed));
+	memset(keyhit, 0, sizeof(keyhit));
 	keyhead = keytail;
 }
 
@@ -951,6 +959,17 @@ boolean IN_KeyPressed(int scancode)
 	return keypressed[scancode];
 }
 
+// Return true only once for each press of a key, ignoring key repeat.
+boolean IN_KeyHit(int scancode)
+{
+	if (!keyhit[scancode])
+		return false;
+
+	IN_ConsumeKey(scancode);
+
+	return true;
+}
+
 void IN_PressKey(int scancode)
 {
 	keypressed[scancode] = true;
@@ -959,6 +978,7 @@ void IN_PressKey(int scancode)
 void IN_ConsumeKey(int scancode)
 {
 	keypressed[scancode] = false;
+	keyhit[scancode] = false;
 }
 
 // Consume all keys but Shift, after a character has been typed.

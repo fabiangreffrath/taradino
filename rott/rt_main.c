@@ -1870,7 +1870,7 @@ void CheckRemoteRidicule(int scancode)
 			num = 3;
 			break;
 		case sc_F5:
-			if (!IN_KeyPressed(sc_RShift))
+			if (!IN_KeyDown(sc_RShift))
 			{
 				num = 4;
 			}
@@ -1879,7 +1879,7 @@ void CheckRemoteRidicule(int scancode)
 			num = 5;
 			break;
 		case sc_F7:
-			if (!IN_KeyPressed(sc_RShift))
+			if (!IN_KeyDown(sc_RShift))
 			{
 				num = 6;
 			}
@@ -1921,7 +1921,7 @@ void PollKeyboard(void)
 	if (!BATTLEMODE)
 	{
 		CheckDebug();
-		if ((IN_KeyPressed(sc_CapsLock)) && (DebugOk))
+		if ((IN_KeyDown(sc_CapsLock)) && (DebugOk))
 		{
 			DebugKeys();
 		}
@@ -2040,10 +2040,8 @@ void PollKeyboard(void)
 		}
 
 		// Set detail
-		if ((IN_KeyPressed(sc_F5)) &&
-			((!BATTLEMODE) || (IN_KeyPressed(sc_RShift))))
+		if ((!BATTLEMODE || IN_KeyDown(sc_RShift)) && IN_KeyHit(sc_F5))
 		{
-			IN_ConsumeKey(sc_F5);
 			IN_ClearLastKey();
 			DetailLevel++;
 			if (DetailLevel > 2)
@@ -2070,10 +2068,8 @@ void PollKeyboard(void)
 
 		// Turn messages on/off
 
-		if ((IN_KeyPressed(sc_F7)) &&
-			((!BATTLEMODE) || (IN_KeyPressed(sc_RShift))))
+		if ((!BATTLEMODE || IN_KeyDown(sc_RShift)) && IN_KeyHit(sc_F7))
 		{
-			IN_ConsumeKey(sc_F7);
 			IN_ClearLastKey();
 			MessagesEnabled = !MessagesEnabled;
 			if (!MessagesEnabled)
@@ -2086,10 +2082,9 @@ void PollKeyboard(void)
 			}
 		}
 
-		if ((IN_KeyPressed(sc_F6)) && (!BATTLEMODE))
+		if (!BATTLEMODE && IN_KeyHit(sc_F6))
 		{
-			IN_ConsumeKey(sc_F6);
-			if (IN_KeyPressed(sc_RShift))
+			if (IN_KeyDown(sc_RShift))
 			{
 				ShutdownClientControls();
 				UndoQuickSaveGame();
@@ -2122,7 +2117,7 @@ void PollKeyboard(void)
 		// #endif
 
 		// Gamma correction
-		if (IN_KeyPressed(sc_F11))
+		if (IN_KeyHit(sc_F11))
 		{
 			char str[50] = "Gamma Correction Level ";
 			char str2[10];
@@ -2136,13 +2131,11 @@ void PollKeyboard(void)
 			itoa(gammaindex, str2, 10);
 			strcat(str, str2);
 			AddMessage(str, MSG_SYSTEM);
-
-			IN_WaitKeyRelease(sc_F11);
 		}
 		// Increase volume
 		if (IN_KeyPressed(sc_CloseBracket))
 		{
-			if (IN_KeyPressed(sc_RShift))
+			if (IN_KeyDown(sc_RShift))
 			{
 				char str[50] = "Music Volume Level ";
 				char str2[10];
@@ -2177,7 +2170,7 @@ void PollKeyboard(void)
 		// Decrease volume
 		if (IN_KeyPressed(sc_OpenBracket))
 		{
-			if (IN_KeyPressed(sc_RShift))
+			if (IN_KeyDown(sc_RShift))
 			{
 				char str[50] = "Music Volume Level ";
 				char str2[10];
@@ -2208,11 +2201,9 @@ void PollKeyboard(void)
 				AddMessage(str, MSG_SYSTEM);
 			}
 		}
-		else if (IN_KeyDown(sc_Alt) && IN_KeyDown(sc_C))
+		else if (IN_KeyDown(sc_Alt) && IN_KeyHit(sc_C))
 		{
 			SaveScreen(false);
-			while (IN_KeyDown(sc_C))
-				IN_UpdateKeyboard();
 		}
 	}
 }

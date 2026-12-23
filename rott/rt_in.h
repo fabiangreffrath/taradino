@@ -163,6 +163,7 @@ void IN_SetLastKey(int scancode);
 void IN_ClearLastKey(void);
 boolean IN_KeyDown(int scancode);
 boolean IN_KeyPressed(int scancode);
+boolean IN_KeyHit(int scancode);
 void IN_PressKey(int scancode);
 void IN_ConsumeKey(int scancode);
 char IN_GetKeyChar(int scancode);

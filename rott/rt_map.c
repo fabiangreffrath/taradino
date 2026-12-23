@@ -936,11 +936,9 @@ void DoMap(int cx, int cy)
 			while (control.button0)
 				ReadAnyControl(&control);
 		}
-		if (IN_KeyDown(sc_CapsLock) && IN_KeyDown(sc_X))
+		if (IN_KeyDown(sc_CapsLock) && IN_KeyHit(sc_X))
 		{
 			SaveScreen(true);
-			while (IN_KeyDown(sc_X))
-				IN_UpdateKeyboard();
 		}
 		if (IN_KeyPressed(sc_Comma))
 		{
