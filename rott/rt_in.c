@@ -91,143 +91,120 @@ extern boolean sdl_fullscreen;
 //
 //****************************************************************************]
 
-#define SCANCODE_TO_KEYS_ARRAY \
-	{ 0, \
-	  0, \
-	  0, \
-	  0, \
-	  sc_A, \
-	  sc_B, \
-	  sc_C, \
-	  sc_D, \
-	  sc_E, \
-	  sc_F, \
-	  sc_G, \
-	  sc_H, \
-	  sc_I, \
-	  sc_J, \
-	  sc_K, \
-	  sc_L, \
-	  sc_M, \
-	  sc_N, \
-	  sc_O, \
-	  sc_P, \
-	  sc_Q, \
-	  sc_R, \
-	  sc_S, \
-	  sc_T, \
-	  sc_U, \
-	  sc_V, \
-	  sc_W, \
-	  sc_X, \
-	  sc_Y, \
-	  sc_Z, \
-	  sc_1, \
-	  sc_2, \
-	  sc_3, \
-	  sc_4, \
-	  sc_5, \
-	  sc_6, \
-	  sc_7, \
-	  sc_8, \
-	  sc_9, \
-	  sc_0, \
-	  sc_Return, \
-	  sc_Escape, \
-	  sc_BackSpace, \
-	  sc_Tab, \
-	  sc_Space, \
-	  sc_Minus, \
-	  sc_Equals, \
-	  sc_OpenBracket, \
-	  sc_CloseBracket, \
-	  0x2B, \
-	  0, \
-	  0x27, \
-	  0x28, \
-	  0x29, \
-	  sc_Comma, \
-	  sc_Period, \
-	  0x35, \
-	  sc_CapsLock, \
-	  sc_F1, \
-	  sc_F2, \
-	  sc_F3, \
-	  sc_F4, \
-	  sc_F5, \
-	  sc_F6, \
-	  sc_F7, \
-	  sc_F8, \
-	  sc_F9, \
-	  sc_F10, \
-	  sc_F11, \
-	  sc_F12, \
-	  sc_PrintScreen, \
-	  0x46, \
-	  sc_Pause, \
-	  sc_Insert, \
-	  sc_Home, \
-	  sc_PgUp, \
-	  sc_Delete, \
-	  sc_End, \
-	  sc_PgDn, \
-	  sc_RightArrow, \
-	  sc_LeftArrow, \
-	  sc_DownArrow, \
-	  sc_UpArrow, \
-	  0x45, \
-	  0x35, \
-	  0x37, \
-	  sc_Minus, \
-	  sc_Plus, \
-	  sc_Return, \
-	  sc_End, \
-	  sc_DownArrow, \
-	  sc_PgDn, \
-	  sc_LeftArrow, \
-	  0x4c, \
-	  sc_RightArrow, \
-	  sc_Home, \
-	  sc_UpArrow, \
-	  sc_PgUp, \
-	  sc_Insert, \
-	  sc_Period, \
-	  0, \
-	  0, \
-	  0, \
-	  sc_Equals, \
-	  sc_F13, \
-	  sc_F14 }
-
-static const int scancode_translate_table[] = SCANCODE_TO_KEYS_ARRAY;
+// DOS scan codes by SDL scan code, keys without an entry are ignored.
+static const int scancode_translate_table[] = {
+	[SDL_SCANCODE_A] = sc_A,
+	[SDL_SCANCODE_B] = sc_B,
+	[SDL_SCANCODE_C] = sc_C,
+	[SDL_SCANCODE_D] = sc_D,
+	[SDL_SCANCODE_E] = sc_E,
+	[SDL_SCANCODE_F] = sc_F,
+	[SDL_SCANCODE_G] = sc_G,
+	[SDL_SCANCODE_H] = sc_H,
+	[SDL_SCANCODE_I] = sc_I,
+	[SDL_SCANCODE_J] = sc_J,
+	[SDL_SCANCODE_K] = sc_K,
+	[SDL_SCANCODE_L] = sc_L,
+	[SDL_SCANCODE_M] = sc_M,
+	[SDL_SCANCODE_N] = sc_N,
+	[SDL_SCANCODE_O] = sc_O,
+	[SDL_SCANCODE_P] = sc_P,
+	[SDL_SCANCODE_Q] = sc_Q,
+	[SDL_SCANCODE_R] = sc_R,
+	[SDL_SCANCODE_S] = sc_S,
+	[SDL_SCANCODE_T] = sc_T,
+	[SDL_SCANCODE_U] = sc_U,
+	[SDL_SCANCODE_V] = sc_V,
+	[SDL_SCANCODE_W] = sc_W,
+	[SDL_SCANCODE_X] = sc_X,
+	[SDL_SCANCODE_Y] = sc_Y,
+	[SDL_SCANCODE_Z] = sc_Z,
+	[SDL_SCANCODE_1] = sc_1,
+	[SDL_SCANCODE_2] = sc_2,
+	[SDL_SCANCODE_3] = sc_3,
+	[SDL_SCANCODE_4] = sc_4,
+	[SDL_SCANCODE_5] = sc_5,
+	[SDL_SCANCODE_6] = sc_6,
+	[SDL_SCANCODE_7] = sc_7,
+	[SDL_SCANCODE_8] = sc_8,
+	[SDL_SCANCODE_9] = sc_9,
+	[SDL_SCANCODE_0] = sc_0,
+	[SDL_SCANCODE_RETURN] = sc_Return,
+	[SDL_SCANCODE_ESCAPE] = sc_Escape,
+	[SDL_SCANCODE_BACKSPACE] = sc_BackSpace,
+	[SDL_SCANCODE_TAB] = sc_Tab,
+	[SDL_SCANCODE_SPACE] = sc_Space,
+	[SDL_SCANCODE_MINUS] = sc_Minus,
+	[SDL_SCANCODE_EQUALS] = sc_Equals,
+	[SDL_SCANCODE_LEFTBRACKET] = sc_OpenBracket,
+	[SDL_SCANCODE_RIGHTBRACKET] = sc_CloseBracket,
+	[SDL_SCANCODE_BACKSLASH] = 0x2B,
+	[SDL_SCANCODE_SEMICOLON] = 0x27,
+	[SDL_SCANCODE_APOSTROPHE] = 0x28,
+	[SDL_SCANCODE_GRAVE] = 0x29,
+	[SDL_SCANCODE_COMMA] = sc_Comma,
+	[SDL_SCANCODE_PERIOD] = sc_Period,
+	[SDL_SCANCODE_SLASH] = 0x35,
+	[SDL_SCANCODE_CAPSLOCK] = sc_CapsLock,
+	[SDL_SCANCODE_F1] = sc_F1,
+	[SDL_SCANCODE_F2] = sc_F2,
+	[SDL_SCANCODE_F3] = sc_F3,
+	[SDL_SCANCODE_F4] = sc_F4,
+	[SDL_SCANCODE_F5] = sc_F5,
+	[SDL_SCANCODE_F6] = sc_F6,
+	[SDL_SCANCODE_F7] = sc_F7,
+	[SDL_SCANCODE_F8] = sc_F8,
+	[SDL_SCANCODE_F9] = sc_F9,
+	[SDL_SCANCODE_F10] = sc_F10,
+	[SDL_SCANCODE_F11] = sc_F11,
+	[SDL_SCANCODE_F12] = sc_F12,
+	[SDL_SCANCODE_PRINTSCREEN] = sc_PrintScreen,
+	[SDL_SCANCODE_SCROLLLOCK] = 0x46,
+	[SDL_SCANCODE_PAUSE] = sc_Pause,
+	[SDL_SCANCODE_INSERT] = sc_Insert,
+	[SDL_SCANCODE_HOME] = sc_Home,
+	[SDL_SCANCODE_PAGEUP] = sc_PgUp,
+	[SDL_SCANCODE_DELETE] = sc_Delete,
+	[SDL_SCANCODE_END] = sc_End,
+	[SDL_SCANCODE_PAGEDOWN] = sc_PgDn,
+	[SDL_SCANCODE_RIGHT] = sc_RightArrow,
+	[SDL_SCANCODE_LEFT] = sc_LeftArrow,
+	[SDL_SCANCODE_DOWN] = sc_DownArrow,
+	[SDL_SCANCODE_UP] = sc_UpArrow,
+	[SDL_SCANCODE_NUMLOCKCLEAR] = 0x45,
+	[SDL_SCANCODE_KP_DIVIDE] = 0x35,
+	[SDL_SCANCODE_KP_MULTIPLY] = 0x37,
+	[SDL_SCANCODE_KP_MINUS] = sc_Minus,
+	[SDL_SCANCODE_KP_PLUS] = sc_Plus,
+	[SDL_SCANCODE_KP_ENTER] = sc_Return,
+	[SDL_SCANCODE_KP_1] = sc_End,
+	[SDL_SCANCODE_KP_2] = sc_DownArrow,
+	[SDL_SCANCODE_KP_3] = sc_PgDn,
+	[SDL_SCANCODE_KP_4] = sc_LeftArrow,
+	[SDL_SCANCODE_KP_5] = 0x4c,
+	[SDL_SCANCODE_KP_6] = sc_RightArrow,
+	[SDL_SCANCODE_KP_7] = sc_Home,
+	[SDL_SCANCODE_KP_8] = sc_UpArrow,
+	[SDL_SCANCODE_KP_9] = sc_PgUp,
+	[SDL_SCANCODE_KP_0] = sc_Insert,
+	[SDL_SCANCODE_KP_PERIOD] = sc_Period,
+	[SDL_SCANCODE_KP_EQUALS] = sc_Equals,
+	[SDL_SCANCODE_F13] = sc_F13,
+	[SDL_SCANCODE_F14] = sc_F14,
+	[SDL_SCANCODE_LCTRL] = sc_Control,
+	[SDL_SCANCODE_RCTRL] = sc_Control,
+	[SDL_SCANCODE_LSHIFT] = sc_LShift,
+	[SDL_SCANCODE_RSHIFT] = sc_RShift,
+	[SDL_SCANCODE_LALT] = sc_Alt,
+	[SDL_SCANCODE_RALT] = sc_Alt,
+};
 
 static int GetScancode(const int scancode)
 {
-	switch (scancode)
-	{
-		case SDL_SCANCODE_LCTRL:
-		case SDL_SCANCODE_RCTRL:
-			return sc_Control;
+	if (scancode >= 0 && scancode < arrlen(scancode_translate_table))
+		return scancode_translate_table[scancode];
 
-		case SDL_SCANCODE_LSHIFT:
-			return sc_LShift;
-		case SDL_SCANCODE_RSHIFT:
-			return sc_RShift;
-
-		case SDL_SCANCODE_LALT:
-		case SDL_SCANCODE_RALT:
-			return sc_Alt;
-
-		default:
-			if (scancode >= 0 && scancode < arrlen(scancode_translate_table))
-			{
-				return scancode_translate_table[scancode];
-			}
-			else
-			{
-				return 0;
-			}
-	}
+	return 0;
 }
 
 static boolean IN_Started;
