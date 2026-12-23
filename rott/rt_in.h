@@ -118,8 +118,6 @@ extern boolean MousePresent;
 extern int mouseadjustment, mouseadjustment_y, mouseadjustment_y2;
 extern int threshold;
 
-extern boolean Paused;
-
 extern boolean PanicPressed;
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
@@ -138,7 +136,6 @@ void IN_Startup(void);
 void IN_Shutdown(void);
 void IN_ClearKeysDown(void);
 void IN_ReadControl(ControlInfo *info);
-ScanCode IN_WaitForKey(void);
 void IN_StartAck(void);
 boolean IN_CheckAck(void);
 void IN_Ack(void);

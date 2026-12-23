@@ -65,7 +65,6 @@ boolean MousePresent;
 
 //    Global variables
 //
-boolean Paused;
 static int lastscan;
 
 boolean PanicPressed = false;
@@ -757,23 +756,6 @@ void IN_ReadControl(ControlInfo *info)
 	info->button2 = false;
 	info->button3 = false;
 	info->dir = DirTable[((my + 1) * 3) + (mx + 1)];
-}
-
-//******************************************************************************
-//
-// IN_WaitForKey() - Waits for a scan code, then clears lastscan and
-//    returns the scan code
-//
-//******************************************************************************
-
-ScanCode IN_WaitForKey(void)
-{
-	ScanCode result;
-
-	while (!(result = lastscan))
-		IN_PumpEvents();
-	lastscan = 0;
-	return (result);
 }
 
 //******************************************************************************
