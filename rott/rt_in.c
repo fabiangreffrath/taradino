@@ -188,6 +188,7 @@ static const int scancode_translate_table[] = {
 	[SDL_SCANCODE_KP_9] = sc_PgUp,
 	[SDL_SCANCODE_KP_0] = sc_Insert,
 	[SDL_SCANCODE_KP_PERIOD] = sc_Period,
+	[SDL_SCANCODE_NONUSBACKSLASH] = sc_LessGreater,
 	[SDL_SCANCODE_KP_EQUALS] = sc_Equals,
 	[SDL_SCANCODE_F13] = sc_F13,
 	[SDL_SCANCODE_F14] = sc_F14,

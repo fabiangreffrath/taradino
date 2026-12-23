@@ -55,6 +55,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define sc_F8 0x42
 #define sc_F9 0x43
 #define sc_F10 0x44
+#define sc_LessGreater 0x56 // ISO key next to left Shift
 #define sc_F11 0x57
 #define sc_F12 0x58
 #define sc_F13 0x59
