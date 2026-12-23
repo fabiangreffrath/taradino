@@ -80,6 +80,9 @@ static boolean keydown[MAXKEYBOARDSCAN];
 static keyinput_t keyqueue[KEYQMAX];
 static int keyhead, keytail;
 
+// The key which types the next character, sc_None if it has no DOS scan code.
+static int typingkey;
+
 static SDL_Gamepad *gamepad = NULL;
 static unsigned short sdl_mouse_button_mask = 0;
 static int sdl_mouse_grabbed = 0;
@@ -255,7 +258,7 @@ static void PushText(const char *text)
 	for (; *text; text++)
 	{
 		if (*text >= ' ' && *text <= '~')
-			PushInput(LastScan, *text);
+			PushInput(typingkey, *text);
 	}
 }
 
@@ -292,6 +295,9 @@ static int sdl_key_filter(const SDL_Event *event)
 	} /* if */
 
 	const int k = GetScancode(event->key.scancode);
+
+	if (event->key.down)
+		typingkey = k;
 
 	if (!k) /* No DOS equivalent defined. */
 		return (0);
