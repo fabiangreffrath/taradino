@@ -4405,6 +4405,20 @@ void ResolveMinimumDistance(objtype *heatseeker, objtype *potential_target,
 	}
 }
 
+// Check whether a heat seeker's target, actor or static object, still exists.
+static boolean IsTargetActive(const objtype *target)
+{
+	if (target->which == SPRITE)
+	{
+		const statobj_t *const stat = (const statobj_t *)target;
+
+		return (stat->flags & FL_HEAT) &&
+			   (stat->prevactive || stat->nextactive || stat == firstactivestat);
+	}
+
+	return target->prevactive || target->nextactive;
+}
+
 void HeatSeek(objtype *ob)
 {
 	int xydist;
@@ -4471,7 +4485,7 @@ void HeatSeek(objtype *ob)
 		{
 			tactor = (objtype *)ob->target;
 
-			if ((!tactor->nextactive) && (!tactor->prevactive))
+			if (!IsTargetActive(tactor))
 			{
 				ob->target = NULL;
 				return;
