@@ -389,16 +389,25 @@ static int root_sdl_event_filter(SDL_Event *event)
 		case SDL_EVENT_MOUSE_WHEEL: {
 			SDL_Event keyevent;
 
-			if (event->wheel.y > 0)
-			{
-				mwheelsym = SDL_SCANCODE_F13;
-			}
-			else
-			{
-				mwheelsym = SDL_SCANCODE_F14;
-			}
-			// fake key press event
+			if (event->wheel.y == 0) // horizontal scrolling
+				return 0;
+
+			const SDL_Scancode sym =
+				event->wheel.y > 0 ? SDL_SCANCODE_F13 : SDL_SCANCODE_F14;
+
 			SDL_zero(keyevent);
+
+			// release the other direction before it is forgotten
+			if (mwheelsym && mwheelsym != sym)
+			{
+				keyevent.type = SDL_EVENT_KEY_UP;
+				keyevent.key.scancode = mwheelsym;
+				sdl_key_filter(&keyevent);
+			}
+
+			mwheelsym = sym;
+
+			// fake key press event
 			keyevent.type = SDL_EVENT_KEY_DOWN;
 			keyevent.key.scancode = mwheelsym;
 			keyevent.key.down = true;
