@@ -169,7 +169,6 @@ void IN_ConsumeKey(int scancode);
 char IN_GetKeyChar(int scancode);
 SDL_Keycode IN_Keycode(int scancode);
 boolean IN_KeycodePressed(SDL_Keycode key);
-void IN_ConsumeTextKeys(void);
 void IN_WaitKeyRelease(int scancode);
 boolean IN_NextInput(keyinput_t *input);
 void IN_PumpEvents(void);

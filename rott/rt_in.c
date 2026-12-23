@@ -981,17 +981,6 @@ void IN_ConsumeKey(int scancode)
 	keyhit[scancode] = false;
 }
 
-// Consume all keys but Shift, after a character has been typed.
-void IN_ConsumeTextKeys(void)
-{
-	const boolean lshift = keypressed[sc_LShift];
-	const boolean rshift = keypressed[sc_RShift];
-
-	memset(keypressed, 0, sizeof(keypressed));
-	keypressed[sc_LShift] = lshift;
-	keypressed[sc_RShift] = rshift;
-}
-
 void IN_WaitKeyRelease(int scancode)
 {
 	while (keypressed[scancode])

@@ -786,8 +786,6 @@ static boolean LineInput(int x, int y, char *buf, const char *def,
 				s[cursor++] = lastkey;
 				redraw = true;
 
-				IN_ConsumeTextKeys();
-
 				MN_PlayMenuSnd(SD_MOVECURSORSND);
 			}
 		}
