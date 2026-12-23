@@ -67,6 +67,14 @@ typedef enum
 
 typedef byte ScanCode;
 
+// Either a key press (ch is 0) or a typed character, in which case scan is the
+// key pressed last.
+typedef struct
+{
+	int scan;
+	char ch;
+} keyinput_t;
+
 // Bindable gamepad inputs, in the order of buttongamepad[].
 typedef enum
 {
@@ -117,14 +125,12 @@ extern int threshold;
 
 extern boolean Paused;
 extern int LastScan;
-extern char LastASCII;
 extern int LastScan;
 
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
 extern ModemMessage RTMSG;
 
-extern const char ScanChars[128];
 
 //***************************************************************************
 //
@@ -148,7 +154,7 @@ void IN_GetGamepadSticks(int *move, int *strafe, int *turn);
 boolean IN_GamepadInput(gamepadinput_t input);
 byte IN_GamepadButtons(void);
 void IN_UpdateKeyboard(void);
-int IN_InputUpdateKeyboard(void);
+boolean IN_NextInput(keyinput_t *input);
 void IN_PumpEvents(void);
 void QueueLetterInput(void);
 

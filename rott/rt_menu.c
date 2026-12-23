@@ -1463,46 +1463,23 @@ void DrawMenu(CP_iteminfo *item_i, CP_itemtype *items)
 
 //******************************************************************************
 //
-// getASCII () - Gets info from Keyboard.
+// getASCII () - Returns the next typed character, or 0.
 //
 //******************************************************************************
 
 int getASCII(void)
 {
-	int i;
-	int LS;
-	int RS;
-	int returnvalue = 0;
-	int scancode = 0;
+	keyinput_t input;
 
-	IN_UpdateKeyboard();
+	IN_PumpEvents();
 
-	LS = Keyboard[sc_LShift];
-	RS = Keyboard[sc_RShift];
-
-	Keyboard[sc_LShift] = Keyboard[sc_RShift] = 0;
-
-	scancode = 0;
-
-	for (i = 0; i < 127; i++)
-		if (Keyboard[i])
-		{
-			scancode = i;
-			break;
-		}
-
-	if (scancode)
+	while (IN_NextInput(&input))
 	{
-		if (LS || RS)
-			returnvalue = ShiftNames[scancode];
-		else
-			returnvalue = ASCIINames[scancode];
+		if (input.ch)
+			return input.ch;
 	}
 
-	Keyboard[sc_LShift] = LS;
-	Keyboard[sc_RShift] = RS;
-
-	return (returnvalue);
+	return 0;
 }
 
 //******************************************************************************

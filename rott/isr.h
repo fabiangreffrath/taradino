@@ -49,8 +49,6 @@ extern int Keystate[MAXKEYBOARDSCAN]; // Keyboard state array
 
 int GetTicCount(void);
 
-extern const int ASCIINames[]; // Ascii -> scan code conversion
-extern const int ShiftNames[]; // Shifted Ascii->scancode conversion
 extern boolean PausePressed;   // Game paused variable
 extern boolean PanicPressed;   // Panic key variable
 

@@ -637,7 +637,7 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 
 	lasttime = GetTicCount();
 
-	lastkey = getASCII();
+	IN_UpdateKeyboard(); // discard earlier input
 
 	while (!done)
 	{
@@ -649,11 +649,10 @@ boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 		if (cursorvis)
 			USL_XORICursor(x, y, s, cursor, color);
 
-		LastScan = IN_InputUpdateKeyboard();
-		if (Keyboard[sc_LShift] || Keyboard[sc_RShift])
-			lastkey = ShiftNames[LastScan];
-		else
-			lastkey = ASCIINames[LastScan];
+		keyinput_t input = { sc_None, 0 };
+		IN_NextInput(&input);
+		LastScan = input.ch ? sc_None : input.scan;
+		lastkey = input.ch;
 
 		switch (LastScan)
 		{
@@ -909,7 +908,7 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 
 	lasttime = GetTicCount();
 
-	lastkey = getASCII();
+	IN_UpdateKeyboard(); // discard earlier input
 
 	while (!done)
 	{
@@ -921,11 +920,10 @@ boolean US_lineinput(int x, int y, char *buf, const char *def, boolean escok,
 		if (cursorvis)
 			USL_XORICursor(x, y, xx, cursor, color);
 
-		LastScan = IN_InputUpdateKeyboard();
-		if (Keyboard[sc_LShift] || Keyboard[sc_RShift])
-			lastkey = ShiftNames[LastScan];
-		else
-			lastkey = ASCIINames[LastScan];
+		keyinput_t input = { sc_None, 0 };
+		IN_NextInput(&input);
+		LastScan = input.ch ? sc_None : input.scan;
+		lastkey = input.ch;
 
 		switch (LastScan)
 		{

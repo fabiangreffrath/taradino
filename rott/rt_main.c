@@ -1966,6 +1966,7 @@ void PollKeyboard(void)
 		if ((Keyboard[buttonscan[bt_message]]) && (BATTLEMODE))
 		{
 			// Send message to all
+			IN_UpdateKeyboard(); // don't type the message key
 			RTMSG.messageon = true;
 			RTMSG.directed = false;
 			RTMSG.inmenu = false;
@@ -1978,6 +1979,7 @@ void PollKeyboard(void)
 		else if ((Keyboard[buttonscan[bt_directmsg]]) && (BATTLEMODE))
 		{
 			// Send directed message
+			IN_UpdateKeyboard(); // don't type the message key
 			RTMSG.messageon = true;
 			RTMSG.directed = true;
 			RTMSG.inmenu = false;

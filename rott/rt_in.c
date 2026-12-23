@@ -66,46 +66,20 @@ boolean MousePresent;
 //    Global variables
 //
 boolean Paused;
-char LastASCII;
 int LastScan;
 
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
 ModemMessage RTMSG;
 
-// Key presses which have not been read yet, for text input.
-static int keyqueue[KEYQMAX];
+// Key presses and typed characters which have not been read yet.
+static keyinput_t keyqueue[KEYQMAX];
 static int keyhead, keytail;
 
 static SDL_Gamepad *gamepad = NULL;
 static unsigned short sdl_mouse_button_mask = 0;
 static int sdl_mouse_grabbed = 0;
 extern boolean sdl_fullscreen;
-
-//   'q','w','e','r','t','y','u','i','o','p','[',']','\\', 0 ,'a','s',
-
-const char ScanChars[128] = // Scan code names with single chars
-	{ 0,   0,	 '1', '2', '3',	 '4', '5', '6', '7', '8', '9', '0', '-',
-	  '=', 0,	 0,	  'q', 'w',	 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
-	  '[', ']',	 0,	  0,   'a',	 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
-	  ';', '\'', '`', 0,   '\\', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',',
-	  '.', '/',	 0,	  0,   0,	 ' ', 0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 '-', 0,   '5', 0,
-	  '+', 0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	 0,	  0,   0,	 0,	  0,   0,	0,	 0,	  0 };
-
-const char ShiftedScanChars[128] = // Shifted Scan code names with single chars
-	{ 0,   0,	'!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '_', '+', 0,
-	  0,   'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', 0,	0,
-	  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~', 0,   '|', 'Z',
-	  'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0,	0,	 0,	  ' ', 0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	'-',
-	  0,   '5', 0,	 '+', 0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	0,
-	  0,   0,	0,	 0,	  0,   0,	0,	 0 };
 
 //****************************************************************************
 //
@@ -282,26 +256,25 @@ static int sdl_mouse_button_filter(SDL_Event const *event)
 	return (0);
 } /* sdl_mouse_up_filter */
 
-// Append a key press to the queue, dropping the oldest one if it is full.
-static void PushKey(const int scancode)
+// Append to the input queue, dropping the oldest entry if it is full.
+static void PushInput(const int scan, const char ch)
 {
-	keyqueue[keytail] = scancode;
+	keyqueue[keytail] = (keyinput_t){ scan, ch };
 	keytail = (keytail + 1) & (KEYQMAX - 1);
 
 	if (keytail == keyhead)
 		keyhead = (keyhead + 1) & (KEYQMAX - 1);
 }
 
-// Return the oldest unread key press, or sc_None if there is none.
-static int NextKey(void)
+// Queue the printable ASCII characters of a text event, as the fonts have no
+// others.
+static void PushText(const char *text)
 {
-	if (keyhead == keytail)
-		return sc_None;
-
-	const int scancode = keyqueue[keyhead];
-	keyhead = (keyhead + 1) & (KEYQMAX - 1);
-
-	return scancode;
+	for (; *text; text++)
+	{
+		if (*text >= ' ' && *text <= '~')
+			PushInput(LastScan, *text);
+	}
 }
 
 // Hide a key from the game after the message input has used it.
@@ -352,7 +325,7 @@ static int sdl_key_filter(const SDL_Event *event)
 	if (event->key.down)
 	{
 		LastScan = k;
-		PushKey(k);
+		PushInput(k, 0);
 	}
 
 	return (0);
@@ -443,6 +416,9 @@ static int root_sdl_event_filter(SDL_Event *event)
 			keyevent.key.down = true;
 			return (sdl_key_filter(&keyevent));
 		}
+		case SDL_EVENT_TEXT_INPUT:
+			PushText(event->text.text);
+			return 0;
 		case SDL_EVENT_KEY_UP:
 		case SDL_EVENT_KEY_DOWN:
 			return (sdl_key_filter(event));
@@ -715,6 +691,7 @@ void IN_ClearKeysDown(void)
 {
 	LastScan = sc_None;
 	memset((void *)Keyboard, 0, sizeof(Keyboard));
+	keyhead = keytail;
 }
 
 //******************************************************************************
@@ -909,13 +886,19 @@ void IN_UpdateKeyboard(void)
 
 //******************************************************************************
 //
-// IN_InputUpdateKeyboard () - Return the next unread key press
+// IN_NextInput () - Return the oldest unread input, if there is any
 //
 //******************************************************************************
 
-int IN_InputUpdateKeyboard(void)
+boolean IN_NextInput(keyinput_t *input)
 {
-	return NextKey();
+	if (keyhead == keytail)
+		return false;
+
+	*input = keyqueue[keyhead];
+	keyhead = (keyhead + 1) & (KEYQMAX - 1);
+
+	return true;
 }
 
 //******************************************************************************
@@ -926,22 +909,15 @@ int IN_InputUpdateKeyboard(void)
 
 void QueueLetterInput(void)
 {
-	int scancode;
+	keyinput_t input;
 	boolean send = false;
-	char c;
 
 	IN_PumpEvents();
 
-	while ((scancode = NextKey()) != sc_None)
+	while (IN_NextInput(&input))
 	{
-		if (Keyboard[sc_RShift] || Keyboard[sc_LShift])
-		{
-			c = ShiftedScanChars[scancode];
-		}
-		else
-		{
-			c = ScanChars[scancode];
-		}
+		const int scancode = input.scan;
+		const char c = input.ch;
 
 		// If "is printable char", queue the character
 		if (c)
@@ -1001,37 +977,6 @@ void QueueLetterInput(void)
 						FinishModemMessage(RTMSG.textnum, true);
 					}
 				}
-				else if ((scancode >= sc_1) && (scancode <= sc_0) &&
-						 (Keyboard[sc_Alt]))
-				{
-					int msg;
-
-					msg = scancode - sc_1;
-
-					if (CommbatMacros[msg].avail)
-					{
-						RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
-						strcpy(Messages[RTMSG.textnum].text,
-							   CommbatMacros[msg].macro);
-
-						RTMSG.messageon = false;
-						FinishModemMessage(RTMSG.textnum, true);
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
-						LastScan = 0;
-					}
-					else
-					{
-						RTMSG.messageon = false;
-						RTMSG.directed = false;
-
-						FinishModemMessage(RTMSG.textnum, false);
-						AddMessage("No macro.", MSG_MACRO);
-						Keyboard[sc_Enter] = 0;
-						Keyboard[sc_Escape] = 0;
-						LastScan = 0;
-					}
-				}
 				else if (RTMSG.length < MAXMESSAGELENGTH)
 				{
 					UpdateModemMessage(RTMSG.textnum, c);
@@ -1057,6 +1002,39 @@ void QueueLetterInput(void)
 			}
 			else if (RTMSG.messageon && !RTMSG.inmenu)
 			{
+				if ((scancode >= sc_1) && (scancode <= sc_0) &&
+					(Keyboard[sc_Alt]))
+				{
+					int msg;
+
+					msg = scancode - sc_1;
+
+					if (CommbatMacros[msg].avail)
+					{
+						RTMSG.length = strlen(CommbatMacros[msg].macro) + 1;
+						strcpy(Messages[RTMSG.textnum].text,
+							   CommbatMacros[msg].macro);
+
+						RTMSG.messageon = false;
+						FinishModemMessage(RTMSG.textnum, true);
+						SwallowKey(scancode);
+						Keyboard[sc_Enter] = 0;
+						Keyboard[sc_Escape] = 0;
+						LastScan = 0;
+					}
+					else
+					{
+						RTMSG.messageon = false;
+						RTMSG.directed = false;
+
+						FinishModemMessage(RTMSG.textnum, false);
+						AddMessage("No macro.", MSG_MACRO);
+						SwallowKey(scancode);
+						Keyboard[sc_Enter] = 0;
+						Keyboard[sc_Escape] = 0;
+						LastScan = 0;
+					}
+				}
 				if ((scancode >= sc_F1) && (scancode <= sc_F10))
 				{
 					RTMSG.remoteridicule = scancode - sc_F1;

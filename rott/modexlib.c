@@ -100,6 +100,10 @@ void GraphicsMode(void)
 	SDL_SetWindowMinimumSize(screen, iGLOBAL_SCREENWIDTH, displayheight);
 	SDL_SetWindowTitle(screen, package_string);
 
+	// cheat codes need text input during the game, without a screen keyboard
+	SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
+	SDL_StartTextInput(screen);
+
 	renderer = SDL_CreateRenderer(screen, NULL);
 	if (renderer)
 	{
