@@ -869,8 +869,6 @@ static boolean LineInput(int x, int y, char *buf, const char *def,
 
 ///******************************************************************************
 
-extern char *IN_GetScanName(ScanCode scan);
-
 boolean US_LineInput(int x, int y, char *buf, const char *def, boolean escok,
 					 int maxchars, int maxwidth, int color)
 {

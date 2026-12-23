@@ -155,7 +155,7 @@ boolean IN_KeyHit(int scancode);
 void IN_PressKey(int scancode);
 void IN_ConsumeKey(int scancode);
 void IN_SwallowKey(int scancode);
-char IN_GetKeyChar(int scancode);
+char *IN_GetScanName(ScanCode scan);
 SDL_Keycode IN_Keycode(int scancode);
 boolean IN_KeycodePressed(SDL_Keycode key);
 void IN_WaitKeyRelease(int scancode);

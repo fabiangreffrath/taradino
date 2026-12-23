@@ -233,33 +233,6 @@ enum
 //
 //******************************************************************************
 
-static char *ScanNames[] = // Scan code names with single chars
-	{ "?",	 "?", "1", "2",	   "3",	 "4",	 "5", "6", "7",	   "8", "9", "0",
-	  "-",	 "+", "?", "?",	   "Q",	 "W",	 "E", "R", "T",	   "Y", "U", "I",
-	  "O",	 "P", "[", "]",	   "|",	 "?",	 "A", "S", "D",	   "F", "G", "H",
-	  "J",	 "K", "L", ";",	   "\"", "?",	 "?", "?", "Z",	   "X", "C", "V",
-	  "B",	 "N", "M", ",",	   ".",	 "/",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "\xf", "?", "-", "\x15", "5",	 "\x11", "+", "?", "\x13", "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?", "?",	   "?", "?", "?",
-	  "?",	 "?", "?", "?",	   "?",	 "?",	 "?", "?" };
-
-static byte ExtScanCodes[] = // Scan codes with >1 char names
-	{ 1,	0xe,  0xf,	0x1d, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f,
-	  0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58, 0x46, 0x1c, 0x36, 0x37,
-	  0x38, 0x47, 0x49, 0x4f, 0x51, 0x52, 0x53, 0x45, 0x48, 0x50, 0x4b,
-	  0x4d, 0x2a, 0x59, 0x60, 0x61, 0x56, 0x62, 0x63, 0x00 };
-
-static char *ExtScanNames[] = // Names corresponding to ExtScanCodes
-	{ "Esc",   "BkSp",	"Tab",	 "Ctrl", "Space", "CapLk", "F1",
-	  "F2",	   "F3",	"F4",	 "F5",	 "F6",	  "F7",	   "F8",
-	  "F9",	   "F10",	"F11",	 "F12",	 "SclLk", "Enter", "RShift",
-	  "PrtSc", "Alt",	"Home",	 "PgUp", "End",	  "PgDn",  "Ins",
-	  "Del",   "NumLk", "Up",	 "Down", "Left",  "Right", "LShift",
-	  "MwUp",  "MwDn",	"Pause", "<>",	 "F13",	  "F14",   "" };
-
 //******************************************************************************
 //
 // PROTOTYPES
@@ -268,7 +241,6 @@ static char *ExtScanNames[] = // Names corresponding to ExtScanCodes
 
 void MouseSensitivity(void);
 void DoThreshold(void);
-char *IN_GetScanName(ScanCode scan);
 void DisplayInfo(int which);
 
 void PrintLSEntry(int w);
@@ -4426,37 +4398,6 @@ void ReadAnyControl(ControlInfo *ci)
 			ci->button3 = jb & 8;
 		}
 	}
-}
-
-//******************************************************************************
-//
-// IN_GetScanName () - Returns a string containing the name of the
-//                     specified scan code
-//
-//******************************************************************************
-
-char *IN_GetScanName(ScanCode scan)
-{
-	char **p;
-	ScanCode *s;
-
-	for (s = ExtScanCodes, p = ExtScanNames; *s; p++, s++)
-		if (*s == scan)
-			return (*p);
-
-	// the name has to stay valid after returning
-	static char name[2];
-	name[0] = IN_GetKeyChar(scan);
-
-	if (name[0])
-		return name;
-
-	if (scan < arrlen(ScanNames))
-	{
-		return (ScanNames[scan]);
-	}
-
-	return "NONE";
 }
 
 //******************************************************************************
