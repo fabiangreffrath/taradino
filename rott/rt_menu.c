@@ -4443,6 +4443,13 @@ char *IN_GetScanName(ScanCode scan)
 		if (*s == scan)
 			return (*p);
 
+	// the name has to stay valid after returning
+	static char name[2];
+	name[0] = IN_GetKeyChar(scan);
+
+	if (name[0])
+		return name;
+
 	if (scan < arrlen(ScanNames))
 	{
 		return (ScanNames[scan]);

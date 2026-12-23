@@ -18,6 +18,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 #include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -207,6 +208,24 @@ static int GetScancode(const int scancode)
 {
 	if (scancode >= 0 && scancode < arrlen(scancode_translate_table))
 		return scancode_translate_table[scancode];
+
+	return 0;
+}
+
+// Return the character on a key in the current keyboard layout, or 0 if it has
+// no printable ASCII character.
+char IN_GetKeyChar(int scancode)
+{
+	for (int i = 0; i < arrlen(scancode_translate_table); i++)
+	{
+		if (scancode_translate_table[i] == scancode)
+		{
+			const SDL_Keycode key =
+				SDL_GetKeyFromScancode(i, SDL_KMOD_NONE, false);
+
+			return (key > ' ' && key <= '~') ? toupper(key) : 0;
+		}
+	}
 
 	return 0;
 }
