@@ -43,6 +43,21 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #define MAXMSGS 15
 
+#include "rt_in.h"
+
+typedef struct
+{
+	boolean messageon;
+	boolean directed;
+	boolean inmenu;
+	int remoteridicule;
+	int towho;
+	int textnum;
+	int length;
+} ModemMessage;
+
+extern ModemMessage RTMSG;
+
 typedef struct msgt
 {
 	byte active;
@@ -65,6 +80,7 @@ void UpdateModemMessage(int num, char c);
 void ModemMessageDeleteChar(int num);
 void DeleteMessage(int num);
 void FinishModemMessage(int num, boolean send);
+void ModemMessageInput(const keyinput_t *input);
 void DeletePriorityMessage(int flags);
 
 #endif

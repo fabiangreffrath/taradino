@@ -39,7 +39,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_sound.h"
 #include "rt_net.h"
 #include "rt_view.h"
-#include "isr.h"
 
 void AddStatic(statobj_t *);
 void AddAnimStatic(statobj_t *);

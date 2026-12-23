@@ -35,6 +35,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //
 //***************************************************************************
 
+#include "keyb.h"
+
 #define MAXLETTERS 32
 
 //***************************************************************************
@@ -106,17 +108,6 @@ typedef struct
 
 typedef CursorInfo ControlInfo;
 
-typedef struct
-{
-	boolean messageon;
-	boolean directed;
-	boolean inmenu;
-	int remoteridicule;
-	int towho;
-	int textnum;
-	int length;
-} ModemMessage;
-
 //***************************************************************************
 //
 // GLOBALS
@@ -129,9 +120,9 @@ extern int threshold;
 
 extern boolean Paused;
 
+extern boolean PanicPressed;
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
-extern ModemMessage RTMSG;
 
 
 //***************************************************************************
@@ -166,6 +157,7 @@ boolean IN_KeyPressed(int scancode);
 boolean IN_KeyHit(int scancode);
 void IN_PressKey(int scancode);
 void IN_ConsumeKey(int scancode);
+void IN_SwallowKey(int scancode);
 char IN_GetKeyChar(int scancode);
 SDL_Keycode IN_Keycode(int scancode);
 boolean IN_KeycodePressed(SDL_Keycode key);

@@ -45,7 +45,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "fx_man.h"
 #include "rt_build.h"
 #include "rt_in.h"
-#include "isr.h"
+#include "i_timer.h"
 #include "z_zone.h"
 #include "w_wad.h"
 #include "rt_util.h"

@@ -24,7 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_util.h"
 #include "rt_vid.h"
 #include "rt_net.h" // for GamePaused
-#include "isr.h"	// for VBLCOUNTER
+#include "i_timer.h"
 
 static void StretchMemPicture(void);
 // GLOBAL VARIABLES

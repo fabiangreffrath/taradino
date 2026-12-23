@@ -248,4 +248,6 @@ extern statobj_t *BulletHoles[MAXBULLETS];
 
 void SetupBulletHoleLink(int num, statobj_t *item);
 
+extern boolean PausePressed;
+
 #endif

@@ -17,41 +17,15 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
-#ifndef _isr_public
-#define _isr_public
+#ifndef _i_timer_public
+#define _i_timer_public
 
-#include "keyb.h"
-
-//***************************************************************************
-//
-//    ISR.C - Interrupt Service Routines (Keyboard, timer)
-//
-//***************************************************************************
-
-//***************************************************************************
-//
-//    ISR Constants
-//
-//***************************************************************************
-
+// Game tics per second.
 #define VBLCOUNTER 35
 
-#define KEYQMAX 256
-#define MAXKEYBOARDSCAN 256
-
-#define scroll_lock 0
-#define num_lock 1
-#define caps_lock 2
-
-
-
 int GetTicCount(void);
-
-extern boolean PausePressed;   // Game paused variable
-extern boolean PanicPressed;   // Panic key variable
-
-void I_Delay(int delay);
 void ISR_SetTime(int settime);
-void I_SendKeyboardData(int val);
+void I_Delay(int delay);
+void I_Sleep(int ms);
 
 #endif

@@ -30,7 +30,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_com.h"
 #include "rt_actor.h"
 #include "rt_playr.h"
-#include "isr.h"
+#include "i_timer.h"
 #include "z_zone.h"
 #include "develop.h"
 #include "rottnet.h"
