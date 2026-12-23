@@ -245,6 +245,17 @@ int IN_GetCharKey(char c, int fallback)
 	return fallback;
 }
 
+// Text input is only enabled while the typed text is visible.
+void IN_StartTextInput(void)
+{
+	SDL_StartTextInput(VL_GetVideoWindow());
+}
+
+void IN_StopTextInput(void)
+{
+	SDL_StopTextInput(VL_GetVideoWindow());
+}
+
 static boolean IN_Started;
 
 static Direction DirTable[] = // Quick lookup for total direction
@@ -294,6 +305,29 @@ static void PushText(const char *text)
 		if (*text >= ' ' && *text <= '~')
 			PushInput(typingkey, *text);
 	}
+}
+
+// Return the character of a key on a US keyboard, as used by cheat codes.
+static char CheatChar(const int scancode)
+{
+	static const struct
+	{
+		int first;
+		const char *chars;
+	} rows[] = { { sc_1, "1234567890" },
+				 { 0x10, "qwertyuiop" },
+				 { 0x1e, "asdfghjkl" },
+				 { 0x2b, "\\zxcvbnm" } };
+
+	for (int i = 0; i < arrlen(rows); i++)
+	{
+		const int pos = scancode - rows[i].first;
+
+		if (pos >= 0 && pos < (int)strlen(rows[i].chars))
+			return rows[i].chars[pos];
+	}
+
+	return 0;
 }
 
 // Hide a key from the game after the message input has used it.
@@ -996,9 +1030,6 @@ void QueueLetterInput(void)
 		// If "is printable char", queue the character
 		if (c)
 		{
-			LetterQueue[LastLetter] = c;
-			LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
-
 			// If typing a message, update the text with 'c'
 
 			if (RTMSG.messageon)
@@ -1059,6 +1090,14 @@ void QueueLetterInput(void)
 		}
 		else
 		{
+			const char cheat = CheatChar(scancode);
+
+			if (cheat)
+			{
+				LetterQueue[LastLetter] = cheat;
+				LastLetter = (LastLetter + 1) & (MAXLETTERS - 1);
+			}
+
 			// If typing a message, check for special characters
 
 			if (RTMSG.messageon && RTMSG.inmenu)
@@ -1152,4 +1191,8 @@ void QueueLetterInput(void)
 			}
 		}
 	} // while
+
+	// the message may have been sent or cancelled
+	if (!RTMSG.messageon)
+		IN_StopTextInput();
 }

@@ -154,6 +154,8 @@ void IN_GetGamepadSticks(int *move, int *strafe, int *turn);
 boolean IN_GamepadInput(gamepadinput_t input);
 byte IN_GamepadButtons(void);
 void IN_UpdateKeyboard(void);
+void IN_StartTextInput(void);
+void IN_StopTextInput(void);
 boolean IN_KeyDown(int scancode);
 boolean IN_KeyPressed(int scancode);
 void IN_PressKey(int scancode);

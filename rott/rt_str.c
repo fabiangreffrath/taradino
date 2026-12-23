@@ -647,6 +647,7 @@ static boolean LineInput(int x, int y, char *buf, const char *def,
 	lasttime = GetTicCount();
 
 	IN_UpdateKeyboard(); // discard earlier input
+	IN_StartTextInput();
 
 	while (!done)
 	{
@@ -862,6 +863,8 @@ static boolean LineInput(int x, int y, char *buf, const char *def,
 		VW_UpdateScreen();
 	else
 		RefreshMenuBuf(0);
+
+	IN_StopTextInput();
 
 	return (result);
 }

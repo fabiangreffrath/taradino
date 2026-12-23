@@ -1463,7 +1463,7 @@ void DrawMenu(CP_iteminfo *item_i, CP_itemtype *items)
 
 //******************************************************************************
 //
-// getASCII () - Returns the next typed character, or 0.
+// getASCII () - Returns the character of the next pressed key, or 0.
 //
 //******************************************************************************
 
@@ -1475,8 +1475,10 @@ int getASCII(void)
 
 	while (IN_NextInput(&input))
 	{
-		if (input.ch)
-			return input.ch;
+		const char c = input.ch ? 0 : IN_GetKeyChar(input.scan);
+
+		if (c)
+			return c;
 	}
 
 	return 0;

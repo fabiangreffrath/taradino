@@ -1968,6 +1968,7 @@ void PollKeyboard(void)
 			// Send message to all
 			IN_UpdateKeyboard(); // don't type the message key
 			RTMSG.messageon = true;
+			IN_StartTextInput();
 			RTMSG.directed = false;
 			RTMSG.inmenu = false;
 			RTMSG.remoteridicule = -1;
@@ -1981,6 +1982,7 @@ void PollKeyboard(void)
 			// Send directed message
 			IN_UpdateKeyboard(); // don't type the message key
 			RTMSG.messageon = true;
+			IN_StartTextInput();
 			RTMSG.directed = true;
 			RTMSG.inmenu = false;
 			RTMSG.remoteridicule = -1;
