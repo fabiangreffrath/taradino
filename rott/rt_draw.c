@@ -35,7 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_playr.h"
 #include "rt_door.h"
 #include "rt_ted.h"
-#include "isr.h"
+#include "i_timer.h"
 #include "rt_util.h"
 #include "engine.h"
 #include "z_zone.h"
@@ -1387,7 +1387,6 @@ void AdaptDetail(void)
 =====================
 */
 
-extern void I_Sleep(int ms);
 void CalcTics(void)
 {
 

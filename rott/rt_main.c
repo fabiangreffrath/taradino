@@ -53,7 +53,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_map.h"
 #include "rt_rand.h"
 #include "rt_debug.h"
-#include "isr.h"
+#include "i_timer.h"
 #include "rt_cfg.h"
 #include "develop.h"
 #include "version.h"

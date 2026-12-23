@@ -28,7 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_main.h"
 #include "rt_def.h"
 #include "rt_in.h"
-#include "isr.h"
+#include "i_timer.h"
 #include "rt_util.h"
 #include "rt_cfg.h"
 #include "rt_msg.h"
@@ -68,8 +68,12 @@ boolean MousePresent;
 boolean Paused;
 static int lastscan;
 
+boolean PanicPressed = false;
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
+
+#define KEYQMAX 256
+#define MAXKEYBOARDSCAN 256
 
 // A key is down while it is held, and pressed until the game consumes it.
 static boolean keypressed[MAXKEYBOARDSCAN];

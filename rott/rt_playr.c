@@ -32,7 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_actor.h"
 #include "rt_main.h"
 #include "rt_playr.h"
-#include "isr.h"
+#include "i_timer.h"
 #include "rt_draw.h"
 #include "rt_ted.h"
 #include "rt_door.h"
@@ -154,6 +154,7 @@ specials CurrentSpecialsTimes = {
 	60 * VBLCOUNTER	  // mercury mode respawn
 };
 
+boolean PausePressed = false;
 int GRAVITY = NORMAL_GRAVITY;
 
 ROTTCHARS characters[5] = { { 0x2100, 0x4800, 100, 2, 25 }, // Taradino Cassatt

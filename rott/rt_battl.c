@@ -32,7 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <string.h>
 #include "rt_def.h"
 #include "rottnet.h"
-#include "isr.h"
+#include "i_timer.h"
 #include "rt_battl.h"
 #include "rt_actor.h"
 #include "rt_rand.h"

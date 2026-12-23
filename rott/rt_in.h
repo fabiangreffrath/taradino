@@ -35,6 +35,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //
 //***************************************************************************
 
+#include "keyb.h"
+
 #define MAXLETTERS 32
 
 //***************************************************************************
@@ -118,6 +120,7 @@ extern int threshold;
 
 extern boolean Paused;
 
+extern boolean PanicPressed;
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
 

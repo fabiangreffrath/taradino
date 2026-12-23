@@ -18,31 +18,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 */
 
-/*
-============================================================================
-
-													 TIMER INTERRUPT
-
-============================================================================
-*/
-#include <stdlib.h>
-#include <stdio.h>
-
-#include "rt_def.h"
-#include "isr.h"
-#include "rt_in.h"
-#include "rt_util.h"
-#include "profile.h"
-#include "develop.h"
-#include "rt_main.h"
-
-// Global Variables
-
-
-boolean PausePressed = false;
-boolean PanicPressed = false;
-
 #include <SDL3/SDL.h>
+
+#include "i_timer.h"
+#include "rt_def.h"
+#include "rt_in.h"
 
 static Uint64 ticoffset; /* offset for SDL_GetTicks() */
 static int ticbase;		 /* game-supplied base */
