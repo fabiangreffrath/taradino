@@ -85,7 +85,8 @@ void I_Delay(int delay)
 	delay = (VBLCOUNTER * delay) / 10;
 	IN_ClearKeysDown();
 	time = GetTicCount();
-	while (!LastScan && !IN_GetMouseButtons() && GetTicCount() < time + delay)
+	while (!IN_LastKey() && !IN_GetMouseButtons() &&
+		   GetTicCount() < time + delay)
 	{
 		IN_UpdateKeyboard();
 	}

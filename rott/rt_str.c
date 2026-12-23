@@ -661,10 +661,10 @@ static boolean LineInput(int x, int y, char *buf, const char *def,
 
 		keyinput_t input = { sc_None, 0 };
 		IN_NextInput(&input);
-		LastScan = input.ch ? sc_None : input.scan;
+		IN_SetLastKey(input.ch ? sc_None : input.scan);
 		lastkey = input.ch;
 
-		switch (LastScan)
+		switch (IN_LastKey())
 		{
 			case sc_LeftArrow:
 

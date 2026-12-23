@@ -1768,13 +1768,13 @@ void ControlPanel(byte scancode)
 			break;
 
 		case sc_F8:
-			LastScan = 0;
+			IN_ClearLastKey();
 			IN_ConsumeKey(sc_F8);
 			CP_EndGame();
 			break;
 
 		case sc_F9:
-			LastScan = 0;
+			IN_ClearLastKey();
 			IN_ConsumeKey(sc_F9);
 
 			loadsavesound = true;
@@ -1784,7 +1784,7 @@ void ControlPanel(byte scancode)
 		case sc_F10:
 			SetMenuTitle("Quit");
 
-			LastScan = 0;
+			IN_ClearLastKey();
 			IN_ConsumeKey(sc_F10);
 			CP_Quit(-1);
 			break;
@@ -2594,14 +2594,14 @@ void CP_OrderInfo(void)
 			}
 		}
 
-		LastScan = 0;
-		while (LastScan == 0)
+		IN_ClearLastKey();
+		while (IN_LastKey() == 0)
 		{
 			VW_UpdateScreen();
 			IN_UpdateKeyboard();
 		}
 
-		key = LastScan;
+		key = IN_LastKey();
 		switch (key)
 		{
 			case sc_Home:
@@ -2647,7 +2647,7 @@ void CP_OrderInfo(void)
 	} while (key != sc_Escape);
 
 	IN_ConsumeKey(key);
-	LastScan = 0;
+	IN_ClearLastKey();
 	EnableScreenStretch(); // bna++
 	MN_PlayMenuSnd(SD_ESCPRESSEDSND);
 }
@@ -2943,13 +2943,13 @@ boolean CP_DisplayMsg(char *s, int number)
 		DrawSTMenuBuf(WindowX, L_Y, W_W, W_H, false);
 		CurrentFont = tinyfont;
 		MenuBufCPrint(s);
-		LastScan = 0;
-		while (LastScan == 0)
+		IN_ClearLastKey();
+		while (IN_LastKey() == 0)
 		{
 			IN_UpdateKeyboard();
 			RefreshMenuBuf(0);
 		}
-		LastScan = 0;
+		IN_ClearLastKey();
 	}
 	IN_ClearKeysDown();
 	return (retval);
@@ -3708,10 +3708,10 @@ void DefineKey(void)
 
 		RefreshMenuBuf(0);
 
-		if (LastScan)
+		if (IN_LastKey())
 		{
-			key = LastScan;
-			LastScan = 0;
+			key = IN_LastKey();
+			IN_ClearLastKey();
 
 			buttonscan[(unsigned int)order[handlewhich]] = key;
 
@@ -5556,25 +5556,25 @@ void DrawF1Help(void)
 
 void CP_F1Help(void)
 {
-	LastScan = 0;
+	IN_ClearLastKey();
 
 	DrawF1Help();
 
-	while (LastScan == 0)
+	while (IN_LastKey() == 0)
 	{
 		IN_UpdateKeyboard();
 	}
 
-	LastScan = 0;
+	IN_ClearLastKey();
 	if (rott_shareware)
 	{
 		DrawOrderInfo(2);
-		while (LastScan == 0)
+		while (IN_LastKey() == 0)
 		{
 			IN_UpdateKeyboard();
 		}
 
-		LastScan = 0;
+		IN_ClearLastKey();
 	}
 }
 

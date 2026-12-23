@@ -67,7 +67,7 @@ boolean MousePresent;
 //    Global variables
 //
 boolean Paused;
-int LastScan;
+static int lastscan;
 
 int LastLetter = 0;
 char LetterQueue[MAXLETTERS];
@@ -361,7 +361,7 @@ static int sdl_key_filter(const SDL_Event *event)
 
 	if (event->key.down)
 	{
-		LastScan = k;
+		lastscan = k;
 		keycodes[k] = event->key.key;
 		PushInput(k, event->key.scancode, 0);
 	}
@@ -736,7 +736,7 @@ void IN_Shutdown(void)
 
 void IN_ClearKeysDown(void)
 {
-	LastScan = sc_None;
+	lastscan = sc_None;
 	memset(keypressed, 0, sizeof(keypressed));
 	keyhead = keytail;
 }
@@ -775,7 +775,7 @@ void IN_ReadControl(ControlInfo *info)
 
 //******************************************************************************
 //
-// IN_WaitForKey() - Waits for a scan code, then clears LastScan and
+// IN_WaitForKey() - Waits for a scan code, then clears lastscan and
 //    returns the scan code
 //
 //******************************************************************************
@@ -784,9 +784,9 @@ ScanCode IN_WaitForKey(void)
 {
 	ScanCode result;
 
-	while (!(result = LastScan))
+	while (!(result = lastscan))
 		IN_PumpEvents();
-	LastScan = 0;
+	lastscan = 0;
 	return (result);
 }
 
@@ -806,7 +806,7 @@ void IN_StartAck(void)
 	//
 	// get initial state of everything
 	//
-	LastScan = 0;
+	lastscan = 0;
 
 	IN_ClearKeysDown();
 	memset(btnstate, 0, sizeof(btnstate));
@@ -835,7 +835,7 @@ boolean IN_CheckAck(void)
 	//
 	// see if something has been pressed
 	//
-	if (LastScan)
+	if (lastscan)
 		return true;
 
 	IN_PumpEvents();
@@ -924,6 +924,22 @@ byte IN_GamepadButtons(void)
 // Keyboard state
 //
 //******************************************************************************
+
+// Return the key pressed last, or sc_None if it has been cleared.
+int IN_LastKey(void)
+{
+	return lastscan;
+}
+
+void IN_SetLastKey(int scancode)
+{
+	lastscan = scancode;
+}
+
+void IN_ClearLastKey(void)
+{
+	lastscan = sc_None;
+}
 
 boolean IN_KeyDown(int scancode)
 {
@@ -1060,7 +1076,7 @@ void QueueLetterInput(void)
 					if (send)
 					{
 						RTMSG.messageon = false;
-						LastScan = 0;
+						lastscan = 0;
 						FinishModemMessage(RTMSG.textnum, true);
 					}
 				}
@@ -1093,7 +1109,7 @@ void QueueLetterInput(void)
 					SwallowKey(scancode);
 					keypressed[sc_Enter] = 0;
 					keypressed[sc_Escape] = 0;
-					LastScan = 0;
+					lastscan = 0;
 				}
 			}
 			else if (RTMSG.messageon && !RTMSG.inmenu)
@@ -1116,7 +1132,7 @@ void QueueLetterInput(void)
 						SwallowKey(scancode);
 						keypressed[sc_Enter] = 0;
 						keypressed[sc_Escape] = 0;
-						LastScan = 0;
+						lastscan = 0;
 					}
 					else
 					{
@@ -1128,7 +1144,7 @@ void QueueLetterInput(void)
 						SwallowKey(scancode);
 						keypressed[sc_Enter] = 0;
 						keypressed[sc_Escape] = 0;
-						LastScan = 0;
+						lastscan = 0;
 					}
 				}
 				if ((scancode >= sc_F1) && (scancode <= sc_F10))
@@ -1139,7 +1155,7 @@ void QueueLetterInput(void)
 					SwallowKey(scancode);
 					keypressed[sc_Enter] = 0;
 					keypressed[sc_Escape] = 0;
-					LastScan = 0;
+					lastscan = 0;
 				}
 
 				switch (scancode)
@@ -1158,7 +1174,7 @@ void QueueLetterInput(void)
 						SwallowKey(scancode);
 						keypressed[sc_Enter] = 0;
 						keypressed[sc_Escape] = 0;
-						LastScan = 0;
+						lastscan = 0;
 						break;
 
 					case sc_Escape:
@@ -1168,7 +1184,7 @@ void QueueLetterInput(void)
 						SwallowKey(scancode);
 						keypressed[sc_Enter] = 0;
 						keypressed[sc_Escape] = 0;
-						LastScan = 0;
+						lastscan = 0;
 						break;
 				}
 			}

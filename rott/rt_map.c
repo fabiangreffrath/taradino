@@ -983,7 +983,7 @@ void DoMap(int cx, int cy)
 		RestoreGameScreen();
 	IN_WaitKeyRelease(quitkey);
 
-	LastScan = 0;
+	IN_ClearLastKey();
 	IN_ConsumeKey(sc_Escape);
 	IN_ConsumeKey(sc_Tab);
 

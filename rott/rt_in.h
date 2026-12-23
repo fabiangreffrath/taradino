@@ -128,8 +128,6 @@ extern int mouseadjustment, mouseadjustment_y, mouseadjustment_y2;
 extern int threshold;
 
 extern boolean Paused;
-extern int LastScan;
-extern int LastScan;
 
 extern int LastLetter;
 extern char LetterQueue[MAXLETTERS];
@@ -160,6 +158,9 @@ byte IN_GamepadButtons(void);
 void IN_UpdateKeyboard(void);
 void IN_StartTextInput(void);
 void IN_StopTextInput(void);
+int IN_LastKey(void);
+void IN_SetLastKey(int scancode);
+void IN_ClearLastKey(void);
 boolean IN_KeyDown(int scancode);
 boolean IN_KeyPressed(int scancode);
 void IN_PressKey(int scancode);
