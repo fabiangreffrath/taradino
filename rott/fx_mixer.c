@@ -627,6 +627,19 @@ int VoiceIsPlaying(int handle, int sndnum)
 	return FX_SoundActive(handle) && channels[handle].sfx == &sounds[sndnum];
 }
 
+int AllChannelsBusy(void)
+{
+	for (int i = 0; i < MAX_CHANNELS; i++)
+	{
+		if (!FX_SoundActive(i))
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
 int FX_VoiceAvailable(int priority)
 {
 	int i;

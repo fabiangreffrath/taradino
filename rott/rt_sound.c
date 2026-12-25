@@ -247,18 +247,16 @@ int SD_PlayIt(int sndnum, int angle, int distance, int pitch)
 {
 	int voice;
 
-	if (!(sounds[sndnum].flags & SD_WRITE))
+	if (!(sounds[sndnum].flags & SD_WRITE) && AllChannelsBusy() &&
+		VoiceIsPlaying(sounds[sndnum].prevhandle, sndnum))
 	{
-		if (sounds[sndnum].count)
+		if (distance <= sounds[sndnum].prevdistance)
 		{
-			if (distance <= sounds[sndnum].prevdistance)
-			{
-				FX_StopSound(sounds[sndnum].prevhandle);
-			}
-			else
-			{
-				return -1;
-			}
+			FX_StopSound(sounds[sndnum].prevhandle);
+		}
+		else
+		{
+			return -1;
 		}
 	}
 
