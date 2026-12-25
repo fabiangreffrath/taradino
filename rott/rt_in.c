@@ -89,7 +89,6 @@ static int typingkey;
 
 static SDL_Gamepad *gamepad = NULL;
 static unsigned short sdl_mouse_button_mask = 0;
-static int sdl_mouse_grabbed = 0;
 extern boolean sdl_fullscreen;
 
 //****************************************************************************
@@ -318,17 +317,13 @@ static void SetKeyState(const int k, const SDL_Scancode physical,
 
 static int sdl_key_filter(const SDL_Event *event)
 {
-	int grab_mode = 0;
-
 	if ((event->key.key == SDLK_G) && event->key.down &&
 		(event->key.mod & SDL_KMOD_CTRL))
 	{
 		if (!sdl_fullscreen)
 		{
-			sdl_mouse_grabbed = ((sdl_mouse_grabbed) ? 0 : 1);
-			if (sdl_mouse_grabbed)
-				grab_mode = 1;
-			SetShowCursor(!grab_mode);
+			// release the mouse if it is grabbed, else grab it
+			SetShowCursor(SDL_GetWindowRelativeMouseMode(VL_GetVideoWindow()));
 		}
 		return (0);
 	} /* if */
@@ -633,11 +628,6 @@ void IN_Startup(void)
 
 	if (IN_Started == true)
 		return;
-
-#ifdef _WIN32
-	// fixme: remove this.
-	sdl_mouse_grabbed = 1;
-#endif
 
 	checkgamepad = true;
 	checkmouse = true;
