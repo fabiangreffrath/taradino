@@ -229,7 +229,7 @@ boolean SD_SoundOkay(int sndnum)
 	}
 
 	if ((sounds[sndnum].flags & SD_PLAYONCE) &&
-		(SD_SoundActive(sounds[sndnum].prevhandle)))
+		(VoiceIsPlaying(sounds[sndnum].prevhandle, sndnum)))
 	{
 		return false;
 	}
@@ -424,11 +424,6 @@ void SD_SetSoundPitch(int sndnum, int pitch)
 		return;
 	}
 
-	if (FX_SoundActive(sndnum) == FX_Error)
-	{
-		return;
-	}
-
 	status = FX_SetPitch(sndnum, pitch);
 	if (status != FX_Ok)
 	{
@@ -451,11 +446,6 @@ void SD_PanRTP(int handle, int x, int y)
 	int status;
 
 	if (SD_Started == false)
-	{
-		return;
-	}
-
-	if (FX_SoundActive(handle) == FX_Error)
 	{
 		return;
 	}
@@ -509,11 +499,6 @@ void SD_SetPan(int handle, int vol, int left, int right)
 		return;
 	}
 
-	if (FX_SoundActive(handle) == FX_Error)
-	{
-		return;
-	}
-
 	status = FX_SetPan(handle, vol, left, right);
 
 	if (status != FX_Ok)
@@ -542,6 +527,17 @@ void SD_StopSound(int handle)
 	if (status != FX_Ok)
 	{
 		// TODO: This code does nothing.
+	}
+}
+
+// Stops the most recently started instance of a sound without SD_WRITE.
+void StopSoundNumber(int sndnum)
+{
+	const int handle = sounds[sndnum].prevhandle;
+
+	if (VoiceIsPlaying(handle, sndnum))
+	{
+		SD_StopSound(handle);
 	}
 }
 

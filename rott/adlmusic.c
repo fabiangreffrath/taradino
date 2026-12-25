@@ -149,6 +149,7 @@ static int ADL_StopSong(void)
 	FX_LockAudio();
 	is_playing = 0;
 	is_paused = 0;
+	fade_total = 0;
 	FX_UnlockAudio();
 
 	return MUSIC_Ok;
@@ -175,6 +176,7 @@ static int ADL_PlaySong(unsigned char *song, int size, int loopflag)
 
 	is_playing = 1;
 	is_paused = 0;
+	fade_total = 0;
 
 	FX_UnlockAudio();
 
@@ -212,7 +214,9 @@ static int ADL_FadeVolume(int tovolume, int milliseconds)
 
 static int ADL_FadeActive(void)
 {
-	return (fade_total > 0) ? __FX_TRUE : __FX_FALSE;
+	// A fade only advances while the song is being rendered.
+	return (fade_total > 0 && is_playing && !is_paused) ? __FX_TRUE
+														: __FX_FALSE;
 }
 
 music_module_t adl_music_module = {

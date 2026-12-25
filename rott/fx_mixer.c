@@ -44,6 +44,7 @@ static struct
 } channels[MAX_CHANNELS];
 
 static int FX_Installed = 0;
+static int reverse_stereo;
 
 typedef struct
 {
@@ -229,8 +230,8 @@ static int MV_SetPan(int handle, int vol, int left, int right)
 	CHECK_HANDLE(handle);
 
 	FX_LockAudio();
-	voices[handle].pan_left = left / 255.0f;
-	voices[handle].pan_right = right / 255.0f;
+	voices[handle].pan_left = (reverse_stereo ? right : left) / 255.0f;
+	voices[handle].pan_right = (reverse_stereo ? left : right) / 255.0f;
 	FX_UnlockAudio();
 
 	return FX_Ok;
@@ -596,8 +597,6 @@ int FX_SetCallBack(void (*function)(unsigned long))
 	return FX_Ok;
 }
 
-static int reverse_stereo;
-
 void FX_SetReverseStereo(int setting)
 {
 	reverse_stereo = setting;
@@ -610,13 +609,22 @@ int FX_GetReverseStereo(void)
 
 int FX_SoundActive(int handle)
 {
-	CHECK_HANDLE(handle);
+	if (handle < 0 || handle >= MAX_CHANNELS)
+	{
+		return false;
+	}
 
 	FX_LockAudio();
 	const int active = (voices[handle].sample != NULL);
 	FX_UnlockAudio();
 
 	return active;
+}
+
+// Channels get reused, so a stored handle may belong to another sound by now.
+int VoiceIsPlaying(int handle, int sndnum)
+{
+	return FX_SoundActive(handle) && channels[handle].sfx == &sounds[sndnum];
 }
 
 int FX_VoiceAvailable(int priority)

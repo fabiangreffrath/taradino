@@ -5494,7 +5494,7 @@ void T_Player(objtype *ob)
 			 (pstate->buttonheld[bt_attack]))
 	{
 		if (pstate->weapon == wp_bat)
-			SD_StopSound(SD_EXCALIBUILDSND);
+			StopSoundNumber(SD_EXCALIBUILDSND);
 		pstate->batblast = 0;
 		Cmd_Fire(ob);
 	}

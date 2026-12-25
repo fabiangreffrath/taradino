@@ -70,6 +70,7 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 
 int FX_Pan3D(int handle, int angle, int distance);
 int FX_SoundActive(int handle);
+int VoiceIsPlaying(int handle, int sndnum);
 int FX_StopSound(int handle);
 int FX_StopAllSounds(void);
 
