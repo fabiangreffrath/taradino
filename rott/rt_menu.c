@@ -3531,14 +3531,9 @@ void CP_Control(void)
 		switch (CSTactive)
 		{
 			case MOUSEENABLE:
-				if (MousePresent)
-				{
-					mouseenabled ^= 1;
-					DrawCtlButtons();
-					CusItems.curpos = -1;
-				}
-				else
-					mouseenabled = 0;
+				mouseenabled ^= 1;
+				DrawCtlButtons();
+				CusItems.curpos = -1;
 				break;
 
 			case GAMEPADENABLE:
@@ -4238,16 +4233,8 @@ void DrawCtlButtons(void)
 		CtlMenu[GAMEPADENABLE].active = CP_Active;
 		CtlMenu[THRESSENS].active = CP_Active;
 
-		if (MousePresent)
-		{
-			CtlMenu[MOUSESENS].active = CP_Active;
-			CtlMenu[MOUSEENABLE].active = CP_Active;
-		}
-		else
-		{
-			CtlMenu[0].active = CP_Inactive;
-			mouseenabled = 0;
-		}
+		CtlMenu[MOUSESENS].active = CP_Active;
+		CtlMenu[MOUSEENABLE].active = CP_Active;
 
 		for (x = 0; x < CtlItems.amount; x++)
 		{
@@ -4331,7 +4318,7 @@ void ReadAnyControl(ControlInfo *ci)
 	IN_UpdateKeyboard(); /* implies IN_PumpEvents() ... */
 	IN_ReadControl(ci);
 
-	if (MousePresent && mouseenabled)
+	if (mouseenabled)
 	{
 		int mousey, mousex;
 

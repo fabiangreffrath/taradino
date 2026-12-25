@@ -572,9 +572,6 @@ boolean ParseConfigFile(void)
 			snprintf(key, sizeof(key), "JoyButton%d", i);
 			ReadInt(key, &buttongamepad[i]);
 		}
-
-		if (!MousePresent)
-			mouseenabled = false;
 	}
 	else
 		retval = false;
@@ -822,8 +819,7 @@ void SetConfigDefaultValues(void)
 	//
 	//  no config file, so select default values
 	//
-	if (MousePresent)
-		mouseenabled = true;
+	mouseenabled = true;
 
 	gamepadenabled = true;
 	viewsize = 7;

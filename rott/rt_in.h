@@ -114,7 +114,6 @@ typedef CursorInfo ControlInfo;
 //
 //***************************************************************************
 
-extern boolean MousePresent;
 extern int mouseadjustment, mouseadjustment_y, mouseadjustment_y2;
 extern int threshold;
 

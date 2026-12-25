@@ -2387,7 +2387,7 @@ void PollControls(void)
 	if (gamepadenabled)
 		PollGamepadMove();
 
-	if (mouseenabled && MousePresent)
+	if (mouseenabled)
 		PollMouseMove();
 
 	PollKeyboardMove();
