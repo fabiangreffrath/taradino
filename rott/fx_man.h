@@ -54,7 +54,6 @@ char *FX_ErrorString(int ErrorNumber);
 int FX_SetupCard(void);
 int FX_Init(void);
 int FX_Shutdown(void);
-int FX_SetCallBack(void (*function)(unsigned long));
 void FX_SetVolume(int volume);
 
 void FX_SetReverseStereo(int setting);

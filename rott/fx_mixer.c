@@ -308,11 +308,6 @@ int FX_StopSound(int handle)
 		voices[handle].sample = NULL;
 		FX_UnlockAudio();
 
-		if (channels[handle].sfx->count)
-		{
-			channels[handle].sfx->count--;
-		}
-
 		memset(&channels[handle], 0, sizeof(channels[handle]));
 	}
 
@@ -362,7 +357,8 @@ int FX_SetupCard(void)
 								 &device_spec, NULL) &&
 		device_spec.freq > 0)
 	{
-		snd_samplerate = spec.freq = device_spec.freq;
+		// FluidSynth supports at most 96 kHz, SDL resamples for faster devices.
+		snd_samplerate = spec.freq = SDL_min(device_spec.freq, 96000);
 	}
 
 	SDL_snprintf(hint, sizeof(hint), "%d", GetSliceSize());
@@ -592,11 +588,6 @@ int FX_Init(void)
 	return FX_Ok;
 }
 
-int FX_SetCallBack(void (*function)(unsigned long))
-{
-	return FX_Ok;
-}
-
 void FX_SetReverseStereo(int setting)
 {
 	reverse_stereo = setting;
@@ -676,7 +667,6 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 
 	if (sounds[sndnum].chunk)
 	{
-		sounds[sndnum].count++;
 		channels[handle].sfx = &sounds[sndnum];
 
 		FX_Pan3D(handle, angle, distance);

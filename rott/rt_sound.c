@@ -52,7 +52,7 @@ static boolean SoundsRemapped = false;
 
 int MUSIC_GetPosition(void)
 {
-	songposition pos;
+	songposition pos = { 0 };
 
 	MUSIC_GetSongPosition(&pos);
 	return pos.milliseconds;
@@ -79,36 +79,6 @@ int SoundNumber(int x)
 	else
 	{
 		return sounds[x].snds[soundtype] + soundstart;
-	}
-}
-
-//***************************************************************************
-//
-// SD_MakeCacheable - Make a sound that has just finished playing cacheable
-// again
-//
-//***************************************************************************
-void SD_MakeCacheable(unsigned long sndnum)
-{
-	if (sndnum == (unsigned long)-1)
-	{
-		return;
-	}
-
-	if (sndnum >= MAXSOUNDS)
-	{
-		SoftError("Illegal sound value in SD_MakeCacheable value=%ld\n",
-				  sndnum);
-		return;
-	}
-	sounds[sndnum].count--;
-	if (sounds[sndnum].count > 0)
-	{
-		return;
-	}
-	else
-	{
-		W_CacheLumpNum(SoundNumber(sndnum), PU_CACHE, CvtNull, 1);
 	}
 }
 
@@ -195,8 +165,6 @@ int SD_Startup(boolean bombonerror)
 	{
 		FX_SetReverseStereo(!FX_GetReverseStereo());
 	}
-
-	FX_SetCallBack(SD_MakeCacheable);
 
 	SD_Started = true;
 
@@ -959,52 +927,6 @@ void MU_StopSong(void)
 int MU_GetSongNumber(void)
 {
 	return lastsongnumber;
-}
-
-//***************************************************************************
-//
-// MU_FadeToSong - Fade to a specific song in a certain time
-//
-//***************************************************************************
-
-void MU_FadeToSong(int num, int time)
-{
-	int t;
-
-	if (MU_Started == false)
-	{
-		return;
-	}
-
-	MU_FadeOut(time >> 1);
-
-	while (MU_FadeActive())
-	{
-		t = GetTicCount();
-		while (GetTicCount() == t)
-		{
-		}
-	}
-
-	MU_FadeIn(num, time >> 1);
-}
-
-//***************************************************************************
-//
-// MU_FadeIn - Fade in
-//
-//***************************************************************************
-
-void MU_FadeIn(int num, int time)
-{
-	if (MU_Started == false)
-	{
-		return;
-	}
-
-	MUSIC_SetVolume(0);
-	MU_PlaySong(num);
-	MUSIC_FadeVolume(MUvolume, time);
 }
 
 //***************************************************************************
