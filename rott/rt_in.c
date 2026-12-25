@@ -88,7 +88,8 @@ static int keyhead, keytail;
 static int typingkey;
 
 static SDL_Gamepad *gamepad = NULL;
-static unsigned short sdl_mouse_button_mask = 0;
+// Buttons pressed since they were last read, so that short clicks are not lost.
+static unsigned short mouseclicks;
 extern boolean sdl_fullscreen;
 
 //****************************************************************************
@@ -250,27 +251,20 @@ static Direction DirTable[] = // Quick lookup for total direction
 
 static char *ParmStrings[] = { "nojoys", "nomouse", NULL };
 
-static int sdl_mouse_button_filter(SDL_Event const *event)
+// Convert SDL button flags to the left, right and middle bits used by the game.
+static unsigned short MouseBits(const SDL_MouseButtonFlags flags)
 {
-	/*
-	 * What DOS games expect:
-	 *  0	left button pressed if 1
-	 *  1	right button pressed if 1
-	 *  2	middle button pressed if 1
-	 *
-	 *   (That is, this is what Int 33h (AX=0x05) returns...)
-	 */
+	unsigned short bits = 0;
 
-	const SDL_MouseButtonFlags bmask = SDL_GetMouseState(NULL, NULL);
-	sdl_mouse_button_mask = 0; /* this is a static var. */
-	if (bmask & SDL_BUTTON_LMASK)
-		sdl_mouse_button_mask |= 1;
-	if (bmask & SDL_BUTTON_RMASK)
-		sdl_mouse_button_mask |= 2;
-	if (bmask & SDL_BUTTON_MMASK)
-		sdl_mouse_button_mask |= 4;
-	return (0);
-} /* sdl_mouse_up_filter */
+	if (flags & SDL_BUTTON_LMASK)
+		bits |= 1;
+	if (flags & SDL_BUTTON_RMASK)
+		bits |= 2;
+	if (flags & SDL_BUTTON_MMASK)
+		bits |= 4;
+
+	return bits;
+}
 
 // Append to the input queue, dropping the oldest entry if it is full.
 static void PushInput(const int scan, const SDL_Scancode physical,
@@ -434,9 +428,9 @@ static int root_sdl_event_filter(SDL_Event *event)
 		case SDL_EVENT_KEY_UP:
 		case SDL_EVENT_KEY_DOWN:
 			return (sdl_key_filter(event));
-		case SDL_EVENT_MOUSE_BUTTON_UP:
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
-			return (sdl_mouse_button_filter(event));
+			mouseclicks |= MouseBits(SDL_BUTTON_MASK(event->button.button));
+			return 0;
 		case SDL_EVENT_GAMEPAD_BUTTON_UP:
 		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
 			GamepadKey(&event->gbutton);
@@ -517,11 +511,11 @@ void INL_GetMouseDelta(int *x, int *y)
 unsigned short IN_GetMouseButtons(void)
 
 {
-	unsigned short buttons = 0;
-
 	IN_PumpEvents();
 
-	buttons = sdl_mouse_button_mask;
+	unsigned short buttons =
+		MouseBits(SDL_GetMouseState(NULL, NULL)) | mouseclicks;
+	mouseclicks = 0;
 
 	// Used by menu routines that need to wait for a button release.
 	// Sometimes the mouse driver misses an interrupt, so you can't wait for
@@ -696,6 +690,7 @@ void IN_ClearKeysDown(void)
 	memset(keypressed, 0, sizeof(keypressed));
 	memset(keyhit, 0, sizeof(keyhit));
 	keyhead = keytail;
+	mouseclicks = 0;
 }
 
 //******************************************************************************
