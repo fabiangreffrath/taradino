@@ -52,12 +52,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //****************************************************************************]
 
 //
-// Used by menu routines that need to wait for a button release.
-// Sometimes the mouse driver misses an interrupt, so you can't wait for
-// a button to be released.  Instead, you must ignore any buttons that
-// are pressed.
-//
-int IgnoreMouse = 0;
+// Buttons which are ignored until they have been released.
+static unsigned short ignoredbuttons;
 
 // configuration variables
 //
@@ -516,13 +512,8 @@ unsigned short IN_GetMouseButtons(void)
 		MouseBits(SDL_GetMouseState(NULL, NULL)) | mouseclicks;
 	mouseclicks = 0;
 
-	// Used by menu routines that need to wait for a button release.
-	// Sometimes the mouse driver misses an interrupt, so you can't wait for
-	// a button to be released.  Instead, you must ignore any buttons that
-	// are pressed.
-
-	IgnoreMouse &= buttons;
-	buttons &= ~IgnoreMouse;
+	ignoredbuttons &= buttons;
+	buttons &= ~ignoredbuttons;
 
 	return (buttons);
 }
@@ -537,7 +528,7 @@ unsigned short IN_GetMouseButtons(void)
 void IN_IgnoreMouseButtons(void)
 
 {
-	IgnoreMouse |= IN_GetMouseButtons();
+	ignoredbuttons |= IN_GetMouseButtons();
 }
 
 // Returns the axis position in -127..127 with the dead zone removed.
