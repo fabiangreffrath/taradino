@@ -4850,6 +4850,11 @@ actors:
 					return false;
 			}
 			int random = GameRandomNumber("empower darkmonk", 0);
+			// The fly sound loops, so it has to be stopped with the missile.
+			if (ob->soundhandle != -1)
+			{
+				SD_StopSound(ob->soundhandle);
+			}
 			if (ocl == p_kesobj)
 			{
 				NewState(ob, &s_megaremove);

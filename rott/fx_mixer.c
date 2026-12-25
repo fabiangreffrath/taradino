@@ -50,12 +50,15 @@ typedef struct
 {
 	Sint16 *samples; // mono, at the sample rate of the audio device
 	Uint32 frames;
+	Uint32 loop_start, loop_end;
+	int loops; // -1 for endless
 } sample_t;
 
 static struct
 {
 	const sample_t *sample;
 	Uint32 pos;
+	int loops;
 	float pan_left, pan_right;
 } voices[MAX_CHANNELS];
 
@@ -113,24 +116,43 @@ static void mix_frames(Sint16 *buffer, const int frames)
 
 		const float gain_left = master_gain * voices[i].pan_left;
 		const float gain_right = master_gain * voices[i].pan_right;
-		const Sint16 *const src = sample->samples + voices[i].pos;
-		const int count =
-			SDL_min(frames, (int)(sample->frames - voices[i].pos));
 
-		for (int j = 0; j < count; j++)
+		for (int done = 0; done < frames;)
 		{
-			buffer[2 * j] = SDL_clamp(buffer[2 * j] + (int)(src[j] * gain_left),
-									  SDL_MIN_SINT16, SDL_MAX_SINT16);
-			buffer[2 * j + 1] =
-				SDL_clamp(buffer[2 * j + 1] + (int)(src[j] * gain_right),
-						  SDL_MIN_SINT16, SDL_MAX_SINT16);
-		}
+			const Uint32 end =
+				voices[i].loops ? sample->loop_end : sample->frames;
+			const Sint16 *const src = sample->samples + voices[i].pos;
+			Sint16 *const dst = buffer + 2 * done;
+			const int count =
+				SDL_min(frames - done, (int)(end - voices[i].pos));
 
-		voices[i].pos += count;
+			for (int j = 0; j < count; j++)
+			{
+				dst[2 * j] = SDL_clamp(dst[2 * j] + (int)(src[j] * gain_left),
+									   SDL_MIN_SINT16, SDL_MAX_SINT16);
+				dst[2 * j + 1] =
+					SDL_clamp(dst[2 * j + 1] + (int)(src[j] * gain_right),
+							  SDL_MIN_SINT16, SDL_MAX_SINT16);
+			}
 
-		if (voices[i].pos >= sample->frames)
-		{
-			voices[i].sample = NULL;
+			done += count;
+			voices[i].pos += count;
+
+			if (voices[i].pos >= end)
+			{
+				if (!voices[i].loops)
+				{
+					voices[i].sample = NULL;
+					break;
+				}
+
+				if (voices[i].loops > 0)
+				{
+					voices[i].loops--;
+				}
+
+				voices[i].pos = sample->loop_start;
+			}
 		}
 	}
 }
@@ -445,9 +467,35 @@ static sf_count_t memfile_tell(void *user)
 	return ((memfile_t *)user)->pos;
 }
 
-// Removes VOC repeat blocks in place, as libsndfile reads them as sample data.
-static int strip_repeat_blocks(unsigned char *data, const int size)
+// Returns the number of sample frames in a VOC sound data block.
+static Uint32 block_frames(const unsigned char *block, const int length)
 {
+	if (block[0] == 1 && length > 6)
+	{
+		return length - 6;
+	}
+
+	if (block[0] == 2)
+	{
+		return length - 4;
+	}
+
+	if (block[0] == 9 && length > 16)
+	{
+		const int frame_size = block[8] / 8 * block[9];
+
+		return frame_size ? (length - 16) / frame_size : 0;
+	}
+
+	return 0;
+}
+
+// Removes VOC repeat blocks in place, as libsndfile reads them as sample data,
+// and stores the loop they describe.
+static int strip_repeat_blocks(unsigned char *data, const int size,
+							   sample_t *const loop)
+{
+	Uint32 frames = 0;
 	int src = size > 21 ? data[20] | (data[21] << 8) : size;
 	int dst = src;
 
@@ -462,8 +510,21 @@ static int strip_repeat_blocks(unsigned char *data, const int size)
 			break;
 		}
 
+		if (type == 6 && length >= 6)
+		{
+			const int count = data[src + 4] | (data[src + 5] << 8);
+
+			loop->loops = count == 0xffff ? -1 : count;
+			loop->loop_start = frames;
+		}
+		else if (type == 7)
+		{
+			loop->loop_end = frames;
+		}
+
 		if (type != 6 && type != 7)
 		{
+			frames += block_frames(data + src, length);
 			memmove(data + dst, data + src, length);
 			dst += length;
 		}
@@ -482,7 +543,9 @@ static int strip_repeat_blocks(unsigned char *data, const int size)
 // Decodes a sound lump with libsndfile into mono samples at the device rate.
 static sample_t *load_sample(unsigned char *data, int size)
 {
-	size = strip_repeat_blocks(data, size);
+	sample_t loop = { 0 };
+
+	size = strip_repeat_blocks(data, size, &loop);
 
 	memfile_t memfile = { data, size, 0 };
 	SF_VIRTUAL_IO io = { memfile_length, memfile_seek, memfile_read, NULL,
@@ -549,6 +612,13 @@ static sample_t *load_sample(unsigned char *data, int size)
 
 	sample->samples = samples;
 	sample->frames = frames;
+
+	// Loop points are given at the sample rate of the lump.
+	sample->loop_start = SDL_min(
+		(Uint64)loop.loop_start * snd_samplerate / info.samplerate, frames);
+	sample->loop_end = SDL_min(
+		(Uint64)loop.loop_end * snd_samplerate / info.samplerate, frames);
+	sample->loops = sample->loop_end > sample->loop_start ? loop.loops : 0;
 
 	return sample;
 }
@@ -674,6 +744,7 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 		FX_LockAudio();
 		voices[handle].sample = sounds[sndnum].chunk;
 		voices[handle].pos = 0;
+		voices[handle].loops = voices[handle].sample->loops;
 		FX_UnlockAudio();
 
 		return handle;
