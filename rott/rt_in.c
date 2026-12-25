@@ -302,6 +302,21 @@ static void SetKeyState(const int k, const SDL_Scancode physical,
 	PushInput(k, physical, 0);
 }
 
+// The side buttons of the mouse are bound like keys.
+static void SideButtonKey(const SDL_MouseButtonEvent *button)
+{
+	int k;
+
+	if (button->button == SDL_BUTTON_X1)
+		k = sc_Mouse4;
+	else if (button->button == SDL_BUTTON_X2)
+		k = sc_Mouse5;
+	else
+		return;
+
+	SetKeyState(k, SDL_SCANCODE_UNKNOWN, 0, button->down, false);
+}
+
 static int sdl_key_filter(const SDL_Event *event)
 {
 	if ((event->key.key == SDLK_G) && event->key.down &&
@@ -421,7 +436,11 @@ static int root_sdl_event_filter(SDL_Event *event)
 		case SDL_EVENT_KEY_UP:
 		case SDL_EVENT_KEY_DOWN:
 			return (sdl_key_filter(event));
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+			SideButtonKey(&event->button);
+			return 0;
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			SideButtonKey(&event->button);
 			mouseclicks |= MouseBits(SDL_BUTTON_MASK(event->button.button));
 			return 0;
 		case SDL_EVENT_GAMEPAD_BUTTON_UP:
@@ -962,15 +981,15 @@ static byte ExtScanCodes[] = // Scan codes with >1 char names
 	{ 1,	0xe,  0xf,	0x1d, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f,
 	  0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58, 0x46, 0x1c, 0x36, 0x37,
 	  0x38, 0x47, 0x49, 0x4f, 0x51, 0x52, 0x53, 0x45, 0x48, 0x50, 0x4b,
-	  0x4d, 0x2a, 0x59, 0x60, 0x61, 0x56, 0x62, 0x63, 0x00 };
+	  0x4d, 0x2a, 0x59, 0x60, 0x61, 0x56, 0x62, 0x63, 0x64, 0x65, 0x00 };
 
 static char *ExtScanNames[] = // Names corresponding to ExtScanCodes
-	{ "Esc",   "BkSp",	"Tab",	 "Ctrl", "Space", "CapLk", "F1",
-	  "F2",	   "F3",	"F4",	 "F5",	 "F6",	  "F7",	   "F8",
-	  "F9",	   "F10",	"F11",	 "F12",	 "SclLk", "Enter", "RShift",
-	  "PrtSc", "Alt",	"Home",	 "PgUp", "End",	  "PgDn",  "Ins",
-	  "Del",   "NumLk", "Up",	 "Down", "Left",  "Right", "LShift",
-	  "MwUp",  "MwDn",	"Pause", "<>",	 "F13",	  "F14",   "" };
+	{ "Esc",  "BkSp",  "Tab",	 "Ctrl",  "Space",	"CapLk", "F1",	"F2",
+	  "F3",	  "F4",	   "F5",	 "F6",	  "F7",		"F8",	 "F9",	"F10",
+	  "F11",  "F12",   "SclLk",	 "Enter", "RShift", "PrtSc", "Alt", "Home",
+	  "PgUp", "End",   "PgDn",	 "Ins",	  "Del",	"NumLk", "Up",	"Down",
+	  "Left", "Right", "LShift", "MwUp",  "MwDn",	"Pause", "<>",	"F13",
+	  "F14",  "MB4",   "MB5",	 "" };
 
 // Return the printable ASCII character on a key in the current layout, or 0.
 static char GetKeyChar(const int scancode)

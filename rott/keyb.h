@@ -60,6 +60,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define sc_F12 0x58
 #define sc_WheelUp 0x59
 #define sc_WheelDown 0x60
+#define sc_Mouse4 0x64
+#define sc_Mouse5 0x65
 #define sc_F13 0x62
 #define sc_F14 0x63
 #define sc_PrintScreen 0x37
