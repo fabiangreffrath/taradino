@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL.h>
 #include <sndfile.h>
 
+#include "rt_cfg.h"
 #include "rt_def.h"
 #include "w_wad.h"
 #include "z_zone.h"
@@ -31,7 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "music.h"
 #include "snd_tables.h"
 
-#define MAX_CHANNELS 8
+#define MAX_CHANNELS 32
 
 #define CHECK_HANDLE(handle) \
 	if ((handle) < 0 || (handle) >= MAX_CHANNELS) \
@@ -688,9 +689,15 @@ int VoiceIsPlaying(int handle, int sndnum)
 	return FX_SoundActive(handle) && channels[handle].sfx == &sounds[sndnum];
 }
 
+// Returns the number of channels to use, as set in the sound config.
+static int num_voices(void)
+{
+	return SDL_clamp(NumVoices, 1, MAX_CHANNELS);
+}
+
 int AllChannelsBusy(void)
 {
-	for (int i = 0; i < MAX_CHANNELS; i++)
+	for (int i = 0; i < num_voices(); i++)
 	{
 		if (!FX_SoundActive(i))
 		{
@@ -706,7 +713,7 @@ int FX_VoiceAvailable(int priority)
 	int i;
 	int min_prio = 255, min_chan = -1;
 
-	for (i = 0; i < MAX_CHANNELS; i++)
+	for (i = 0; i < num_voices(); i++)
 	{
 		if (!channels[i].sfx || !FX_SoundActive(i))
 		{
