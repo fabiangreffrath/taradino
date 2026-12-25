@@ -31,6 +31,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <fcntl.h>
 #include <string.h>
 #include <ctype.h>
+#include <stddef.h>
 
 #include "rt_def.h"
 
@@ -149,51 +150,79 @@ void ReadScores(void)
 
 //******************************************************************************
 //
-// ReadInt
+// ParseConfigEntries ()
 //
 //******************************************************************************
 
-void ReadInt(const char *s1, int *val)
+typedef struct
 {
-	GetToken(true);
-	if (!strcmpi(token, s1))
+	const char *key;
+	int *ival;
+	boolean *bval;
+} config_entry_t;
+
+#define ENTRY_INT(key, var) { key, &(var), NULL }
+#define ENTRY_BOOL(key, var) { key, NULL, &(var) }
+
+static void RewindScript(void)
+{
+	script_p = scriptbuffer;
+	scriptline = 1;
+	endofscript = false;
+}
+
+static void SkipLine(void)
+{
+	while (script_p < scriptend_p && *script_p != '\n')
+		script_p++;
+}
+
+static boolean ReadValue(int *val)
+{
+	if (!TokenAvailable())
+		return false;
+
+	GetToken(false);
+	*val = ParseNum(token);
+	return true;
+}
+
+static void ReadEntry(const config_entry_t *entry, int count)
+{
+	for (int i = 0; i < count; i++)
 	{
-		if (TokenAvailable() == true)
+		if (!stricmp(token, entry[i].key))
 		{
-			GetToken(false);
-			*val = ParseNum(token);
+			int val;
+
+			if (ReadValue(&val))
+			{
+				if (entry[i].ival)
+					*entry[i].ival = val;
+				else
+					*entry[i].bval = (boolean)val;
+			}
+
+			return;
 		}
 	}
 }
 
-//******************************************************************************
-//
-// ReadBoolean
-//
-//******************************************************************************
-
-void ReadBoolean(const char *s1, boolean *val)
+// A file without a matching version is considered invalid.
+static boolean CheckVersion(void)
 {
-	int temp;
+	int version = 0;
 
-	temp = (int)(*val);
-	ReadInt(s1, &temp);
-	*val = (boolean)temp;
-}
+	while (GetToken(true), !endofscript)
+	{
+		if (!stricmp(token, "Version"))
+			ReadValue(&version);
 
-//******************************************************************************
-//
-// ReadUnsigned
-//
-//******************************************************************************
+		SkipLine();
+	}
 
-void ReadUnsigned(const char *s1, unsigned long *val)
-{
-	int temp;
-
-	temp = (int)(*val);
-	ReadInt(s1, &temp);
-	*val = (unsigned int)temp;
+	RewindScript();
+	return version == ROTTVERSION;
 }
 
 //******************************************************************************
@@ -204,58 +233,39 @@ void ReadUnsigned(const char *s1, unsigned long *val)
 
 boolean ParseSoundFile(void)
 {
-	boolean retval = true;
-	int version = 0;
+	const config_entry_t entries[] = {
+		ENTRY_INT("MusicMode", MusicMode),
+		ENTRY_INT("FXMode", FXMode),
+		ENTRY_INT("MusicVolume", MUvolume),
+		ENTRY_INT("FXVolume", FXvolume),
+		ENTRY_INT("NumVoices", NumVoices),
+		ENTRY_INT("NumChannels", NumChannels),
+		ENTRY_INT("NumBits", NumBits),
+		ENTRY_BOOL("StereoReverse", stereoreversed),
+	};
 
-	ReadInt("Version", &version);
+	if (!CheckVersion())
+		return false;
 
-	if (version == ROTTVERSION)
+	while (GetToken(true), !endofscript)
 	{
-		// Read in Music Mode
-
-		ReadInt("MusicMode", &MusicMode);
-
-		// Read in FX Mode
-
-		ReadInt("FXMode", &FXMode);
-
-		// Read in Music Volume
-
-		ReadInt("MusicVolume", &MUvolume);
-
-		// Read in FX Volume
-
-		ReadInt("FXVolume", &FXvolume);
-
-		// Read in numvoices
-
-		ReadInt("NumVoices", &NumVoices);
-
-		// Read in numchannels
-
-		ReadInt("NumChannels", &NumChannels);
-
-		// Read in numbits
-
-		ReadInt("NumBits", &NumBits);
-
-		// Read in stereo reversal
-
-		ReadBoolean("StereoReverse", &stereoreversed);
-
-		// Read in Soundfont path
-
-		GetToken(true);
 		if (!stricmp(token, "Soundfont"))
 		{
-			GetTokenEOL(false);
-			soundfont_cfg = M_StringDuplicate(name);
+			if (TokenAvailable())
+			{
+				GetTokenEOL(false);
+				soundfont_cfg = M_StringDuplicate(name);
+			}
 		}
-	}
-	else
-		retval = false;
+		else
+		{
+			ReadEntry(entries, arrlen(entries));
+		}
 
-	return (retval);
+		SkipLine();
+	}
+
+	return true;
 }
 
 //******************************************************************************
@@ -392,191 +402,129 @@ void ConvertPasswordToPasswordString(void)
 //
 //******************************************************************************
 
-boolean ParseConfigFile(void)
+static void ReadKeyBinding(boolean *autorun_seen)
 {
-	//   int temp;
-	boolean retval = true;
-	int version = 0;
+	static const char *const keys[] = {
+		"Fire",		  "Strafe",		 "Run",			  "Use",
+		"LookUp",	  "LookDn",		 "Swap",		  "Drop",
+		"TargetUp",	  "TargetDn",	 "SelPistol",	  "SelDualPistol",
+		"SelMP40",	  "SelMissile",	 "AutoRunKey",	  "LiveRemRid",
+		"StrafeLeft", "StrafeRight", "VolteFace",	  "Aim",
+		"Forward",	  "Right",		 "Backward",	  "Left",
+		"Map",		  "SendMessage", "DirectMessage",
+	};
 
-	ReadInt("Version", &version);
-
-	if (version == ROTTVERSION)
+	// Older files use "AutoRun" for both the setting and the key binding.
+	if (!stricmp(token, "AutoRun"))
 	{
-		// Read in MouseEnabled
-		ReadBoolean("MouseEnabled", &mouseenabled);
+		ReadValue(*autorun_seen ? &buttonscan[14] : &gamestate.autorun);
+		*autorun_seen = true;
+		return;
+	}
 
-		// Read in UseMouseLook
-		ReadBoolean("UseMouseLook", &usemouselook);
-
-		ReadInt("InverseMouse", &inverse_mouse);
-
-		// Read in CrossHair
-		ReadBoolean("CrossHair", &iG_aimCross);
-
-		// Read in JoystickEnabled
-		ReadBoolean("JoystickEnabled", &gamepadenabled);
-
-		// Obsolete settings are still consumed, as the file is read in order.
-		int obsolete = 0;
-
-		ReadInt("JoypadEnabled", &obsolete);
-		ReadInt("JoystickPort", &obsolete);
-
-		// Read in fullscreen
-		ReadBoolean("FullScreen", &sdl_fullscreen);
-
-		// Read in resolution
-		ReadInt("ScreenWidth", &iGLOBAL_SCREENWIDTH);
-		ReadInt("ScreenHeight", &iGLOBAL_SCREENHEIGHT);
-
-		if ((iGLOBAL_SCREENWIDTH != 320 || iGLOBAL_SCREENHEIGHT != 200) &&
-			(iGLOBAL_SCREENWIDTH != 640 || iGLOBAL_SCREENHEIGHT != 400))
+	for (int i = 0; i < arrlen(keys); i++)
+	{
+		if (!stricmp(token, keys[i]))
 		{
-			printf("WARNING: Invalid screen resolution %dx%d. Reverting to "
-				   "640x400.\n",
-				   iGLOBAL_SCREENWIDTH, iGLOBAL_SCREENHEIGHT);
-			iGLOBAL_SCREENWIDTH = 640;
-			iGLOBAL_SCREENHEIGHT = 400;
-		}
-
-		// Read in ViewSize
-
-		ReadInt("ViewSize", &viewsize);
-
-		// Read in MouseAdjustment
-
-		ReadInt("MouseAdjustment", &mouseadjustment);
-		ReadInt("MouseAdjustmentY", &mouseadjustment_y);
-		ReadInt("MouseAdjustmentY2", &mouseadjustment_y2);
-
-		// Read in threshold
-
-		ReadInt("Threshold", &threshold);
-
-		// Read in Auto Detail
-
-		ReadBoolean("AutoDetail", &AutoDetailOn);
-
-		// Read in Light Dim
-
-		ReadInt("LightDim", &fulllight);
-
-		// Read in Bobbin' On
-
-		ReadBoolean("BobbingOn", &BobbinOn);
-
-		// Read in Double Click Speed
-
-		ReadInt("DoubleClickSpeed", &DoubleClickSpeed);
-
-		// Read in Menu Flip Speed
-
-		ReadInt("MenuFlipSpeed", &Menuflipspeed);
-
-		// Read in Detail Level
-
-		ReadInt("DetailLevel", &DetailLevel);
-
-		// Read in Floor and Ceiling
-
-		ReadInt("FloorCeiling", &fandc);
-
-		// Read in MessagesEnabled
-
-		ReadBoolean("Messages", &MessagesEnabled);
-
-		// Read in Autorun
-
-		ReadInt("AutoRun", &gamestate.autorun);
-
-		// Read in GammaIndex
-
-		ReadInt("GammaIndex", &gammaindex);
-
-		// Read screen blanking time
-
-		ReadInt("BlankTime", &blanktime);
-
-		blanktime = blanktime * 60 * VBLCOUNTER;
-
-		// Read keys
-
-		ReadInt("Fire", &buttonscan[0]);
-		ReadInt("Strafe", &buttonscan[1]);
-		ReadInt("Run", &buttonscan[2]);
-		ReadInt("Use", &buttonscan[3]);
-		ReadInt("LookUp", &buttonscan[4]);
-		ReadInt("LookDn", &buttonscan[5]);
-		ReadInt("Swap", &buttonscan[6]);
-		ReadInt("Drop", &buttonscan[7]);
-		ReadInt("TargetUp", &buttonscan[8]);
-		ReadInt("TargetDn", &buttonscan[9]);
-		ReadInt("SelPistol", &buttonscan[10]);
-		ReadInt("SelDualPistol", &buttonscan[11]);
-		ReadInt("SelMP40", &buttonscan[12]);
-		ReadInt("SelMissile", &buttonscan[13]);
-		ReadInt("AutoRun", &buttonscan[14]);
-		ReadInt("LiveRemRid", &buttonscan[15]);
-		ReadInt("StrafeLeft", &buttonscan[16]);
-		ReadInt("StrafeRight", &buttonscan[17]);
-		ReadInt("VolteFace", &buttonscan[18]);
-		ReadInt("Aim", &buttonscan[19]);
-		ReadInt("Forward", &buttonscan[20]);
-		ReadInt("Right", &buttonscan[21]);
-		ReadInt("Backward", &buttonscan[22]);
-		ReadInt("Left", &buttonscan[23]);
-		ReadInt("Map", &buttonscan[24]);
-		ReadInt("SendMessage", &buttonscan[25]);
-		ReadInt("DirectMessage", &buttonscan[26]);
-
-		ReadInt("MouseButton0", &buttonmouse[0]);
-		ReadInt("MouseButton1", &buttonmouse[1]);
-		ReadInt("MouseButton2", &buttonmouse[2]);
-		ReadInt("DblClickB0", &buttonmouse[3]);
-		ReadInt("DblClickB1", &buttonmouse[4]);
-		ReadInt("DblClickB2", &buttonmouse[5]);
-
-		ReadInt("JoyButton0", &buttongamepad[0]);
-		ReadInt("JoyButton1", &buttongamepad[1]);
-		ReadInt("JoyButton2", &buttongamepad[2]);
-		ReadInt("JoyButton3", &buttongamepad[3]);
-		ReadInt("DblClickJB0", &obsolete);
-		ReadInt("DblClickJB1", &obsolete);
-		ReadInt("DblClickJB2", &obsolete);
-		ReadInt("DblClickJB3", &obsolete);
-
-		ReadInt("JoyMaxX", &obsolete);
-		ReadInt("JoyMaxY", &obsolete);
-		ReadInt("JoyMinX", &obsolete);
-		ReadInt("JoyMinY", &obsolete);
-
-		ReadInt("DefaultDifficulty", &DefaultDifficulty);
-		ReadInt("DefaultPlayerCharacter", &DefaultPlayerCharacter);
-		ReadInt("DefaultPlayerColor", &DefaultPlayerColor);
-
-		// Get Password string
-		GetToken(true);
-		if (!stricmp(token, "SecretPassword"))
-		{
-			GetTokenEOL(false);
-			ConvertStringToPasswordString(&name[0]);
-		}
-
-		// Added after the file format was fixed, so it has to come last.
-		ReadInt("Pause", &buttonscan[bt_pause]);
-
-		for (int i = gp_lb; i < NUMGAMEPADINPUTS; i++)
-		{
-			char key[16];
-
-			snprintf(key, sizeof(key), "JoyButton%d", i);
-			ReadInt(key, &buttongamepad[i]);
+			ReadValue(&buttonscan[i]);
+			return;
 		}
 	}
-	else
-		retval = false;
+}
 
-	return (retval);
+static void ReadGamepadButton(void)
+{
+	for (int i = 0; i < NUMGAMEPADINPUTS; i++)
+	{
+		char key[16];
+
+		snprintf(key, sizeof(key), "JoyButton%d", i);
+
+		if (!stricmp(token, key))
+		{
+			ReadValue(&buttongamepad[i]);
+			return;
+		}
+	}
+}
+
+boolean ParseConfigFile(void)
+{
+	int blankminutes = blanktime / (60 * VBLCOUNTER);
+	boolean autorun_seen = false;
+
+	const config_entry_t entries[] = {
+		ENTRY_BOOL("MouseEnabled", mouseenabled),
+		ENTRY_BOOL("UseMouseLook", usemouselook),
+		ENTRY_INT("InverseMouse", inverse_mouse),
+		ENTRY_BOOL("CrossHair", iG_aimCross),
+		ENTRY_BOOL("JoystickEnabled", gamepadenabled),
+		ENTRY_BOOL("FullScreen", sdl_fullscreen),
+		ENTRY_INT("ScreenWidth", iGLOBAL_SCREENWIDTH),
+		ENTRY_INT("ScreenHeight", iGLOBAL_SCREENHEIGHT),
+		ENTRY_INT("ViewSize", viewsize),
+		ENTRY_INT("MouseAdjustment", mouseadjustment),
+		ENTRY_INT("MouseAdjustmentY", mouseadjustment_y),
+		ENTRY_INT("MouseAdjustmentY2", mouseadjustment_y2),
+		ENTRY_INT("Threshold", threshold),
+		ENTRY_BOOL("AutoDetail", AutoDetailOn),
+		ENTRY_INT("LightDim", fulllight),
+		ENTRY_BOOL("BobbingOn", BobbinOn),
+		ENTRY_INT("DoubleClickSpeed", DoubleClickSpeed),
+		ENTRY_INT("MenuFlipSpeed", Menuflipspeed),
+		ENTRY_INT("DetailLevel", DetailLevel),
+		ENTRY_INT("FloorCeiling", fandc),
+		ENTRY_BOOL("Messages", MessagesEnabled),
+		ENTRY_INT("GammaIndex", gammaindex),
+		ENTRY_INT("BlankTime", blankminutes),
+		ENTRY_INT("MouseButton0", buttonmouse[0]),
+		ENTRY_INT("MouseButton1", buttonmouse[1]),
+		ENTRY_INT("MouseButton2", buttonmouse[2]),
+		ENTRY_INT("DblClickB0", buttonmouse[3]),
+		ENTRY_INT("DblClickB1", buttonmouse[4]),
+		ENTRY_INT("DblClickB2", buttonmouse[5]),
+		ENTRY_INT("DefaultDifficulty", DefaultDifficulty),
+		ENTRY_INT("DefaultPlayerCharacter", DefaultPlayerCharacter),
+		ENTRY_INT("DefaultPlayerColor", DefaultPlayerColor),
+		ENTRY_INT("Pause", buttonscan[bt_pause]),
+	};
+
+	if (!CheckVersion())
+		return false;
+
+	while (GetToken(true), !endofscript)
+	{
+		if (!stricmp(token, "SecretPassword"))
+		{
+			if (TokenAvailable())
+			{
+				GetTokenEOL(false);
+				ConvertStringToPasswordString(&name[0]);
+			}
+		}
+		else
+		{
+			ReadEntry(entries, arrlen(entries));
+			ReadKeyBinding(&autorun_seen);
+			ReadGamepadButton();
+		}
+
+		SkipLine();
+	}
+
+	blanktime = blankminutes * 60 * VBLCOUNTER;
+
+	if ((iGLOBAL_SCREENWIDTH != 320 || iGLOBAL_SCREENHEIGHT != 200) &&
+		(iGLOBAL_SCREENWIDTH != 640 || iGLOBAL_SCREENHEIGHT != 400))
+	{
+		printf("WARNING: Invalid screen resolution %dx%d. Reverting to "
+			   "640x400.\n",
+			   iGLOBAL_SCREENWIDTH, iGLOBAL_SCREENHEIGHT);
+		iGLOBAL_SCREENWIDTH = 640;
+		iGLOBAL_SCREENHEIGHT = 400;
+	}
+
+	return true;
 }
 
 //******************************************************************************
@@ -584,181 +532,136 @@ boolean ParseConfigFile(void)
 // ParseBattleFile ()
 //
 //******************************************************************************
+#define MODE(mode) (1u << battle_##mode)
+#define ALL_MODES ((1u << battle_NumBattleModes) - 1)
+#define NOT_ELUDER (ALL_MODES & ~MODE(Eluder))
+#define WEAPON_MODES (NOT_ELUDER & ~(MODE(Collector) | MODE(Tag)))
+
+typedef struct
+{
+	const char *key;
+	size_t offset;
+	unsigned int modes;
+} battle_entry_t;
+
+#define OPTION(key, field, modes) { key, offsetof(battle_type, field), modes }
+
+// The n-th occurrence of a key belongs to the n-th battle mode which has it.
+static void ReadBattleOption(int *seen)
+{
+	static const battle_entry_t options[] = {
+		OPTION("Gravity", Gravity, ALL_MODES),
+		OPTION("Speed", Speed, ALL_MODES),
+		OPTION("Ammo", Ammo, WEAPON_MODES),
+		OPTION("Hitpoints", HitPoints, NOT_ELUDER),
+		OPTION("SpawnDangers", SpawnDangers, ALL_MODES),
+		OPTION("SpawnHealth", SpawnHealth, NOT_ELUDER),
+		OPTION("SpawnMines", SpawnMines, NOT_ELUDER),
+		OPTION("SpawnWeapons", SpawnWeapons, WEAPON_MODES),
+		OPTION("RandomWeapons", RandomWeapons, WEAPON_MODES),
+		OPTION("WeaponPersistence", WeaponPersistence, WEAPON_MODES),
+		OPTION("FriendlyFire", FriendlyFire,
+			   MODE(Normal) | MODE(ScoreMore) | MODE(Hunter) | MODE(Tag)),
+		OPTION("RespawnItems", RespawnItems, NOT_ELUDER),
+		OPTION("LightLevel", LightLevel, ALL_MODES),
+		OPTION("PointGoal", Kills,
+			   ALL_MODES & ~(MODE(Collector) | MODE(Scavenger))),
+		OPTION("DangerDamage", DangerDamage, NOT_ELUDER),
+		OPTION("TimeLimit", TimeLimit, ALL_MODES),
+		OPTION("RespawnTime", RespawnTime, ALL_MODES),
+	};
+
+	for (int i = 0; i < arrlen(options); i++)
+	{
+		if (stricmp(token, options[i].key))
+			continue;
+
+		int n = seen[i]++;
+
+		for (int mode = battle_Normal; mode < battle_NumBattleModes; mode++)
+		{
+			if ((options[i].modes & (1u << mode)) && n-- == 0)
+			{
+				byte *const base = (byte *)&BATTLE_Options[mode];
+				int *const field = (int *)(base + options[i].offset);
+
+				ReadValue(field);
+				return;
+			}
+		}
+
+		return;
+	}
+}
+
+static void ValidateBattleOptions(void)
+{
+	for (int mode = battle_Normal; mode < battle_NumBattleModes; mode++)
+	{
+		battle_type *const options = &BATTLE_Options[mode];
+
+		if (options->Speed > bo_fast_speed)
+			options->Speed = bo_normal_speed;
+
+		if (options->Ammo > bo_infinite_shots)
+			options->Ammo = bo_normal_shots;
+
+		if (options->LightLevel > bo_light_lightning)
+			options->LightLevel = bo_light_normal;
+
+		if (options->Kills < bo_kills_random)
+			options->Kills = bo_kills_default;
+
+		if (mode == battle_Hunter && options->TimeLimit == bo_time_infinite)
+			options->TimeLimit = 99;
+	}
+}
+
 boolean ParseBattleFile(void)
 {
-	boolean retval = true;
-	int version = 0;
-	int index;
-	int temp;
 	extern specials BattleSpecialsTimes;
+	int seen[32] = { 0 };
 
-	ReadInt("Version", &version);
-	if (version != ROTTVERSION)
-		retval = false;
-	else
+	const config_entry_t entries[] = {
+		ENTRY_BOOL("ShowKillCount", BATTLE_ShowKillCount),
+		ENTRY_INT("GodModeTime", BattleSpecialsTimes.GodModeTime),
+		ENTRY_INT("DogModeTime", BattleSpecialsTimes.DogModeTime),
+		ENTRY_INT("ShroomsModeTime", BattleSpecialsTimes.ShroomsModeTime),
+		ENTRY_INT("ElastoModeTime", BattleSpecialsTimes.ElastoModeTime),
+		ENTRY_INT("AsbestosVestTime", BattleSpecialsTimes.AsbestosVestTime),
+		ENTRY_INT("BulletProofVestTime",
+				  BattleSpecialsTimes.BulletProofVestTime),
+		ENTRY_INT("GasMaskTime", BattleSpecialsTimes.GasMaskTime),
+		ENTRY_INT("MercuryModeTime", BattleSpecialsTimes.MercuryModeTime),
+		ENTRY_INT("GodModeRespawnTime", BattleSpecialsTimes.GodModeRespawnTime),
+		ENTRY_INT("DogModeRespawnTime", BattleSpecialsTimes.DogModeRespawnTime),
+		ENTRY_INT("ShroomsModeRespawnTime",
+				  BattleSpecialsTimes.ShroomsModeRespawnTime),
+		ENTRY_INT("ElastoModeRespawnTime",
+				  BattleSpecialsTimes.ElastoModeRespawnTime),
+		ENTRY_INT("AsbestosVestRespawnTime",
+				  BattleSpecialsTimes.AsbestosVestRespawnTime),
+		ENTRY_INT("BulletProofVestRespawnTime",
+				  BattleSpecialsTimes.BulletProofVestRespawnTime),
+		ENTRY_INT("GasMaskRespawnTime", BattleSpecialsTimes.GasMaskRespawnTime),
+		ENTRY_INT("MercuryModeRespawnTime",
+				  BattleSpecialsTimes.MercuryModeRespawnTime),
+		ENTRY_BOOL("EKG", battlegibs),
+	};
+
+	if (!CheckVersion())
+		return false;
+
+	while (GetToken(true), !endofscript)
 	{
-		ReadBoolean("ShowKillCount", &BATTLE_ShowKillCount);
-
-		ReadInt("GodModeTime", &BattleSpecialsTimes.GodModeTime);
-		ReadInt("DogModeTime", &BattleSpecialsTimes.DogModeTime);
-		ReadInt("ShroomsModeTime", &BattleSpecialsTimes.ShroomsModeTime);
-		ReadInt("ElastoModeTime", &BattleSpecialsTimes.ElastoModeTime);
-		ReadInt("AsbestosVestTime", &BattleSpecialsTimes.AsbestosVestTime);
-		ReadInt("BulletProofVestTime",
-				&BattleSpecialsTimes.BulletProofVestTime);
-		ReadInt("GasMaskTime", &BattleSpecialsTimes.GasMaskTime);
-		ReadInt("MercuryModeTime", &BattleSpecialsTimes.MercuryModeTime);
-		ReadInt("GodModeRespawnTime", &BattleSpecialsTimes.GodModeRespawnTime);
-		ReadInt("DogModeRespawnTime", &BattleSpecialsTimes.DogModeRespawnTime);
-		ReadInt("ShroomsModeRespawnTime",
-				&BattleSpecialsTimes.ShroomsModeRespawnTime);
-		ReadInt("ElastoModeRespawnTime",
-				&BattleSpecialsTimes.ElastoModeRespawnTime);
-		ReadInt("AsbestosVestRespawnTime",
-				&BattleSpecialsTimes.AsbestosVestRespawnTime);
-		ReadInt("BulletProofVestRespawnTime",
-				&BattleSpecialsTimes.BulletProofVestRespawnTime);
-		ReadInt("GasMaskRespawnTime", &BattleSpecialsTimes.GasMaskRespawnTime);
-		ReadInt("MercuryModeRespawnTime",
-				&BattleSpecialsTimes.MercuryModeRespawnTime);
-
-		ReadBoolean("EKG", &battlegibs);
-
-		for (index = battle_Normal; index < battle_NumBattleModes; index++)
-		{
-			// Read Gravity
-			temp = BATTLE_Options[index].Gravity;
-			ReadInt("Gravity", &temp);
-			BATTLE_Options[index].Gravity = temp;
-
-			// Read Speed
-			temp = bo_normal_speed;
-			ReadInt("Speed", &temp);
-			if ((temp >= bo_normal_speed) && (temp <= bo_fast_speed))
-			{
-				BATTLE_Options[index].Speed = temp;
-			}
-
-			if ((index != battle_Collector) && (index != battle_Tag) &&
-				(index != battle_Eluder))
-			{
-				// Read Ammo
-				temp = bo_normal_shots;
-				BATTLE_Options[index].Ammo = bo_normal_shots;
-				ReadInt("Ammo", &temp);
-				if ((temp >= bo_one_shot) && (temp <= bo_infinite_shots))
-				{
-					BATTLE_Options[index].Ammo = temp;
-				}
-			}
-
-			if (index != battle_Eluder)
-			{
-				// Read Hitpoints
-				temp = BATTLE_Options[index].HitPoints;
-				ReadInt("Hitpoints", &temp);
-				BATTLE_Options[index].HitPoints = temp;
-			}
-
-			// Read Spawn Dangers
-			temp = 1;
-			ReadInt("SpawnDangers", &temp);
-			BATTLE_Options[index].SpawnDangers = temp;
-
-			if (index != battle_Eluder)
-			{
-				// Read Spawn Health
-				temp = 1;
-				ReadInt("SpawnHealth", &temp);
-				BATTLE_Options[index].SpawnHealth = temp;
-
-				// Read Spawn Mines
-				temp = 0;
-				ReadInt("SpawnMines", &temp);
-				BATTLE_Options[index].SpawnMines = temp;
-			}
-
-			if ((index != battle_Collector) && (index != battle_Tag) &&
-				(index != battle_Eluder))
-			{
-				// Read Spawn Weapons
-				temp = 1;
-				ReadInt("SpawnWeapons", &temp);
-				BATTLE_Options[index].SpawnWeapons = temp;
-
-				// Read Random Weapons
-				temp = 0;
-				ReadInt("RandomWeapons", &temp);
-				BATTLE_Options[index].RandomWeapons = temp;
-
-				// Read Weapon Persistence
-				temp = 0;
-				ReadInt("WeaponPersistence", &temp);
-				BATTLE_Options[index].WeaponPersistence = temp;
-			}
-
-			if ((index == battle_Normal) || (index == battle_ScoreMore) ||
-				(index == battle_Hunter) || (index == battle_Tag))
-			{
-				// Read Friendly Fire
-				temp = 1;
-				ReadInt("FriendlyFire", &temp);
-				BATTLE_Options[index].FriendlyFire = temp;
-			}
-
-			if (index != battle_Eluder)
-			{
-				// Read Respawn Items
-				temp = 1;
-				ReadInt("RespawnItems", &temp);
-				BATTLE_Options[index].RespawnItems = temp;
-			}
-
-			// Read Light Level
-			temp = bo_light_normal;
-			ReadInt("LightLevel", &temp);
-			if ((temp >= bo_light_dark) && (temp <= bo_light_lightning))
-			{
-				BATTLE_Options[index].LightLevel = temp;
-			}
-
-			if ((index != battle_Collector) && (index != battle_Scavenger))
-			{
-				// Read Point Goal
-				temp = bo_kills_default;
-				ReadInt("PointGoal", &temp);
-				BATTLE_Options[index].Kills = temp;
-				if (temp < bo_kills_random)
-				{
-					BATTLE_Options[index].Kills = bo_kills_default;
-				}
-			}
-
-			if (index != battle_Eluder)
-			{
-				// Read Danger Damage
-				temp = bo_danger_normal;
-				ReadInt("DangerDamage", &temp);
-				BATTLE_Options[index].DangerDamage = temp;
-			}
-
-			// Read Time Limit
-			temp = bo_time_infinite;
-			ReadInt("TimeLimit", &temp);
-			if ((index == battle_Hunter) && (temp == bo_time_infinite))
-			{
-				temp = 99;
-			}
-			BATTLE_Options[index].TimeLimit = temp;
-
-			// Read Respawn time
-			temp = bo_normal_respawn_time;
-			ReadInt("RespawnTime", &temp);
-			BATTLE_Options[index].RespawnTime = temp;
-		}
+		ReadEntry(entries, arrlen(entries));
+		ReadBattleOption(seen);
+		SkipLine();
 	}
 
-	return (retval);
+	ValidateBattleOptions();
+
+	return true;
 }
 
 //******************************************************************************
@@ -1593,10 +1496,6 @@ void WriteConfig(void)
 	SafeWriteString(file, "; 0 - Gamepad Disabled\n");
 	WriteParameter(file, "JoystickEnabled  ", gamepadenabled);
 
-	// obsolete, but the file is read in order
-	WriteParameter(file, "JoypadEnabled    ", 0);
-	WriteParameter(file, "JoystickPort     ", 0);
-
 	// Write out fullscreen
 	SafeWriteString(file, "\n;\n");
 	SafeWriteString(file, "; 0 - Start in windowed mode\n");
@@ -1729,7 +1628,7 @@ void WriteConfig(void)
 	WriteParameter(file, "SelDualPistol    ", buttonscan[11]);
 	WriteParameter(file, "SelMP40          ", buttonscan[12]);
 	WriteParameter(file, "SelMissile       ", buttonscan[13]);
-	WriteParameter(file, "AutoRun          ", buttonscan[14]);
+	WriteParameter(file, "AutoRunKey       ", buttonscan[14]);
 	WriteParameter(file, "LiveRemRid       ", buttonscan[15]);
 	WriteParameter(file, "StrafeLeft       ", buttonscan[16]);
 	WriteParameter(file, "StrafeRight      ", buttonscan[17]);
@@ -1760,18 +1659,6 @@ void WriteConfig(void)
 	WriteParameter(file, "JoyButton1       ", buttongamepad[1]);
 	WriteParameter(file, "JoyButton2       ", buttongamepad[2]);
 	WriteParameter(file, "JoyButton3       ", buttongamepad[3]);
-	WriteParameter(file, "DblClickJB0      ", bt_nobutton);
-	WriteParameter(file, "DblClickJB1      ", bt_nobutton);
-	WriteParameter(file, "DblClickJB2      ", bt_nobutton);
-	WriteParameter(file, "DblClickJB3      ", bt_nobutton);
-
-	SafeWriteString(file, "\n;\n");
-	SafeWriteString(file, "; Obsolete joystick calibration\n");
-
-	WriteParameter(file, "JoyMaxX          ", 0);
-	WriteParameter(file, "JoyMaxY          ", 0);
-	WriteParameter(file, "JoyMinX          ", 0);
-	WriteParameter(file, "JoyMinY          ", 0);
 
 	// Write out DefaultDifficulty
 	SafeWriteString(file, "\n;\n");

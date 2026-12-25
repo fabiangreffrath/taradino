@@ -95,8 +95,6 @@ extern MacroList CommbatMacros[MAXMACROS];
 
 void WriteBattleConfig(void);
 void ReadScores(void);
-void ReadInt(const char *s1, int *val);
-void ReadBoolean(const char *s1, boolean *val);
 void ReadConfig(void);
 void WriteParameter(int file, const char *s1, int val);
 void WriteScores(void);
