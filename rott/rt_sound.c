@@ -52,7 +52,7 @@ static boolean SoundsRemapped = false;
 
 int MUSIC_GetPosition(void)
 {
-	songposition pos;
+	songposition pos = { 0 };
 
 	MUSIC_GetSongPosition(&pos);
 	return pos.milliseconds;
@@ -79,36 +79,6 @@ int SoundNumber(int x)
 	else
 	{
 		return sounds[x].snds[soundtype] + soundstart;
-	}
-}
-
-//***************************************************************************
-//
-// SD_MakeCacheable - Make a sound that has just finished playing cacheable
-// again
-//
-//***************************************************************************
-void SD_MakeCacheable(unsigned long sndnum)
-{
-	if (sndnum == (unsigned long)-1)
-	{
-		return;
-	}
-
-	if (sndnum >= MAXSOUNDS)
-	{
-		SoftError("Illegal sound value in SD_MakeCacheable value=%ld\n",
-				  sndnum);
-		return;
-	}
-	sounds[sndnum].count--;
-	if (sounds[sndnum].count > 0)
-	{
-		return;
-	}
-	else
-	{
-		W_CacheLumpNum(SoundNumber(sndnum), PU_CACHE, CvtNull, 1);
 	}
 }
 
@@ -196,8 +166,6 @@ int SD_Startup(boolean bombonerror)
 		FX_SetReverseStereo(!FX_GetReverseStereo());
 	}
 
-	FX_SetCallBack(SD_MakeCacheable);
-
 	SD_Started = true;
 
 	FX_SetVolume(FXvolume);
@@ -229,7 +197,7 @@ boolean SD_SoundOkay(int sndnum)
 	}
 
 	if ((sounds[sndnum].flags & SD_PLAYONCE) &&
-		(SD_SoundActive(sounds[sndnum].prevhandle)))
+		(VoiceIsPlaying(sounds[sndnum].prevhandle, sndnum)))
 	{
 		return false;
 	}
@@ -247,18 +215,16 @@ int SD_PlayIt(int sndnum, int angle, int distance, int pitch)
 {
 	int voice;
 
-	if (!(sounds[sndnum].flags & SD_WRITE))
+	if (!(sounds[sndnum].flags & SD_WRITE) && AllChannelsBusy() &&
+		VoiceIsPlaying(sounds[sndnum].prevhandle, sndnum))
 	{
-		if (sounds[sndnum].count)
+		if (distance <= sounds[sndnum].prevdistance)
 		{
-			if (distance <= sounds[sndnum].prevdistance)
-			{
-				FX_StopSound(sounds[sndnum].prevhandle);
-			}
-			else
-			{
-				return -1;
-			}
+			FX_StopSound(sounds[sndnum].prevhandle);
+		}
+		else
+		{
+			return -1;
 		}
 	}
 
@@ -424,11 +390,6 @@ void SD_SetSoundPitch(int sndnum, int pitch)
 		return;
 	}
 
-	if (FX_SoundActive(sndnum) == FX_Error)
-	{
-		return;
-	}
-
 	status = FX_SetPitch(sndnum, pitch);
 	if (status != FX_Ok)
 	{
@@ -451,11 +412,6 @@ void SD_PanRTP(int handle, int x, int y)
 	int status;
 
 	if (SD_Started == false)
-	{
-		return;
-	}
-
-	if (FX_SoundActive(handle) == FX_Error)
 	{
 		return;
 	}
@@ -509,11 +465,6 @@ void SD_SetPan(int handle, int vol, int left, int right)
 		return;
 	}
 
-	if (FX_SoundActive(handle) == FX_Error)
-	{
-		return;
-	}
-
 	status = FX_SetPan(handle, vol, left, right);
 
 	if (status != FX_Ok)
@@ -542,6 +493,17 @@ void SD_StopSound(int handle)
 	if (status != FX_Ok)
 	{
 		// TODO: This code does nothing.
+	}
+}
+
+// Stops the most recently started instance of a sound without SD_WRITE.
+void StopSoundNumber(int sndnum)
+{
+	const int handle = sounds[sndnum].prevhandle;
+
+	if (VoiceIsPlaying(handle, sndnum))
+	{
+		SD_StopSound(handle);
 	}
 }
 
@@ -965,52 +927,6 @@ void MU_StopSong(void)
 int MU_GetSongNumber(void)
 {
 	return lastsongnumber;
-}
-
-//***************************************************************************
-//
-// MU_FadeToSong - Fade to a specific song in a certain time
-//
-//***************************************************************************
-
-void MU_FadeToSong(int num, int time)
-{
-	int t;
-
-	if (MU_Started == false)
-	{
-		return;
-	}
-
-	MU_FadeOut(time >> 1);
-
-	while (MU_FadeActive())
-	{
-		t = GetTicCount();
-		while (GetTicCount() == t)
-		{
-		}
-	}
-
-	MU_FadeIn(num, time >> 1);
-}
-
-//***************************************************************************
-//
-// MU_FadeIn - Fade in
-//
-//***************************************************************************
-
-void MU_FadeIn(int num, int time)
-{
-	if (MU_Started == false)
-	{
-		return;
-	}
-
-	MUSIC_SetVolume(0);
-	MU_PlaySong(num);
-	MUSIC_FadeVolume(MUvolume, time);
 }
 
 //***************************************************************************

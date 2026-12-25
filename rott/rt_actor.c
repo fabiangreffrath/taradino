@@ -4850,6 +4850,11 @@ actors:
 					return false;
 			}
 			int random = GameRandomNumber("empower darkmonk", 0);
+			// The fly sound loops, so it has to be stopped with the missile.
+			if (ob->soundhandle != -1)
+			{
+				SD_StopSound(ob->soundhandle);
+			}
 			if (ocl == p_kesobj)
 			{
 				NewState(ob, &s_megaremove);
@@ -12928,7 +12933,7 @@ void T_Wind(objtype *ob)
 	{
 		if (WindCurrentDistance < 255)
 		{
-			if (!SD_SoundActive(WindHandle))
+			if (!VoiceIsPlaying(WindHandle, SD_WINDSND))
 			{
 				WindHandle = SD_PlayPitchedSound(
 					SD_WINDSND, 255 - WindCurrentDistance, WindPitch);
@@ -12942,7 +12947,10 @@ void T_Wind(objtype *ob)
 		}
 		else
 		{
-			SD_StopSound(WindHandle);
+			if (VoiceIsPlaying(WindHandle, SD_WINDSND))
+			{
+				SD_StopSound(WindHandle);
+			}
 			WindPlaying = false;
 		}
 	}
@@ -12963,7 +12971,10 @@ void StopWind(void)
 
 	FX_SetReverb(0);
 
-	SD_StopSound(WindHandle);
+	if (VoiceIsPlaying(WindHandle, SD_WINDSND))
+	{
+		SD_StopSound(WindHandle);
+	}
 	WindDistance = 1000;
 	WindCurrentDistance = 1000;
 	WindHandle = -1;

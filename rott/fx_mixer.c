@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL.h>
 #include <sndfile.h>
 
+#include "rt_cfg.h"
 #include "rt_def.h"
 #include "w_wad.h"
 #include "z_zone.h"
@@ -31,7 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "music.h"
 #include "snd_tables.h"
 
-#define MAX_CHANNELS 8
+#define MAX_CHANNELS 32
 
 #define CHECK_HANDLE(handle) \
 	if ((handle) < 0 || (handle) >= MAX_CHANNELS) \
@@ -44,17 +45,21 @@ static struct
 } channels[MAX_CHANNELS];
 
 static int FX_Installed = 0;
+static int reverse_stereo;
 
 typedef struct
 {
 	Sint16 *samples; // mono, at the sample rate of the audio device
 	Uint32 frames;
+	Uint32 loop_start, loop_end;
+	int loops; // -1 for endless
 } sample_t;
 
 static struct
 {
 	const sample_t *sample;
-	Uint32 pos;
+	double pos, step;
+	int loops;
 	float pan_left, pan_right;
 } voices[MAX_CHANNELS];
 
@@ -105,31 +110,52 @@ static void mix_frames(Sint16 *buffer, const int frames)
 	{
 		const sample_t *const sample = voices[i].sample;
 
-		if (!sample)
+		if (!sample || !sample->frames)
 		{
 			continue;
 		}
 
 		const float gain_left = master_gain * voices[i].pan_left;
 		const float gain_right = master_gain * voices[i].pan_right;
-		const Sint16 *const src = sample->samples + voices[i].pos;
-		const int count =
-			SDL_min(frames, (int)(sample->frames - voices[i].pos));
 
-		for (int j = 0; j < count; j++)
+		for (int j = 0; j < frames; j++)
 		{
-			buffer[2 * j] = SDL_clamp(buffer[2 * j] + (int)(src[j] * gain_left),
+			const Uint32 end =
+				voices[i].loops ? sample->loop_end : sample->frames;
+			const Uint32 index = (Uint32)voices[i].pos;
+			const Uint32 next = index + 1 < end	  ? index + 1
+								: voices[i].loops ? sample->loop_start
+												  : index;
+			const float frac = (float)(voices[i].pos - index);
+			const float value =
+				sample->samples[index] +
+				frac * (sample->samples[next] - sample->samples[index]);
+
+			buffer[2 * j] = SDL_clamp(buffer[2 * j] + (int)(value * gain_left),
 									  SDL_MIN_SINT16, SDL_MAX_SINT16);
 			buffer[2 * j + 1] =
-				SDL_clamp(buffer[2 * j + 1] + (int)(src[j] * gain_right),
+				SDL_clamp(buffer[2 * j + 1] + (int)(value * gain_right),
 						  SDL_MIN_SINT16, SDL_MAX_SINT16);
-		}
 
-		voices[i].pos += count;
+			voices[i].pos += voices[i].step;
 
-		if (voices[i].pos >= sample->frames)
-		{
-			voices[i].sample = NULL;
+			if (voices[i].pos >= end)
+			{
+				if (!voices[i].loops)
+				{
+					voices[i].sample = NULL;
+					break;
+				}
+
+				if (voices[i].loops > 0)
+				{
+					voices[i].loops--;
+				}
+
+				voices[i].pos =
+					sample->loop_start +
+					SDL_fmod(voices[i].pos - end, end - sample->loop_start);
+			}
 		}
 	}
 }
@@ -229,8 +255,8 @@ static int MV_SetPan(int handle, int vol, int left, int right)
 	CHECK_HANDLE(handle);
 
 	FX_LockAudio();
-	voices[handle].pan_left = left / 255.0f;
-	voices[handle].pan_right = right / 255.0f;
+	voices[handle].pan_left = (reverse_stereo ? right : left) / 255.0f;
+	voices[handle].pan_right = (reverse_stereo ? left : right) / 255.0f;
 	FX_UnlockAudio();
 
 	return FX_Ok;
@@ -307,11 +333,6 @@ int FX_StopSound(int handle)
 		voices[handle].sample = NULL;
 		FX_UnlockAudio();
 
-		if (channels[handle].sfx->count)
-		{
-			channels[handle].sfx->count--;
-		}
-
 		memset(&channels[handle], 0, sizeof(channels[handle]));
 	}
 
@@ -361,7 +382,8 @@ int FX_SetupCard(void)
 								 &device_spec, NULL) &&
 		device_spec.freq > 0)
 	{
-		snd_samplerate = spec.freq = device_spec.freq;
+		// FluidSynth supports at most 96 kHz, SDL resamples for faster devices.
+		snd_samplerate = spec.freq = SDL_min(device_spec.freq, 96000);
 	}
 
 	SDL_snprintf(hint, sizeof(hint), "%d", GetSliceSize());
@@ -448,9 +470,35 @@ static sf_count_t memfile_tell(void *user)
 	return ((memfile_t *)user)->pos;
 }
 
-// Removes VOC repeat blocks in place, as libsndfile reads them as sample data.
-static int strip_repeat_blocks(unsigned char *data, const int size)
+// Returns the number of sample frames in a VOC sound data block.
+static Uint32 block_frames(const unsigned char *block, const int length)
 {
+	if (block[0] == 1 && length > 6)
+	{
+		return length - 6;
+	}
+
+	if (block[0] == 2)
+	{
+		return length - 4;
+	}
+
+	if (block[0] == 9 && length > 16)
+	{
+		const int frame_size = block[8] / 8 * block[9];
+
+		return frame_size ? (length - 16) / frame_size : 0;
+	}
+
+	return 0;
+}
+
+// Removes VOC repeat blocks in place, as libsndfile reads them as sample data,
+// and stores the loop they describe.
+static int strip_repeat_blocks(unsigned char *data, const int size,
+							   sample_t *const loop)
+{
+	Uint32 frames = 0;
 	int src = size > 21 ? data[20] | (data[21] << 8) : size;
 	int dst = src;
 
@@ -465,8 +513,21 @@ static int strip_repeat_blocks(unsigned char *data, const int size)
 			break;
 		}
 
+		if (type == 6 && length >= 6)
+		{
+			const int count = data[src + 4] | (data[src + 5] << 8);
+
+			loop->loops = count == 0xffff ? -1 : count;
+			loop->loop_start = frames;
+		}
+		else if (type == 7)
+		{
+			loop->loop_end = frames;
+		}
+
 		if (type != 6 && type != 7)
 		{
+			frames += block_frames(data + src, length);
 			memmove(data + dst, data + src, length);
 			dst += length;
 		}
@@ -485,7 +546,9 @@ static int strip_repeat_blocks(unsigned char *data, const int size)
 // Decodes a sound lump with libsndfile into mono samples at the device rate.
 static sample_t *load_sample(unsigned char *data, int size)
 {
-	size = strip_repeat_blocks(data, size);
+	sample_t loop = { 0 };
+
+	size = strip_repeat_blocks(data, size, &loop);
 
 	memfile_t memfile = { data, size, 0 };
 	SF_VIRTUAL_IO io = { memfile_length, memfile_seek, memfile_read, NULL,
@@ -553,6 +616,13 @@ static sample_t *load_sample(unsigned char *data, int size)
 	sample->samples = samples;
 	sample->frames = frames;
 
+	// Loop points are given at the sample rate of the lump.
+	sample->loop_start = SDL_min(
+		(Uint64)loop.loop_start * snd_samplerate / info.samplerate, frames);
+	sample->loop_end = SDL_min(
+		(Uint64)loop.loop_end * snd_samplerate / info.samplerate, frames);
+	sample->loops = sample->loop_end > sample->loop_start ? loop.loops : 0;
+
 	return sample;
 }
 
@@ -591,13 +661,6 @@ int FX_Init(void)
 	return FX_Ok;
 }
 
-int FX_SetCallBack(void (*function)(unsigned long))
-{
-	return FX_Ok;
-}
-
-static int reverse_stereo;
-
 void FX_SetReverseStereo(int setting)
 {
 	reverse_stereo = setting;
@@ -610,7 +673,10 @@ int FX_GetReverseStereo(void)
 
 int FX_SoundActive(int handle)
 {
-	CHECK_HANDLE(handle);
+	if (handle < 0 || handle >= MAX_CHANNELS)
+	{
+		return false;
+	}
 
 	FX_LockAudio();
 	const int active = (voices[handle].sample != NULL);
@@ -619,12 +685,37 @@ int FX_SoundActive(int handle)
 	return active;
 }
 
+// Channels get reused, so a stored handle may belong to another sound by now.
+int VoiceIsPlaying(int handle, int sndnum)
+{
+	return FX_SoundActive(handle) && channels[handle].sfx == &sounds[sndnum];
+}
+
+// Returns the number of channels to use, as set in the sound config.
+static int num_voices(void)
+{
+	return SDL_clamp(NumVoices, 1, MAX_CHANNELS);
+}
+
+int AllChannelsBusy(void)
+{
+	for (int i = 0; i < num_voices(); i++)
+	{
+		if (!FX_SoundActive(i))
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
 int FX_VoiceAvailable(int priority)
 {
 	int i;
 	int min_prio = 255, min_chan = -1;
 
-	for (i = 0; i < MAX_CHANNELS; i++)
+	for (i = 0; i < num_voices(); i++)
 	{
 		if (!channels[i].sfx || !FX_SoundActive(i))
 		{
@@ -646,6 +737,12 @@ int FX_VoiceAvailable(int priority)
 	return -1;
 }
 
+// Converts a pitch offset in cents to a playback rate.
+static double pitch_step(const int pitchoffset)
+{
+	return PitchShift ? SDL_pow(2.0, pitchoffset / 1200.0) : 1.0;
+}
+
 int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 			int priority)
 {
@@ -655,7 +752,6 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 
 	if (sounds[sndnum].chunk)
 	{
-		sounds[sndnum].count++;
 		channels[handle].sfx = &sounds[sndnum];
 
 		FX_Pan3D(handle, angle, distance);
@@ -663,6 +759,8 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 		FX_LockAudio();
 		voices[handle].sample = sounds[sndnum].chunk;
 		voices[handle].pos = 0;
+		voices[handle].step = pitch_step(pitchoffset);
+		voices[handle].loops = voices[handle].sample->loops;
 		FX_UnlockAudio();
 
 		return handle;
@@ -683,6 +781,12 @@ int FX_SetXY(int handle, int x, int y)
 
 int FX_SetPitch(int handle, int pitchoffset)
 {
+	CHECK_HANDLE(handle);
+
+	FX_LockAudio();
+	voices[handle].step = pitch_step(pitchoffset);
+	FX_UnlockAudio();
+
 	return FX_Ok;
 }
 

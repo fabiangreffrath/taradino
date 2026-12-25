@@ -349,7 +349,7 @@ static void FLUID_Continue(void)
 	}
 	else if (music_songdata)
 	{
-		FLUID_PlaySong(music_songdata, music_songdatasize, MUSIC_PlayOnce);
+		FLUID_PlaySong(music_songdata, music_songdatasize, music_loopflag);
 	}
 }
 
@@ -370,7 +370,11 @@ static int FLUID_FadeVolume(int tovolume, int milliseconds)
 
 static int FLUID_FadeActive(void)
 {
-	return (fade_total > 0) ? __FX_TRUE : __FX_FALSE;
+	// A fade only advances while the song is being rendered.
+	return (fade_total > 0 && player && !is_paused &&
+			fluid_player_get_status(player) == FLUID_PLAYER_PLAYING)
+			   ? __FX_TRUE
+			   : __FX_FALSE;
 }
 
 music_module_t fluid_music_module = {
