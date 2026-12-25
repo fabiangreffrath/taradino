@@ -95,6 +95,7 @@ int fandc = 1;
 int blanktime = (2 * 60 * VBLCOUNTER);
 boolean ConfigLoaded = false;
 boolean stereoreversed = false;
+boolean PitchShift = false;
 
 int DefaultDifficulty = 2;
 int DefaultPlayerCharacter = 0;
@@ -242,6 +243,7 @@ boolean ParseSoundFile(void)
 		ENTRY_INT("NumChannels", NumChannels),
 		ENTRY_INT("NumBits", NumBits),
 		ENTRY_BOOL("StereoReverse", stereoreversed),
+		ENTRY_BOOL("PitchShift", PitchShift),
 	};
 
 	if (!CheckVersion())
@@ -285,6 +287,7 @@ void SetSoundDefaultValues(void)
 	NumChannels = 2;
 	NumBits = 16;
 	stereoreversed = false;
+	PitchShift = false;
 }
 
 extern char pword[13];
@@ -1404,6 +1407,13 @@ void WriteSoundConfig(void)
 	SafeWriteString(file, "; 0 no reversal\n");
 	SafeWriteString(file, "; 1 reverse stereo\n");
 	WriteParameter(file, "StereoReverse      ", stereoreversed);
+
+	// Write out PitchShift
+
+	SafeWriteString(file, "\n;\n");
+	SafeWriteString(file, "; 1 - Pitch Shifting on\n");
+	SafeWriteString(file, "; 0 - Pitch Shifting off\n");
+	WriteParameter(file, "PitchShift       ", PitchShift);
 
 	// Write out Soundfont path
 

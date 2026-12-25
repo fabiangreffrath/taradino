@@ -58,7 +58,7 @@ typedef struct
 static struct
 {
 	const sample_t *sample;
-	Uint32 pos;
+	double pos, step;
 	int loops;
 	float pan_left, pan_right;
 } voices[MAX_CHANNELS];
@@ -110,7 +110,7 @@ static void mix_frames(Sint16 *buffer, const int frames)
 	{
 		const sample_t *const sample = voices[i].sample;
 
-		if (!sample)
+		if (!sample || !sample->frames)
 		{
 			continue;
 		}
@@ -118,26 +118,26 @@ static void mix_frames(Sint16 *buffer, const int frames)
 		const float gain_left = master_gain * voices[i].pan_left;
 		const float gain_right = master_gain * voices[i].pan_right;
 
-		for (int done = 0; done < frames;)
+		for (int j = 0; j < frames; j++)
 		{
 			const Uint32 end =
 				voices[i].loops ? sample->loop_end : sample->frames;
-			const Sint16 *const src = sample->samples + voices[i].pos;
-			Sint16 *const dst = buffer + 2 * done;
-			const int count =
-				SDL_min(frames - done, (int)(end - voices[i].pos));
+			const Uint32 index = (Uint32)voices[i].pos;
+			const Uint32 next = index + 1 < end	  ? index + 1
+								: voices[i].loops ? sample->loop_start
+												  : index;
+			const float frac = (float)(voices[i].pos - index);
+			const float value =
+				sample->samples[index] +
+				frac * (sample->samples[next] - sample->samples[index]);
 
-			for (int j = 0; j < count; j++)
-			{
-				dst[2 * j] = SDL_clamp(dst[2 * j] + (int)(src[j] * gain_left),
-									   SDL_MIN_SINT16, SDL_MAX_SINT16);
-				dst[2 * j + 1] =
-					SDL_clamp(dst[2 * j + 1] + (int)(src[j] * gain_right),
-							  SDL_MIN_SINT16, SDL_MAX_SINT16);
-			}
+			buffer[2 * j] = SDL_clamp(buffer[2 * j] + (int)(value * gain_left),
+									  SDL_MIN_SINT16, SDL_MAX_SINT16);
+			buffer[2 * j + 1] =
+				SDL_clamp(buffer[2 * j + 1] + (int)(value * gain_right),
+						  SDL_MIN_SINT16, SDL_MAX_SINT16);
 
-			done += count;
-			voices[i].pos += count;
+			voices[i].pos += voices[i].step;
 
 			if (voices[i].pos >= end)
 			{
@@ -152,7 +152,9 @@ static void mix_frames(Sint16 *buffer, const int frames)
 					voices[i].loops--;
 				}
 
-				voices[i].pos = sample->loop_start;
+				voices[i].pos =
+					sample->loop_start +
+					SDL_fmod(voices[i].pos - end, end - sample->loop_start);
 			}
 		}
 	}
@@ -735,6 +737,12 @@ int FX_VoiceAvailable(int priority)
 	return -1;
 }
 
+// Converts a pitch offset in cents to a playback rate.
+static double pitch_step(const int pitchoffset)
+{
+	return PitchShift ? SDL_pow(2.0, pitchoffset / 1200.0) : 1.0;
+}
+
 int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 			int priority)
 {
@@ -751,6 +759,7 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 		FX_LockAudio();
 		voices[handle].sample = sounds[sndnum].chunk;
 		voices[handle].pos = 0;
+		voices[handle].step = pitch_step(pitchoffset);
 		voices[handle].loops = voices[handle].sample->loops;
 		FX_UnlockAudio();
 
@@ -772,6 +781,12 @@ int FX_SetXY(int handle, int x, int y)
 
 int FX_SetPitch(int handle, int pitchoffset)
 {
+	CHECK_HANDLE(handle);
+
+	FX_LockAudio();
+	voices[handle].step = pitch_step(pitchoffset);
+	FX_UnlockAudio();
+
 	return FX_Ok;
 }
 
