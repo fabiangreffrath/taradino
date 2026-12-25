@@ -34,15 +34,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #define MAX_CHANNELS 32
 
-#define CHECK_HANDLE(handle) \
-	if ((handle) < 0 || (handle) >= MAX_CHANNELS) \
-		return (FX_Error);
-
 static struct
 {
 	sound_t *sfx;
 	int x, y;
 } channels[MAX_CHANNELS];
+
+// Counts the uses of each channel, so that stale handles can be told apart.
+static int generation[MAX_CHANNELS];
 
 static int FX_Installed = 0;
 static int reverse_stereo;
@@ -250,13 +249,12 @@ static void MV_CalcPanTable(void)
    with the specified handle.
 ---------------------------------------------------------------------*/
 
-static int MV_SetPan(int handle, int vol, int left, int right)
+static int MV_SetPan(int channel, int vol, int left, int right)
 {
-	CHECK_HANDLE(handle);
 
 	FX_LockAudio();
-	voices[handle].pan_left = (reverse_stereo ? right : left) / 255.0f;
-	voices[handle].pan_right = (reverse_stereo ? left : right) / 255.0f;
+	voices[channel].pan_left = (reverse_stereo ? right : left) / 255.0f;
+	voices[channel].pan_right = (reverse_stereo ? left : right) / 255.0f;
 	FX_UnlockAudio();
 
 	return FX_Ok;
@@ -269,14 +267,13 @@ static int MV_SetPan(int handle, int vol, int left, int right)
    with the specified handle.
 ---------------------------------------------------------------------*/
 
-static int MV_Pan3D(int handle, int angle, int distance)
+static int MV_Pan3D(int channel, int angle, int distance)
 {
 	int left;
 	int right;
 	int mid;
 	int volume;
 
-	CHECK_HANDLE(handle);
 
 	if (distance < 0)
 	{
@@ -293,7 +290,7 @@ static int MV_Pan3D(int handle, int angle, int distance)
 	right = MV_PanTable[angle][volume].right;
 	mid = max(0, 255 - distance);
 
-	return MV_SetPan(handle, mid, left, right);
+	return MV_SetPan(channel, mid, left, right);
 }
 
 /**********************************************************************
@@ -323,18 +320,54 @@ char *FX_ErrorString(int ErrorNumber)
 	return (char *)SDL_GetError();
 }
 
-int FX_StopSound(int handle)
+static int make_handle(const int channel)
 {
-	CHECK_HANDLE(handle);
+	return generation[channel] * MAX_CHANNELS + channel;
+}
 
-	if (channels[handle].sfx)
+// Returns the channel of a handle, or -1 if the channel has been reused.
+static int get_channel(const int handle)
+{
+	if (handle < 0 ||
+		handle / MAX_CHANNELS != generation[handle % MAX_CHANNELS])
+	{
+		return -1;
+	}
+
+	return handle % MAX_CHANNELS;
+}
+
+static int channel_active(const int channel)
+{
+	FX_LockAudio();
+	const int active = (voices[channel].sample != NULL);
+	FX_UnlockAudio();
+
+	return active;
+}
+
+static void stop_channel(const int channel)
+{
+	if (channels[channel].sfx)
 	{
 		FX_LockAudio();
-		voices[handle].sample = NULL;
+		voices[channel].sample = NULL;
 		FX_UnlockAudio();
 
-		memset(&channels[handle], 0, sizeof(channels[handle]));
+		memset(&channels[channel], 0, sizeof(channels[channel]));
 	}
+}
+
+int FX_StopSound(int handle)
+{
+	const int channel = get_channel(handle);
+
+	if (channel < 0)
+	{
+		return FX_Error;
+	}
+
+	stop_channel(channel);
 
 	return FX_Ok;
 }
@@ -673,22 +706,18 @@ int FX_GetReverseStereo(void)
 
 int FX_SoundActive(int handle)
 {
-	if (handle < 0 || handle >= MAX_CHANNELS)
-	{
-		return false;
-	}
+	const int channel = get_channel(handle);
 
-	FX_LockAudio();
-	const int active = (voices[handle].sample != NULL);
-	FX_UnlockAudio();
-
-	return active;
+	return channel >= 0 && channel_active(channel);
 }
 
-// Channels get reused, so a stored handle may belong to another sound by now.
+// Tells whether the handle is still valid and plays the given sound.
 int VoiceIsPlaying(int handle, int sndnum)
 {
-	return FX_SoundActive(handle) && channels[handle].sfx == &sounds[sndnum];
+	const int channel = get_channel(handle);
+
+	return channel >= 0 && channel_active(channel) &&
+		   channels[channel].sfx == &sounds[sndnum];
 }
 
 // Returns the number of channels to use, as set in the sound config.
@@ -701,7 +730,7 @@ int AllChannelsBusy(void)
 {
 	for (int i = 0; i < num_voices(); i++)
 	{
-		if (!FX_SoundActive(i))
+		if (!channel_active(i))
 		{
 			return false;
 		}
@@ -717,7 +746,7 @@ int FX_VoiceAvailable(int priority)
 
 	for (i = 0; i < num_voices(); i++)
 	{
-		if (!channels[i].sfx || !FX_SoundActive(i))
+		if (!channels[i].sfx || !channel_active(i))
 		{
 			return i;
 		}
@@ -743,27 +772,33 @@ static double pitch_step(const int pitchoffset)
 	return PitchShift ? SDL_pow(2.0, pitchoffset / 1200.0) : 1.0;
 }
 
-int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
+int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 			int priority)
 {
-	CHECK_HANDLE(handle);
+	if (channel < 0 || channel >= MAX_CHANNELS)
+	{
+		return -1;
+	}
 
-	FX_StopSound(handle);
+	stop_channel(channel);
 
 	if (sounds[sndnum].chunk)
 	{
-		channels[handle].sfx = &sounds[sndnum];
+		channels[channel].sfx = &sounds[sndnum];
 
-		FX_Pan3D(handle, angle, distance);
+		MV_Pan3D(channel, angle, distance);
 
 		FX_LockAudio();
-		voices[handle].sample = sounds[sndnum].chunk;
-		voices[handle].pos = 0;
-		voices[handle].step = pitch_step(pitchoffset);
-		voices[handle].loops = voices[handle].sample->loops;
+		voices[channel].sample = sounds[sndnum].chunk;
+		voices[channel].pos = 0;
+		voices[channel].step = pitch_step(pitchoffset);
+		voices[channel].loops = voices[channel].sample->loops;
 		FX_UnlockAudio();
 
-		return handle;
+		generation[channel] =
+			(generation[channel] + 1) % (SDL_MAX_SINT32 / MAX_CHANNELS);
+
+		return make_handle(channel);
 	}
 
 	return -1;
@@ -771,20 +806,30 @@ int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
 
 int FX_SetXY(int handle, int x, int y)
 {
-	CHECK_HANDLE(handle);
+	const int channel = get_channel(handle);
 
-	channels[handle].x = x;
-	channels[handle].y = y;
+	if (channel < 0)
+	{
+		return FX_Error;
+	}
+
+	channels[channel].x = x;
+	channels[channel].y = y;
 
 	return FX_Ok;
 }
 
 int FX_SetPitch(int handle, int pitchoffset)
 {
-	CHECK_HANDLE(handle);
+	const int channel = get_channel(handle);
+
+	if (channel < 0)
+	{
+		return FX_Error;
+	}
 
 	FX_LockAudio();
-	voices[handle].step = pitch_step(pitchoffset);
+	voices[channel].step = pitch_step(pitchoffset);
 	FX_UnlockAudio();
 
 	return FX_Ok;
@@ -792,12 +837,26 @@ int FX_SetPitch(int handle, int pitchoffset)
 
 int FX_Pan3D(int handle, int angle, int distance)
 {
-	return MV_Pan3D(handle, angle, distance);
+	const int channel = get_channel(handle);
+
+	if (channel < 0)
+	{
+		return FX_Error;
+	}
+
+	return MV_Pan3D(channel, angle, distance);
 }
 
 int FX_SetPan(int handle, int vol, int left, int right)
 {
-	return MV_SetPan(handle, vol, left, right);
+	const int channel = get_channel(handle);
+
+	if (channel < 0)
+	{
+		return FX_Error;
+	}
+
+	return MV_SetPan(channel, vol, left, right);
 }
 
 int FX_StopAllSounds(void)
@@ -806,7 +865,7 @@ int FX_StopAllSounds(void)
 
 	for (i = 0; i < MAX_CHANNELS; i++)
 	{
-		FX_StopSound(i);
+		stop_channel(i);
 	}
 
 	return FX_Ok;
@@ -818,16 +877,16 @@ int FX_AllSoundsRTP(void)
 
 	for (i = 0; i < MAX_CHANNELS; i++)
 	{
-		if (FX_SoundActive(i))
+		if (channel_active(i))
 		{
 			if (channels[i].x | channels[i].y)
 			{
-				SD_PanRTP(i, channels[i].x, channels[i].y);
+				SD_PanRTP(make_handle(i), channels[i].x, channels[i].y);
 			}
 		}
 		else
 		{
-			FX_StopSound(i);
+			stop_channel(i);
 		}
 	}
 

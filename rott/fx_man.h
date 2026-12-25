@@ -65,7 +65,7 @@ int FX_VoiceAvailable(int priority);
 int FX_SetPan(int handle, int vol, int left, int right);
 int FX_SetPitch(int handle, int pitchoffset);
 
-int FX_Play(int handle, int sndnum, int pitchoffset, int angle, int distance,
+int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 			int priority);
 
 int FX_Pan3D(int handle, int angle, int distance);
