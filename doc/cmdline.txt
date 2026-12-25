@@ -20,7 +20,6 @@ QUIET        get rid of all start up text except for errors
 FILE
 FILE1        add external wads for graphic replacement
 FILE2
-NOJOYS       disable gamepad test
 NOECHO       turn off reverb effect
 DEMOEXIT     exit the game when demo is interrupted
 TIMELIMIT    play for a certain amount of time in seconds

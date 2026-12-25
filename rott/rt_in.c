@@ -244,8 +244,6 @@ static Direction DirTable[] = // Quick lookup for total direction
 	{ dir_NorthWest, dir_North,		dir_NorthEast, dir_West,	 dir_None,
 	  dir_East,		 dir_SouthWest, dir_South,	   dir_SouthEast };
 
-static char *ParmStrings[] = { "nojoys", NULL };
-
 // Convert SDL button flags to the left, right and middle bits used by the game.
 static unsigned short MouseBits(const SDL_MouseButtonFlags flags)
 {
@@ -608,25 +606,11 @@ boolean IN_GamepadInput(gamepadinput_t input)
 
 void IN_Startup(void)
 {
-	boolean checkgamepad;
-
 	if (IN_Started == true)
 		return;
 
-	checkgamepad = true;
-
-	for (int i = 1; i < _argc; i++)
-	{
-		switch (US_CheckParm(_argv[i], ParmStrings))
-		{
-			case 0:
-				checkgamepad = false;
-				break;
-		}
-	}
-
 	// SDL reports already connected gamepads with "added" events.
-	if (checkgamepad && !SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+	if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
 		printf("IN_Startup: %s\n", SDL_GetError());
 
 	IN_Started = true;
