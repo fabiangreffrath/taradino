@@ -42,7 +42,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 void AddStatic(statobj_t *);
 void AddAnimStatic(statobj_t *);
-void PreCacheStaticSounds(int);
 
 #define SOLIDCOLORTICTIME 1
 #define SOLIDCOLORINCREMENT 1
@@ -1087,7 +1086,6 @@ void LoadStatics(byte *buffer, int size)
 		{
 			touchindices[temp->tilex][temp->tiley] = lasttouch + 1;
 			lasttouch++;
-			SD_PreCacheSoundGroup(SD_TOUCHPLATESND, SD_BADTOUCHSND);
 		}
 
 		AddStatic(temp);
@@ -1111,8 +1109,6 @@ void LoadStatics(byte *buffer, int size)
 
 			PreCacheStaticFrames(temp);
 		}
-		PreCacheStaticSounds(temp->itemnumber);
-
 		buffer += sizeof(saved_stat_type);
 	}
 }
@@ -1359,7 +1355,6 @@ void SpawnStatic(int tilex, int tiley, int mtype, int zoffset)
 				 (temp->itemnumber <= stat_touch4))
 		{
 			touchindices[tilex][tiley] = lasttouch + 1;
-			SD_PreCacheSoundGroup(SD_TOUCHPLATESND, SD_BADTOUCHSND);
 			lasttouch++;
 		}
 
@@ -1369,8 +1364,6 @@ void SpawnStatic(int tilex, int tiley, int mtype, int zoffset)
 		BaseMarkerZ = temp->z; // bna++	BaseMarkerZ = spawnz;
 
 		PreCacheStaticFrames(temp);
-
-		PreCacheStaticSounds(temp->itemnumber);
 
 		if (temp->flags & FL_WEAPON)
 			MISCVARS->NUMWEAPONS++;
@@ -1468,160 +1461,6 @@ void SpawnSolidStatic(statobj_t *temp)
 		temp->flags |= FL_RESPAWN;
 
 	temp->ticcount = SOLIDCOLORTICTIME;
-}
-
-/*
-======================
-=
-= PreCacheStaticSounds
-=
-======================
-*/
-
-void PreCacheStaticSounds(int itemnumber)
-{
-
-	if (stats[itemnumber].flags & FL_SHOOTABLE)
-		SD_PreCacheSound(SD_ITEMBLOWSND);
-
-	switch (itemnumber)
-
-	{
-		case stat_pit:
-			SD_PreCacheSound(SD_PITTRAPSND);
-			break;
-
-		case stat_bonusbarrel:
-			SD_PreCacheSound(SD_BONUSBARRELSND);
-			break;
-
-		case stat_knifestatue:
-			SD_PreCacheSound(SD_GETKNIFESND);
-			break;
-		case stat_gibs1:
-		case stat_gibs2:
-		case stat_gibs3:
-			SD_PreCacheSound(SD_ACTORSQUISHSND);
-			break;
-		case stat_pedgoldkey:
-		case stat_pedsilverkey:
-		case stat_pedironkey:
-		case stat_pedcrystalkey:
-			SD_PreCacheSound(SD_GETKEYSND);
-
-			break;
-		case stat_monkmeal:
-			SD_PreCacheSound(SD_GETHEALTH1SND);
-			break;
-		case stat_monkcrystal1:
-			SD_PreCacheSound(SD_GETHEALTH2SND);
-			break;
-		case stat_monkcrystal2:
-			SD_PreCacheSound(SD_GETHEALTH2SND);
-			break;
-		case stat_priestporridge:
-			SD_PreCacheSound(SD_GETHEALTH1SND);
-			SD_PreCacheSound(SD_COOKHEALTHSND);
-
-			break;
-
-		case stat_healingbasin:
-			SD_PreCacheSound(SD_GETHEALTH2SND);
-			break;
-
-		case stat_oneup:
-			SD_PreCacheSound(SD_GET1UPSND);
-			break;
-		case stat_threeup:
-			SD_PreCacheSound(SD_GET3UPSND);
-			break;
-
-		case stat_scotthead:
-			SD_PreCacheSound(SD_GETHEADSND);
-			break;
-
-		case stat_twopistol:
-		case stat_mp40:
-		case stat_bazooka:
-		case stat_firebomb:
-		case stat_heatseeker:
-		case stat_drunkmissile:
-		case stat_firewall:
-		case stat_splitmissile:
-		case stat_kes:
-			SD_PreCacheSound(SD_GETWEAPONSND);
-			break;
-
-		case stat_bat:
-			SD_PreCacheSound(SD_GETBATSND);
-			break;
-
-		case stat_lifeitem1:
-		case stat_lifeitem2:
-		case stat_lifeitem3:
-		case stat_lifeitem4:
-			SD_PreCacheSound(SD_GETBONUSSND);
-			break;
-
-		case stat_random:
-			SD_PreCacheSound(SD_GETGODSND);
-			SD_PreCacheSound(SD_GETDOGSND);
-			SD_PreCacheSound(SD_GETELASTSND);
-			SD_PreCacheSound(SD_GETSHROOMSSND);
-			SD_PreCacheSound(SD_LOSEMODESND);
-
-			break;
-		case stat_bulletproof:
-			SD_PreCacheSound(SD_GETBVESTSND);
-			SD_PreCacheSound(SD_LOSEMODESND);
-			break;
-
-		case stat_gasmask:
-			SD_PreCacheSound(SD_GETMASKSND);
-			SD_PreCacheSound(SD_LOSEMODESND);
-			break;
-
-		case stat_asbesto:
-			SD_PreCacheSound(SD_GETAVESTSND);
-			SD_PreCacheSound(SD_LOSEMODESND);
-			break;
-
-		case stat_elastic:
-			SD_PreCacheSound(SD_GETELASTSND);
-			SD_PreCacheSound(SD_LOSEMODESND);
-			break;
-
-		case stat_fleetfeet:
-			SD_PreCacheSound(SD_GETFLEETSND);
-			SD_PreCacheSound(SD_LOSEMODESND);
-			break;
-
-		case stat_godmode:
-			SD_PreCacheSound(SD_GETGODSND);
-			SD_PreCacheSound(SD_GODMODE1SND);
-
-			break;
-
-		case stat_dogmode:
-			SD_PreCacheSound(SD_GETDOGSND);
-			break;
-
-		case stat_mushroom:
-			SD_PreCacheSound(SD_GETSHROOMSSND);
-			SD_PreCacheSound(SD_LOSEMODESND);
-
-			break;
-
-		case stat_dipball1:
-		case stat_dipball2:
-		case stat_dipball3:
-			SD_PreCacheSound(SD_GETBONUSSND);
-			break;
-
-		default:
-			SD_PreCacheSound(SD_GETBONUSSND);
-			break;
-	}
 }
 
 /*

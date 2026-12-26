@@ -1211,8 +1211,6 @@ void SpawnDoor(int tilex, int tiley, int lock, int texture)
 	lastdoorobj->basetexture = basetexture;
 	lastdoorobj->texture = lastdoorobj->basetexture;
 
-	SD_PreCacheSoundGroup(SD_OPENDOORSND, SD_CLOSEDOORSND);
-
 	//
 	// make the door tile a special tile, and mark the adjacent tiles
 	// for door sides
@@ -2384,7 +2382,6 @@ void SpawnMaskedWall(int tilex, int tiley, int which, int flags)
 			PreCacheLump(lastmaskobj->bottomtexture + i, PU_CACHEWALLS,
 						 cache_transpatch_t);
 		}
-		SD_PreCacheSound(SD_GLASSBREAKSND);
 	}
 	if (sidepic == true)
 	{
@@ -3123,8 +3120,6 @@ void SpawnPushWall(int tilex, int tiley, int lock, int texture, int dir,
 
 	pwallnum++;
 	lastpwallobj++;
-
-	SD_PreCacheSoundGroup(SD_PUSHWALLSND, SD_TURBOWALLSND);
 }
 
 /*

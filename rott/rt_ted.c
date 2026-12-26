@@ -391,32 +391,6 @@ void PreCachePlayers(void)
 	}
 }
 
-void PreCachePlayerSound(void)
-{
-	switch (locplayerstate->player)
-	{
-		case 0:
-			SD_PreCacheSound(SD_PLAYERTCSND);
-
-			break;
-		case 1:
-			SD_PreCacheSound(SD_PLAYERTBSND);
-
-			break;
-		case 2:
-			SD_PreCacheSound(SD_PLAYERDWSND);
-
-			break;
-		case 3:
-			SD_PreCacheSound(SD_PLAYERLNSND);
-
-			break;
-		case 4:
-			SD_PreCacheSound(SD_PLAYERIPFSND);
-			break;
-	}
-}
-
 #define IS_ALTERNATE_ACTOR(ob) \
 	((ob->shapeoffset - deathshapeoffset[ob->obclass]) > 0)
 
@@ -438,18 +412,6 @@ void PreCacheActor(int actor, int which)
 		case lowguardobj:
 			if (IS_ALTERNATE_ACTOR(new))
 			{
-				start = SD_LOWGUARD2SEESND;
-				end = SD_LOWGUARD2SEE3SND;
-				SD_PreCacheSoundGroup(start, end);
-
-				start = SD_LOWGUARD2DIESND;
-				end = SD_LOWGUARD2DIESND;
-				SD_PreCacheSoundGroup(start, end);
-
-				start = SD_LOWGUARDFIRESND;
-				end = SD_SNEAKYSPRINGFSND;
-				SD_PreCacheSoundGroup(start, end);
-
 				start = W_GetNumForName("MARSHOO1");
 				end = W_GetNumForName("MNGRISE4");
 				// end  =W_GetNumForName("MARUSE28");
@@ -457,18 +419,6 @@ void PreCacheActor(int actor, int which)
 
 			else
 			{
-				start = SD_LOWGUARD1SEESND;
-				end = SD_LOWGUARD1SEE3SND;
-				SD_PreCacheSoundGroup(start, end);
-
-				start = SD_LOWGUARD1DIESND;
-				end = SD_LOWGUARD1DIESND;
-				SD_PreCacheSoundGroup(start, end);
-
-				start = SD_LOWGUARDFIRESND;
-				end = SD_SNEAKYSPRINGFSND;
-				SD_PreCacheSoundGroup(start, end);
-
 				start = W_GetNumForName("LWGSHOO1");
 				end = W_GetNumForName("SNGRISE4");
 				// end  =W_GetNumForName("LOWUSE28");
@@ -476,10 +426,6 @@ void PreCacheActor(int actor, int which)
 
 			break;
 		case highguardobj:
-
-			start = SD_HIGHGUARD1SEESND;
-			end = SD_HIGHGUARDDIESND;
-			SD_PreCacheSoundGroup(start, end);
 
 			if (IS_ALTERNATE_ACTOR(new))
 			{
@@ -504,11 +450,6 @@ void PreCacheActor(int actor, int which)
 			end = W_GetNumForName("NET4");
 			PreCacheGroup(start, end, cache_patch_t);
 
-			start = SD_OVERP1SEESND;
-			end = SD_OVERPDIESND;
-			SD_PreCacheSoundGroup(start, end);
-			SD_PreCacheSoundGroup(SD_NETWIGGLESND, SD_NETFALLSND);
-
 			if (IS_ALTERNATE_ACTOR(new))
 			{
 				start = W_GetNumForName("PATSHOO1");
@@ -528,10 +469,6 @@ void PreCacheActor(int actor, int which)
 			break;
 		case strikeguardobj:
 
-			start = SD_STRIKE1SEESND;
-			end = SD_STRIKEDIESND;
-			SD_PreCacheSoundGroup(start, end);
-
 			if (IS_ALTERNATE_ACTOR(new))
 			{
 				start = W_GetNumForName("XYGSHOO1");
@@ -550,10 +487,6 @@ void PreCacheActor(int actor, int which)
 
 		case blitzguardobj:
 
-			start = SD_BLITZ1SEESND;
-			end = SD_BLITZDIESND;
-			SD_PreCacheSoundGroup(start, end);
-
 			if (IS_ALTERNATE_ACTOR(new))
 			{
 				start = W_GetNumForName("WIGSHOO1");
@@ -570,10 +503,6 @@ void PreCacheActor(int actor, int which)
 
 		case triadenforcerobj:
 
-			start = SD_ENFORCERSEESND;
-			end = SD_ENFORCERDIESND;
-			SD_PreCacheSoundGroup(start, end);
-
 			start = W_GetNumForName("TEGREN1");
 			end = W_GetNumForName("TGRENF6");
 			PreCacheGroup(start, end, cache_patch_t);
@@ -583,20 +512,12 @@ void PreCacheActor(int actor, int which)
 			break;
 		case deathmonkobj:
 
-			start = SD_MONKSEESND;
-			end = SD_MONKDIESND;
-			SD_PreCacheSoundGroup(start, end);
-
 			start = W_GetNumForName("MONKDR1");
 			end = W_GetNumForName("MONDEAD");
 			// end  =W_GetNumForName("MONUSE28");
 			break;
 
 		case dfiremonkobj:
-
-			start = SD_FIREMONKSEESND;
-			end = SD_FIREMONKDIESND;
-			SD_PreCacheSoundGroup(start, end);
 
 			start = W_GetNumForName("MONFIRE1");
 			end = W_GetNumForName("MONFIRE4");
@@ -618,32 +539,17 @@ void PreCacheActor(int actor, int which)
 
 		case roboguardobj:
 
-			start = SD_ROBOTSEESND;
-			end = SD_ROBOTDIESND;
-			SD_PreCacheSoundGroup(start, end);
 			start = W_GetNumForName("ROBOGRD1");
 			end = W_GetNumForName("ROBGRD16");
 			break;
 
 		case b_darianobj:
 
-			PreCachePlayerSound();
-
-			start = SD_DARIANSEESND;
-			end = SD_DARIANSAY3;
-			SD_PreCacheSoundGroup(start, end);
-
 			start = W_GetNumForName("DARSHOO1");
 			end = W_GetNumForName("DARUSE28");
 			break;
 
 		case b_heinrichobj:
-
-			PreCachePlayerSound();
-
-			start = SD_KRISTSEESND;
-			end = SD_KRISTSAY3;
-			SD_PreCacheSoundGroup(start, end);
 
 			start = W_GetNumForName("MINE1");
 			end = W_GetNumForName("MINE4");
@@ -654,10 +560,6 @@ void PreCacheActor(int actor, int which)
 
 		case b_darkmonkobj:
 
-			start = SD_DARKMONKSEESND;
-			end = SD_DARKMONKSAY3;
-			SD_PreCacheSoundGroup(start, end);
-
 			start = W_GetNumForName("LIGNING1");
 			end = W_GetNumForName("FSPARK4");
 			PreCacheGroup(start, end, cache_patch_t);
@@ -667,30 +569,14 @@ void PreCacheActor(int actor, int which)
 
 		case b_darksnakeobj:
 
-			PreCachePlayerSound();
-
-			start = SD_SNAKESEESND;
-			end = SD_SNAKESAY3;
-			SD_PreCacheSoundGroup(start, end);
-
 			start = W_GetNumForName("TOMRH1");
 			end = W_GetNumForName("TOHRH8");
 		case b_robobossobj:
-
-			PreCachePlayerSound();
-
-			start = SD_NMESEESND;
-			end = SD_NMESEESND;
-			SD_PreCacheSoundGroup(start, end);
 
 			start = W_GetNumForName("RHEAD101");
 			end = W_GetNumForName("NMESAUC4");
 			break;
 		case patrolgunobj:
-
-			start = SD_EMPLACEMENTSEESND;
-			end = SD_BIGEMPLACEFIRESND;
-			SD_PreCacheSoundGroup(start, end);
 
 			start = W_GetNumForName("GUNEMP1");
 			end = W_GetNumForName("GUNEMPF8");
@@ -709,10 +595,6 @@ void PreCacheActor(int actor, int which)
 
 		case wallfireobj:
 
-			SD_PreCacheSound(SD_FIRECHUTESND);
-			SD_PreCacheSound(SD_FIREBALLSND);
-			SD_PreCacheSound(SD_FIREBALLHITSND);
-
 			start = W_GetNumForName("CRFIRE11");
 			end = W_GetNumForName("CREXP5");
 
@@ -724,8 +606,6 @@ void PreCacheActor(int actor, int which)
 			break;
 
 		case firejetobj:
-
-			SD_PreCacheSound(SD_FIREJETSND);
 
 			if (which)
 			{
@@ -741,9 +621,6 @@ void PreCacheActor(int actor, int which)
 			break;
 
 		case bladeobj:
-
-			SD_PreCacheSound(SD_BLADESPINSND);
-
 
 			if (which & 2)
 			{
@@ -775,7 +652,6 @@ void PreCacheActor(int actor, int which)
 			break;
 		case crushcolobj:
 
-			SD_PreCacheSound(SD_CYLINDERMOVESND);
 			if (which)
 			{
 				start = W_GetNumForName("CRDOWN1");
@@ -791,15 +667,9 @@ void PreCacheActor(int actor, int which)
 		case boulderobj:
 			start = W_GetNumForName("BOL11");
 			end = W_GetNumForName("BSINK9");
-			SD_PreCacheSound(SD_BOULDERHITSND);
-			SD_PreCacheSound(SD_BOULDERROLLSND);
-			SD_PreCacheSound(SD_BOULDERFALLSND);
-
 			break;
 
 		case spearobj:
-			SD_PreCacheSound(SD_SPEARSTABSND);
-
 			if (which)
 			{
 				start = W_GetNumForName("SPEARUP1");
@@ -813,22 +683,7 @@ void PreCacheActor(int actor, int which)
 
 			break;
 
-		case gasgrateobj:
-
-			start = SD_GASSTARTSND;
-			end = SD_GASMASKSND;
-			SD_PreCacheSoundGroup(start, end);
-			if ((locplayerstate->player == 1) || (locplayerstate->player == 3))
-				SD_PreCacheSound(SD_PLAYERCOUGHFSND);
-			else
-				SD_PreCacheSound(SD_PLAYERCOUGHMSND);
-			start = -1;
-			end = -1;
-			break;
-
 		case springobj:
-
-			SD_PreCacheSound(SD_SPRINGBOARDSND);
 
 			start = W_GetNumForName("SPRING1");
 			end = W_GetNumForName("SPRING9");
@@ -853,22 +708,6 @@ void MiscPreCache(void)
 {
 	int start;
 	int end;
-
-	// essential sounds
-
-	SD_PreCacheSoundGroup(SD_HITWALLSND, SD_PLAYERDWHURTSND);
-	SD_PreCacheSoundGroup(SD_RICOCHET1SND, SD_RICOCHET3SND);
-	SD_PreCacheSound(SD_ATKPISTOLSND);
-	SD_PreCacheSoundGroup(SD_PLAYERBURNEDSND, SD_PLAYERLANDSND);
-	SD_PreCacheSoundGroup(SD_EXPLODEFLOORSND, SD_EXPLODESND);
-
-	if (lightning == true)
-		SD_PreCacheSound(SD_LIGHTNINGSND);
-
-	SD_PreCacheSound(SD_BODYLANDSND);
-	SD_PreCacheSound(SD_GIBSPLASHSND);
-	SD_PreCacheSound(SD_ACTORLANDSND);
-	SD_PreCacheSound(SD_ACTORSQUISHSND);
 
 	// cache in bullet hole graphics
 	start = W_GetNumForName("BULLETHO");
@@ -2799,7 +2638,6 @@ void SetupMaskedWalls(void)
 			}
 		}
 }
-
 
 /*
 ==================
@@ -5846,9 +5684,6 @@ void SetupStatics(void)
 						Error("\n tried to spawn excalibat at %d,%d in shareware !",
 							  i, j);
 
-					SD_PreCacheSoundGroup(SD_EXCALIBOUNCESND,
-										  SD_EXCALIBLASTSND);
-
 					PreCacheGroup(W_GetNumForName("EXBAT1"),
 								  W_GetNumForName("EXBAT7"), cache_patch_t);
 
@@ -5866,8 +5701,6 @@ void SetupStatics(void)
 					break;
 
 				case 48:
-					SD_PreCacheSound(SD_ATKTWOPISTOLSND);
-
 					if ((locplayerstate->player == 1) ||
 						(locplayerstate->player == 3))
 						PreCacheGroup(W_GetNumForName("RFPIST1"),
@@ -5889,16 +5722,12 @@ void SetupStatics(void)
 					break;
 				case 49:
 
-					SD_PreCacheSound(SD_ATKMP40SND);
 					PreCacheGroup(W_GetNumForName("MP401"),
 								  W_GetNumForName("MP403"), cache_patch_t);
 					SpawnStatic(i, j, tile - 23, spawnz);
 					break;
 
 				case 50:
-					SD_PreCacheSound(SD_MISSILEHITSND);
-					SD_PreCacheSound(SD_MISSILEFLYSND);
-					SD_PreCacheSound(SD_BAZOOKAFIRESND);
 					PreCacheGroup(W_GetNumForName("BAZOOKA1"),
 								  W_GetNumForName("BAZOOKA4"), cache_patch_t);
 					SpawnStatic(i, j, tile - 23, spawnz);
@@ -5907,9 +5736,6 @@ void SetupStatics(void)
 					break;
 				case 51:
 
-					SD_PreCacheSound(SD_MISSILEHITSND);
-					SD_PreCacheSound(SD_MISSILEFLYSND);
-					SD_PreCacheSound(SD_FIREBOMBFIRESND);
 					PreCacheGroup(W_GetNumForName("FBOMB1"),
 								  W_GetNumForName("FBOMB4"), cache_patch_t);
 					SpawnStatic(i, j, tile - 23, spawnz);
@@ -5917,9 +5743,6 @@ void SetupStatics(void)
 						gamestate.missiletotal++;
 					break;
 				case 52:
-					SD_PreCacheSound(SD_MISSILEHITSND);
-					SD_PreCacheSound(SD_MISSILEFLYSND);
-					SD_PreCacheSound(SD_HEATSEEKFIRESND);
 					PreCacheGroup(W_GetNumForName("HSEEK1"),
 								  W_GetNumForName("HSEEK4"), cache_patch_t);
 					SpawnStatic(i, j, tile - 23, spawnz);
@@ -5927,9 +5750,6 @@ void SetupStatics(void)
 						gamestate.missiletotal++;
 					break;
 				case 53:
-					SD_PreCacheSound(SD_MISSILEHITSND);
-					SD_PreCacheSound(SD_MISSILEFLYSND);
-					SD_PreCacheSound(SD_DRUNKFIRESND);
 					PreCacheGroup(W_GetNumForName("DRUNK1"),
 								  W_GetNumForName("DRUNK4"), cache_patch_t);
 					SpawnStatic(i, j, tile - 23, spawnz);
@@ -5937,10 +5757,6 @@ void SetupStatics(void)
 						gamestate.missiletotal++;
 					break;
 				case 54:
-					SD_PreCacheSound(SD_MISSILEHITSND);
-					SD_PreCacheSound(SD_MISSILEFLYSND);
-					SD_PreCacheSound(SD_FLAMEWALLFIRESND);
-					SD_PreCacheSound(SD_FLAMEWALLSND);
 					PreCacheGroup(W_GetNumForName("FIREW1"),
 								  W_GetNumForName("FIREW3"), cache_patch_t);
 					PreCacheGroup(W_GetNumForName("FWALL1"),
@@ -5956,10 +5772,6 @@ void SetupStatics(void)
 						Error("\n tried to spawn split missile at %d,%d in "
 							  "shareware !",
 							  i, j);
-					SD_PreCacheSound(SD_MISSILEHITSND);
-					SD_PreCacheSound(SD_MISSILEFLYSND);
-					SD_PreCacheSound(SD_SPLITFIRESND);
-					SD_PreCacheSound(SD_SPLITSND);
 					PreCacheGroup(W_GetNumForName("SPLIT1"),
 								  W_GetNumForName("SPLIT4"), cache_patch_t);
 					SpawnStatic(i, j, tile - 23, spawnz);
@@ -5970,11 +5782,6 @@ void SetupStatics(void)
 					if (rott_shareware)
 						Error("\n tried to spawn kes at %d,%d in shareware !", i,
 							  j);
-
-					SD_PreCacheSound(SD_GRAVSND);
-					SD_PreCacheSound(SD_GRAVHITSND);
-					SD_PreCacheSound(SD_GRAVFIRESND);
-					SD_PreCacheSound(SD_GRAVBUILDSND);
 
 					PreCacheGroup(W_GetNumForName("KES1"),
 								  W_GetNumForName("KES6"), cache_patch_t);
@@ -6066,15 +5873,6 @@ void SetupStatics(void)
 					break;
 
 				case 252:
-					SD_PreCacheSound(SD_GRAVSND);
-					SD_PreCacheSound(SD_GRAVHITSND);
-					SD_PreCacheSoundGroup(SD_GODMODEFIRESND, SD_LOSEMODESND);
-					if ((locplayerstate->player == 1) ||
-						(locplayerstate->player == 3))
-						SD_PreCacheSound(SD_GODWOMANSND);
-					else
-						SD_PreCacheSound(SD_GODMANSND);
-
 					PreCacheGroup(W_GetNumForName("GODHAND1"),
 								  W_GetNumForName("GODHAND8"), cache_patch_t);
 
@@ -6093,13 +5891,6 @@ void SetupStatics(void)
 
 					if (rott_shareware)
 						Error("DogMode Power up in shareware at x=%d y=%d\n", i, j);
-
-					SD_PreCacheSoundGroup(SD_DOGMODEPANTSND, SD_DOGMODELICKSND);
-					if ((locplayerstate->player == 1) ||
-						(locplayerstate->player == 3))
-						SD_PreCacheSound(SD_DOGWOMANSND);
-					else
-						SD_PreCacheSound(SD_DOGMANSND);
 
 					PreCacheGroup(W_GetNumForName("DOGNOSE1"),
 								  W_GetNumForName("DOGPAW4"), cache_patch_t);

@@ -541,44 +541,6 @@ void SD_Shutdown(void)
 	SD_Started = false;
 }
 
-//***************************************************************************
-//
-// SD_PreCacheSound - PreCache sound
-//
-//***************************************************************************
-
-void SD_PreCacheSound(int num)
-{
-	if (SD_SoundOkay(num) == false)
-	{
-		return;
-	}
-
-	PreCacheLump(SoundNumber(num), PU_CACHESOUNDS /*+sounds[num].priority*/,
-				 cache_other);
-}
-
-//***************************************************************************
-//
-// SD_PreCacheSoundGroup - PreCache sound group
-//
-//***************************************************************************
-
-void SD_PreCacheSoundGroup(int lo, int hi)
-{
-	int i;
-
-	if (SD_Started == false)
-	{
-		return;
-	}
-
-	for (i = lo; i <= hi; i++)
-	{
-		SD_PreCacheSound(i);
-	}
-}
-
 #define MAXSONGS_SHAREWARE 18
 static song_t rottsongs_shareware[MAXSONGS_SHAREWARE] = {
 	{ loop_no, song_apogee, "FANFARE2", "Apogee Fanfare" },
