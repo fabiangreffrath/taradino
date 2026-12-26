@@ -748,10 +748,11 @@ void MU_JukeBoxMenu(void)
 		SongNames[i] = rottsongs[i].songname;
 	}
 
-	HandleMultiPageCustomMenu(SongNames, NUMSONGS, lastsongnumber, "Jukebox",
-							  MU_PlayJukeBoxSong, MU_JukeBoxRedraw, false);
+	HandleMultiPageCustomMenu(SongNames, NUMSONGS, SDL_max(lastsongnumber, 0),
+							  "Jukebox", MU_PlayJukeBoxSong, MU_JukeBoxRedraw,
+							  false);
 
-	if (rottsongs[lastsongnumber].loopflag == loop_no)
+	if (lastsongnumber >= 0 && rottsongs[lastsongnumber].loopflag == loop_no)
 	{
 		MU_StartSong(song_level);
 	}
@@ -1125,7 +1126,7 @@ void MU_SaveMusic(byte **buf, int *size)
 	ptr = *buf;
 
 	i = MU_GetSongNumber();
-	if (rottsongs[i].songtype == song_menu)
+	if (i >= 0 && rottsongs[i].songtype == song_menu)
 	{
 		i = MU_GetNumForType(song_level);
 		if (IsChristmas())
