@@ -646,6 +646,7 @@ static byte *currentsong;
 static int MU_Started = false;
 static int lastsongnumber = -1;
 int storedposition = 0;
+static int storedsong = -1;
 
 //****************************************************************************
 //
@@ -946,6 +947,7 @@ void MU_StoreSongPosition(void)
 		return;
 	}
 	PositionStored = true;
+	storedsong = lastsongnumber;
 	storedposition = MUSIC_GetPosition();
 }
 
@@ -970,63 +972,10 @@ void MU_RestoreSongPosition(void)
 	MUSIC_SetPosition(storedposition);
 }
 
-//***************************************************************************
-//
-// MU_GetStoredPostition - Get Stored song Position
-//
-//***************************************************************************
-
-int MU_GetStoredPosition(void)
-{
-	if (PositionStored)
-	{
-		return storedposition;
-	}
-	else
-	{
-		return -1;
-	}
-}
-
 // Positions are backend specific, so a stored one is useless after a switch.
 void DiscardStoredPosition(void)
 {
 	PositionStored = false;
-}
-
-//***************************************************************************
-//
-// MU_SetStoredPostition - Get Stored song Position
-//
-//***************************************************************************
-
-void MU_SetStoredPosition(int position)
-{
-	if (MU_Started == false)
-	{
-		return;
-	}
-	if (position == -1)
-	{
-		return;
-	}
-	PositionStored = true;
-	storedposition = position;
-}
-
-//***************************************************************************
-//
-// MU_GetSongPostition - Get Song Position
-//
-//***************************************************************************
-
-int MU_GetSongPosition(void)
-{
-	if (MU_Started == false)
-	{
-		return 0;
-	}
-	return MUSIC_GetPosition();
 }
 
 //***************************************************************************
@@ -1052,68 +1001,26 @@ void MU_SetSongPosition(int position)
 
 void MU_SaveMusic(byte **buf, int *size)
 {
-	int unitsize;
-	byte *ptr;
-	int vsize;
-	int i;
+	int song = MU_GetSongNumber();
 
-	//
-	// Size
-	//
-
-	unitsize = 0;
-
-	unitsize += sizeof(i);
-	unitsize += sizeof(i);
-	unitsize += sizeof(i);
-
-	*size = unitsize;
-	*buf = (byte *)SafeMalloc(*size);
-
-	ptr = *buf;
-
-	i = MU_GetSongNumber();
-	if (i >= 0 && rottsongs[i].songtype == song_menu)
+	if (song >= 0 && rottsongs[song].songtype == song_menu)
 	{
-		i = MU_GetNumForType(song_level);
 		if (IsChristmas())
 		{
-			i = MU_GetNumForType(song_christmas);
+			song = MU_GetNumForType(song_christmas);
 		}
 		else
 		{
-			i += GetSongForLevel();
+			song = MU_GetNumForType(song_level) + GetSongForLevel();
 		}
-		vsize = sizeof(i);
-		memcpy(ptr, &i, vsize);
-		ptr += vsize;
-
-		i = MU_GetStoredPosition();
-		vsize = sizeof(i);
-		memcpy(ptr, &i, vsize);
-		ptr += vsize;
-
-		i = -1;
-		vsize = sizeof(i);
-		memcpy(ptr, &i, vsize);
-		ptr += vsize;
 	}
-	else
-	{
-		vsize = sizeof(i);
-		memcpy(ptr, &i, vsize);
-		ptr += vsize;
 
-		i = MU_GetSongPosition();
-		vsize = sizeof(i);
-		memcpy(ptr, &i, vsize);
-		ptr += vsize;
+	// Song positions are no longer saved, but the layout stays the same.
+	const int data[3] = { song, 0, -1 };
 
-		i = MU_GetStoredPosition();
-		vsize = sizeof(i);
-		memcpy(ptr, &i, vsize);
-		ptr += vsize;
-	}
+	*size = sizeof(data);
+	*buf = (byte *)SafeMalloc(*size);
+	memcpy(*buf, data, *size);
 }
 
 //***************************************************************************
@@ -1124,51 +1031,26 @@ void MU_SaveMusic(byte **buf, int *size)
 
 void MU_LoadMusic(byte *buf, int size)
 {
-	int unitsize;
-	byte *ptr;
-	int i;
 	int songnumber;
-	boolean differentsong = false;
-	int vsize;
 
-	//
-	// Size
-	//
-
-	unitsize = 0;
-
-	unitsize += sizeof(i);
-	unitsize += sizeof(i);
-	unitsize += sizeof(i);
-
-	if (size != unitsize)
+	if (size != 3 * sizeof(songnumber))
 	{
 		Error("LoadMusic: Different number of parameters\n");
 	}
 
-	ptr = buf;
+	memcpy(&songnumber, buf, sizeof(songnumber));
 
-	vsize = sizeof(songnumber);
-	memcpy(&songnumber, ptr, vsize);
-	ptr += vsize;
 	if (MU_GetSongNumber() != songnumber)
 	{
 		MU_PlaySong(songnumber);
-		differentsong = true;
 	}
 
-	vsize = sizeof(i);
-	memcpy(&i, ptr, vsize);
-	ptr += vsize;
-	if (differentsong == true)
+	// Continue the song which was interrupted by the menu.
+	if (PositionStored && songnumber == storedsong)
 	{
-		MU_SetSongPosition(i);
+		MU_SetSongPosition(storedposition);
 	}
-
-	vsize = sizeof(i);
-	memcpy(&i, ptr, vsize);
-	ptr += vsize;
-	MU_SetStoredPosition(i);
+	PositionStored = false;
 
 	// Check if game was saved with NOSOUND
 

@@ -728,17 +728,12 @@ void MU_StoreSongPosition(void);
 
 void MU_RestoreSongPosition(void);
 
-int MU_GetSongPosition(void);
-
 void MU_SetSongPosition(int position);
 
 int MU_GetSongNumber(void);
 
 int MU_GetNumForType(int songtype);
 
-int MU_GetStoredPosition(void);
-
-void MU_SetStoredPosition(int position);
 void DiscardStoredPosition(void);
 
 void MU_LoadMusic(byte *buf, int size);
