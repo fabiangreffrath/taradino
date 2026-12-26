@@ -294,7 +294,7 @@ int main(int argc, char *argv[])
 			status2 = SD_SetupFXCard();
 			if (!quiet)
 			{
-				printf("%s\n", FX_ErrorString(FX_Error));
+				printf("\n");
 			}
 
 			if (!status2)
@@ -306,7 +306,7 @@ int main(int argc, char *argv[])
 				SD_Startup(false);
 				if (!quiet)
 				{
-					printf("%s\n", FX_ErrorString(FX_Error));
+					printf("\n");
 				}
 
 				if (!quiet)
@@ -1434,10 +1434,7 @@ void QuitGame(void)
 	MU_FadeOut(200);
 	while (MU_FadeActive())
 	{
-		int time = GetTicCount();
-		while (GetTicCount() == time)
-		{
-		}
+		I_Sleep(1);
 	}
 
 	Uint16 *endscreen = W_CacheLumpName(rott_shareware ? "SHAREEND" : "REGEND",
@@ -1572,18 +1569,6 @@ void UpdateGameObjects(void)
 	}
 
 	UpdateClientControls();
-
-	if (noecho == false)
-	{
-		if (player->flags & FL_SHROOMS)
-		{
-			FX_SetReverb(230);
-		}
-		else if (sky == 0)
-		{
-			FX_SetReverb(min(numareatiles[player->areanumber] >> 1, 90));
-		}
-	}
 }
 
 void PauseLoop(void)

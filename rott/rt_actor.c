@@ -12984,8 +12984,6 @@ void StopWind(void)
 {
 	objtype *temp;
 
-	FX_SetReverb(0);
-
 	if (VoiceIsPlaying(WindHandle, SD_WINDSND))
 	{
 		SD_StopSound(WindHandle);

@@ -58,7 +58,6 @@ void FX_SetVolume(int volume);
 
 void FX_SetReverseStereo(int setting);
 int FX_GetReverseStereo(void);
-void FX_SetReverb(int reverb);
 
 int AllChannelsBusy(void);
 int FX_VoiceAvailable(int priority);

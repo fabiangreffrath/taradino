@@ -412,7 +412,6 @@ void SD_PanRTP(int handle, int x, int y)
 	int distance;
 	int dx;
 	int dy;
-	int status;
 
 	if (SD_Started == false)
 	{
@@ -438,14 +437,9 @@ void SD_PanRTP(int handle, int x, int y)
 		angle = 0;
 	}
 
-	status = FX_Pan3D(handle, angle, distance);
+	FX_Pan3D(handle, angle, distance);
 
 	FX_SetXY(handle, x, y);
-
-	if (status != FX_Ok)
-	{
-		// TODO: This code does nothing.
-	}
 }
 
 void SD_AllSoundsRTP(void)
@@ -461,19 +455,12 @@ void SD_AllSoundsRTP(void)
 
 void SD_SetPan(int handle, int vol, int left, int right)
 {
-	int status;
-
 	if (SD_Started == false)
 	{
 		return;
 	}
 
-	status = FX_SetPan(handle, vol, left, right);
-
-	if (status != FX_Ok)
-	{
-		// TODO: This code does nothing.
-	}
+	FX_SetPan(handle, vol, left, right);
 }
 
 //***************************************************************************
@@ -484,19 +471,12 @@ void SD_SetPan(int handle, int vol, int left, int right)
 
 void SD_StopSound(int handle)
 {
-	int status;
-
 	if (SD_Started == false)
 	{
 		return;
 	}
 
-	status = FX_StopSound(handle);
-
-	if (status != FX_Ok)
-	{
-		// TODO: This code does nothing.
-	}
+	FX_StopSound(handle);
 }
 
 // Stops the most recently started instance of a sound without SD_WRITE.
@@ -518,19 +498,12 @@ void StopSoundNumber(int sndnum)
 
 void SD_StopAllSounds(void)
 {
-	int status;
-
 	if (SD_Started == false)
 	{
 		return;
 	}
 
-	status = FX_StopAllSounds();
-
-	if (status != FX_Ok)
-	{
-		// TODO: This code does nothing.
-	}
+	FX_StopAllSounds();
 }
 
 //***************************************************************************
@@ -549,32 +522,6 @@ int SD_SoundActive(int handle)
 	{
 		return (FX_SoundActive(handle));
 	}
-}
-
-//***************************************************************************
-//
-// SD_WaitSound - wait until a sound has finished
-//
-//***************************************************************************
-void SD_WaitSound(int handle)
-{
-	int time;
-
-	IN_ClearKeysDown();
-
-	while (FX_SoundActive(handle) != 0)
-	{
-		time = GetTicCount() + 1;
-		while (time > GetTicCount())
-		{
-		}
-		if ((IN_LastKey()) || IN_GetMouseButtons())
-		{
-			break;
-		}
-	}
-
-	SD_StopSound(handle);
 }
 
 //***************************************************************************

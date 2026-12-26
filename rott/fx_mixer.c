@@ -304,10 +304,6 @@ static int MV_Pan3D(int channel, int angle, int distance)
    (c) Copyright 1994 James R. Dose.  All Rights Reserved.
 **********************************************************************/
 
-void FX_SetReverb(int reverb)
-{
-}
-
 void FX_SetVolume(int volume)
 {
 	FX_LockAudio();

@@ -778,7 +778,7 @@ void IN_Ack(void)
 	IN_StartAck();
 
 	while (!IN_CheckAck())
-		;
+		I_Sleep(1);
 }
 
 //******************************************************************************
@@ -801,6 +801,7 @@ boolean IN_UserInput(long delay)
 	{
 		if (IN_CheckAck())
 			return true;
+		I_Sleep(1);
 	} while ((GetTicCount() - lasttime) < delay);
 
 	return (false);
@@ -889,7 +890,10 @@ void IN_ConsumeKey(int scancode)
 void IN_WaitKeyRelease(int scancode)
 {
 	while (keypressed[scancode])
+	{
 		IN_UpdateKeyboard();
+		I_Sleep(1);
+	}
 }
 
 //******************************************************************************
