@@ -459,10 +459,8 @@ static int root_sdl_event_filter(SDL_Event *event)
 			}
 			return 0;
 		case SDL_EVENT_QUIT:
-			/* !!! rcg TEMP */
-			fprintf(stderr, "\n\n\nSDL_QUIT!\n\n\n");
-			SDL_Quit();
-			exit(42);
+			ShutDown(0);
+			return 0;
 	} /* switch */
 
 	return (1);
