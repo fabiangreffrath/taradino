@@ -571,6 +571,8 @@ void PreCacheActor(int actor, int which)
 
 			start = W_GetNumForName("TOMRH1");
 			end = W_GetNumForName("TOHRH8");
+			PreCacheGroup(start, end, cache_patch_t);
+			// fall through
 		case b_robobossobj:
 
 			start = W_GetNumForName("RHEAD101");
@@ -597,6 +599,8 @@ void PreCacheActor(int actor, int which)
 
 			start = W_GetNumForName("CRFIRE11");
 			end = W_GetNumForName("CREXP5");
+			PreCacheGroup(start, end, cache_patch_t);
+			// fall through
 
 		case pillarobj:
 
