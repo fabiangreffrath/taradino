@@ -631,6 +631,9 @@ static int ACTORFRICTION = 0xf000;
 static int DIAGADJUST = 0xb504;
 static boolean MissileSound = true;
 
+// Marks a missile whose fly sound was stopped and has to be started again.
+#define SOUND_SUSPENDED (-2)
+
 boolean FirstExplosionState(statetype *state)
 {
 	if ((state == &s_explosion1) || (state == &s_grexplosion1) ||
@@ -4585,6 +4588,18 @@ void T_Projectile(objtype *ob)
 
 	if (owner->obclass == playerobj)
 		M_LINKSTATE(owner, pstate);
+
+	if (ob->soundhandle == SOUND_SUSPENDED)
+	{
+		const int handle =
+			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+
+		// Try again later if the missile is out of earshot.
+		if (handle >= 0)
+		{
+			ob->soundhandle = handle;
+		}
+	}
 
 	if ((ob->soundhandle != -1) && (!(oldpolltime & 7)))
 		SD_PanRTP(ob->soundhandle, ob->x, ob->y);
@@ -12986,7 +13001,14 @@ void StopWind(void)
 
 	for (temp = FIRSTACTOR; temp; temp = temp->next)
 	{
-		if (temp->soundhandle != -1)
+		if (VoiceIsPlaying(temp->soundhandle, SD_MISSILEFLYSND))
+		{
 			SD_StopSound(temp->soundhandle);
+			temp->soundhandle = SOUND_SUSPENDED;
+		}
+		else if (temp->soundhandle != -1)
+		{
+			SD_StopSound(temp->soundhandle);
+		}
 	}
 }
