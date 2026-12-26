@@ -1949,6 +1949,13 @@ void PollKeyboardButtons(void)
 //******************************************************************************
 extern boolean usemouselook;
 static boolean centering;
+
+// Mouse look bypasses the tic commands and would break demo and net sync.
+static boolean mouselook_active(void)
+{
+	return usemouselook && !demoplayback && !demorecord && !modemgame;
+}
+
 void PollMouseButtons(void)
 {
 	int i;
@@ -1970,7 +1977,7 @@ void PollMouseButtons(void)
 			if (buttonmouse[i] != bt_nobutton)
 			{
 				buttonpoll[buttonmouse[i]] = true;
-				if ((i == 1) && (usemouselook == true))
+				if ((i == 1) && mouselook_active())
 				{
 					// if rightclick set horizon to 512 (normall)
 					playertype *pstate;
@@ -2153,10 +2160,13 @@ void PollMouseMove(void)
 
 	if (usemouselook)
 	{
-		playertype *const pstate = &PLAYERSTATE[consoleplayer];
-		pstate->horizon -=
-			FixedMul(mouseymove * inverse_mouse,
-					 mouseadjustment_y2 * MOUSE_SENSITIVITY_SCALAR);
+		if (mouselook_active())
+		{
+			playertype *const pstate = &PLAYERSTATE[consoleplayer];
+			pstate->horizon -=
+				FixedMul(mouseymove * inverse_mouse,
+						 mouseadjustment_y2 * MOUSE_SENSITIVITY_SCALAR);
+		}
 		MY = 0;
 	}
 	else
@@ -3561,10 +3571,12 @@ void PlayerTiltHead(objtype *ob)
 
 	M_LINKSTATE(ob, pstate);
 
+	const boolean mouselook = mouselook_active();
+
 	yzangle = ob->yzangle + HORIZONYZOFFSET;
 	Fix(yzangle);
 
-	if (!usemouselook && (pstate->lastmomz != ob->momentumz) &&
+	if (!mouselook && (pstate->lastmomz != ob->momentumz) &&
 		(ob->momentumz == 0) &&
 		((!(ob->flags & FL_FLEET)) ||
 		 ((ob->flags & FL_FLEET) && (ob->z == nominalheight))))
@@ -3579,7 +3591,7 @@ void PlayerTiltHead(objtype *ob)
 		Fix(ob->yzangle);
 		return;
 	}
-	else if (!usemouselook && pstate->guntarget)
+	else if (!mouselook && pstate->guntarget)
 	{
 		int dx, dy, dz;
 		int xydist;
@@ -3659,7 +3671,7 @@ void PlayerTiltHead(objtype *ob)
 				SetNormalHorizon(ob);
 			}
 		}
-		if (!usemouselook && !(ob->flags & FL_DOGMODE) &&
+		if (!mouselook && !(ob->flags & FL_DOGMODE) &&
 			!(ob->flags & FL_GODMODE) && !(ob->flags & FL_FLEET) &&
 			!(ob->flags & FL_RIDING) &&
 			(ob->momentumz > (GRAVITY << 1)) //(ob->momentumz>0x1000)
@@ -3685,7 +3697,7 @@ void PlayerTiltHead(objtype *ob)
 		}
 	}
 
-	if (usemouselook && !centering)
+	if (mouselook && !centering)
 	{
 		yzangle = pstate->horizon;
 	}
@@ -3698,7 +3710,7 @@ void PlayerTiltHead(objtype *ob)
 	ob->yzangle = yzangle - HORIZONYZOFFSET;
 	Fix(ob->yzangle);
 
-	if (usemouselook && !centering)
+	if (mouselook && !centering)
 	{
 		pstate->horizon = yzangle;
 	}
