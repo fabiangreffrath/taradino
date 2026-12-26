@@ -133,6 +133,7 @@ static fluid_synth_t *synth;
 static fluid_player_t *player;
 static int num_soundfonts;
 static int is_paused;
+static int pending_position;
 static int fade_total, fade_left; // fade-out length and remainder in frames
 static float applied_gain = -1.0f;
 
@@ -184,6 +185,13 @@ static void fluid_callback(short *buffer, int frames)
 	{
 		fluid_synth_set_gain(synth, gain);
 		applied_gain = gain;
+	}
+
+	// The player can only seek after it has loaded the song while rendering.
+	if (pending_position && fluid_player_get_total_ticks(player) > 0)
+	{
+		fluid_player_seek(player, pending_position);
+		pending_position = 0;
 	}
 
 	fluid_synth_write_s16(synth, frames, buffer, 0, 2, buffer, 1, 2);
@@ -291,6 +299,7 @@ static int FLUID_StopSong(void)
 
 	is_paused = 0;
 	fade_total = 0;
+	pending_position = 0;
 
 	FX_UnlockAudio();
 
@@ -377,8 +386,32 @@ static int FLUID_FadeActive(void)
 			   : __FX_FALSE;
 }
 
+static void FLUID_SetPosition(int position)
+{
+	FX_LockAudio();
+	pending_position = position;
+	FX_UnlockAudio();
+}
+
+static int FLUID_GetPosition(void)
+{
+	int position = 0;
+
+	FX_LockAudio();
+
+	if (player)
+	{
+		position = pending_position ? pending_position
+									: fluid_player_get_current_tick(player);
+	}
+
+	FX_UnlockAudio();
+
+	return position;
+}
+
 music_module_t fluid_music_module = {
-	FLUID_Init,		FLUID_Shutdown,	  FLUID_SongPlaying,
-	FLUID_Continue, FLUID_Pause,	  FLUID_StopSong,
-	FLUID_PlaySong, FLUID_FadeVolume, FLUID_FadeActive,
+	FLUID_Init,		  FLUID_Shutdown,	 FLUID_SongPlaying, FLUID_Continue,
+	FLUID_Pause,	  FLUID_StopSong,	 FLUID_PlaySong,	FLUID_FadeVolume,
+	FLUID_FadeActive, FLUID_SetPosition, FLUID_GetPosition,
 };

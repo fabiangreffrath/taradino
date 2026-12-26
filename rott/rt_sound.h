@@ -746,6 +746,7 @@ int MU_GetNumForType(int songtype);
 int MU_GetStoredPosition(void);
 
 void MU_SetStoredPosition(int position);
+void DiscardStoredPosition(void);
 
 void MU_LoadMusic(byte *buf, int size);
 

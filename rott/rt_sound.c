@@ -60,7 +60,10 @@ int MUSIC_GetPosition(void)
 
 void MUSIC_SetPosition(int time)
 {
-	MUSIC_SetSongTime((unsigned long)time);
+	if (time > 0)
+	{
+		MUSIC_SetSongTime((unsigned long)time);
+	}
 }
 
 //***************************************************************************
@@ -1035,6 +1038,12 @@ int MU_GetStoredPosition(void)
 	{
 		return -1;
 	}
+}
+
+// Positions are backend specific, so a stored one is useless after a switch.
+void DiscardStoredPosition(void)
+{
+	PositionStored = false;
 }
 
 //***************************************************************************

@@ -219,9 +219,38 @@ static int ADL_FadeActive(void)
 														: __FX_FALSE;
 }
 
+static void ADL_SetPosition(int position)
+{
+	FX_LockAudio();
+
+	if (is_playing)
+	{
+		adl_positionSeek(midi_player, position / 1000.0);
+	}
+
+	FX_UnlockAudio();
+}
+
+static int ADL_GetPosition(void)
+{
+	int position = 0;
+
+	FX_LockAudio();
+
+	if (is_playing)
+	{
+		position = (int)(adl_positionTell(midi_player) * 1000);
+	}
+
+	FX_UnlockAudio();
+
+	return position;
+}
+
 music_module_t adl_music_module = {
-	ADL_Init,	  ADL_Shutdown, ADL_SongPlaying, ADL_Continue,	 ADL_Pause,
-	ADL_StopSong, ADL_PlaySong, ADL_FadeVolume,	 ADL_FadeActive,
+	ADL_Init,		ADL_Shutdown,	 ADL_SongPlaying, ADL_Continue,
+	ADL_Pause,		ADL_StopSong,	 ADL_PlaySong,	  ADL_FadeVolume,
+	ADL_FadeActive, ADL_SetPosition, ADL_GetPosition,
 };
 
 #endif

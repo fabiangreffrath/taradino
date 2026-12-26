@@ -4768,6 +4768,7 @@ void CP_ExtOptionsMenu(void)
 				{
 					MusicMode = 3 - MusicMode;
 					MUSIC_Init(MusicMode);
+					DiscardStoredPosition();
 					MUSIC_Continue();
 				}
 				DrawExtOptionsButtons();

@@ -80,6 +80,9 @@ typedef struct
 	int (*PlaySong)(unsigned char *song, int size, int loopflag);
 	int (*FadeVolume)(int tovolume, int milliseconds);
 	int (*FadeActive)(void);
+	// Positions are backend specific: MIDI ticks or milliseconds.
+	void (*SetPosition)(int position);
+	int (*GetPosition)(void);
 } music_module_t;
 
 extern music_module_t fluid_music_module;

@@ -128,12 +128,18 @@ int MUSIC_PlaySong(unsigned char *song, int size, int loopflag)
 
 void MUSIC_SetSongTime(unsigned long milliseconds)
 {
-	(void)milliseconds;
+	if (music_module)
+	{
+		music_module->SetPosition((int)milliseconds);
+	}
 }
 
 void MUSIC_GetSongPosition(songposition *pos)
 {
-	(void)pos;
+	if (music_module)
+	{
+		pos->milliseconds = music_module->GetPosition();
+	}
 }
 
 int MUSIC_FadeVolume(int tovolume, int milliseconds)
