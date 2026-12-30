@@ -326,8 +326,13 @@ int FX_SetupCard(void)
 		return setup_error("Couldn't set up OpenAL sources.");
 	}
 
-	printf("\n Configured OpenAL device with %.1f kHz.",
-		   (float)snd_samplerate / 1000);
+	ALCint refresh = 0;
+	alcGetIntegerv(device, ALC_REFRESH, 1, &refresh);
+
+	// ALC_REFRESH is rounded down, so the buffer size is approximate.
+	printf("\n Configured OpenAL device with %.1f kHz, ~%d samples per update.",
+		   (float)snd_samplerate / 1000,
+		   refresh > 0 ? frequency / refresh : 0);
 
 	FX_Installed = true;
 
