@@ -898,7 +898,7 @@ CP_MenuNames OptionsNames[] = {
 CP_MenuNames ExtOptionsNames[] = {
 	"MOUSE LOOK", "INVERT MOUSE", "CROSSHAIR",
 	"FULLSCREEN", "PITCH SHIFT",  "3D AUDIO",
-	"HEADPHONES MODE", "ADLIB MUSIC"
+	" HEADPHONES MODE", "ADLIB MUSIC"
 };
 CP_iteminfo ExtOptionsItems = { 20, MENU_Y,			 8,			  0,
 								43, ExtOptionsNames, mn_largefont };
