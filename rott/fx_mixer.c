@@ -51,6 +51,9 @@ static int generation[MAX_CHANNELS];
 static int FX_Installed = 0;
 static int reverse_stereo;
 
+// Mixer updates per second, requested to keep the latency low.
+#define UPDATE_RATE 100
+
 static ALCdevice *device;
 static ALCcontext *context;
 // Two sources per channel, hard left and right for 2D sounds.
@@ -248,7 +251,8 @@ void FX_Set3DAudio(void)
 		return;
 	}
 
-	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf, 0 };
+	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf,
+							  ALC_REFRESH,   UPDATE_RATE, 0 };
 	const LPALCRESETDEVICESOFT reset_device =
 		(LPALCRESETDEVICESOFT)alcGetProcAddress(device, "alcResetDeviceSOFT");
 
@@ -257,7 +261,8 @@ void FX_Set3DAudio(void)
 
 int FX_SetupCard(void)
 {
-	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf, 0 };
+	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf,
+							  ALC_REFRESH,   UPDATE_RATE, 0 };
 	ALCint frequency = 0;
 
 	device = alcOpenDevice(NULL);
