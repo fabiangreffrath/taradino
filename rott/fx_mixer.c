@@ -40,7 +40,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 static struct
 {
 	sound_t *sfx;
-	int x, y;
 } channels[MAX_CHANNELS];
 
 // Counts the uses of each channel, so that stale handles can be told apart.
@@ -205,9 +204,23 @@ static int setup_error(const char *message)
 	return FX_Error;
 }
 
+void FX_SetHeadphones(void)
+{
+	if (!context || !alcIsExtensionPresent(device, "ALC_SOFT_HRTF"))
+	{
+		return;
+	}
+
+	const ALCint attribs[] = { ALC_HRTF_SOFT, headphones, 0 };
+	const LPALCRESETDEVICESOFT reset_device =
+		(LPALCRESETDEVICESOFT)alcGetProcAddress(device, "alcResetDeviceSOFT");
+
+	reset_device(device, attribs);
+}
+
 int FX_SetupCard(void)
 {
-	const ALCint attribs[] = { ALC_HRTF_SOFT, ALC_FALSE, 0 };
+	const ALCint attribs[] = { ALC_HRTF_SOFT, headphones, 0 };
 	ALCint frequency = 0;
 
 	device = alcOpenDevice(NULL);
@@ -247,7 +260,6 @@ int FX_SetupCard(void)
 
 	for (int i = 0; i < MAX_CHANNELS; i++)
 	{
-		alSourcei(sources[i], AL_SOURCE_RELATIVE, AL_TRUE);
 		alSourcef(sources[i], AL_REFERENCE_DISTANCE, 0.0f);
 		alSourcef(sources[i], AL_MAX_DISTANCE, 255.0f);
 	}
@@ -634,6 +646,7 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 	{
 		channels[channel].sfx = &sounds[sndnum];
 
+		alSourcei(sources[channel], AL_SOURCE_RELATIVE, AL_TRUE);
 		set_position(channel, angle, distance);
 		alSourcei(sources[channel], AL_BUFFER, buffers[sndnum]);
 		alSourcei(sources[channel], AL_LOOPING, endless[sndnum]);
@@ -650,19 +663,44 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 	return -1;
 }
 
-int FX_SetXY(int handle, int x, int y)
+// Converts map coordinates, with z pointing down, to mirrored OpenAL space.
+static void convert(ALfloat *out, const int x, const int y, const int z)
+{
+	out[0] = (reverse_stereo ? -x : x) / 4096.0f;
+	out[1] = -z / 4.0f;
+	out[2] = y / 4096.0f;
+}
+
+void FX_SetPosition(int handle, int x, int y, int z)
 {
 	const int channel = get_channel(handle);
+	ALfloat position[3];
 
 	if (channel < 0)
 	{
-		return FX_Error;
+		return;
 	}
 
-	channels[channel].x = x;
-	channels[channel].y = y;
+	convert(position, x, y, z);
+	alSourcei(sources[channel], AL_SOURCE_RELATIVE, AL_FALSE);
+	alSourcefv(sources[channel], AL_POSITION, position);
+}
 
-	return FX_Ok;
+void FX_SetListener(int x, int y, int z, int angle)
+{
+	const float radians = angle * (2.0f * SDL_PI_F / FINEANGLES);
+	const float forward_x = SDL_cosf(radians);
+	const ALfloat orientation[] = { reverse_stereo ? -forward_x : forward_x,
+									0.0f,
+									-SDL_sinf(radians),
+									0.0f,
+									1.0f,
+									0.0f };
+	ALfloat position[3];
+
+	convert(position, x, y, z);
+	alListenerfv(AL_POSITION, position);
+	alListenerfv(AL_ORIENTATION, orientation);
 }
 
 int FX_SetPitch(int handle, int pitchoffset)
@@ -675,20 +713,6 @@ int FX_SetPitch(int handle, int pitchoffset)
 	}
 
 	alSourcef(sources[channel], AL_PITCH, pitch_step(pitchoffset));
-
-	return FX_Ok;
-}
-
-int FX_Pan3D(int handle, int angle, int distance)
-{
-	const int channel = get_channel(handle);
-
-	if (channel < 0)
-	{
-		return FX_Error;
-	}
-
-	set_position(channel, angle, distance);
 
 	return FX_Ok;
 }
@@ -722,18 +746,9 @@ int FX_StopAllSounds(void)
 
 int FX_AllSoundsRTP(void)
 {
-	int i;
-
-	for (i = 0; i < MAX_CHANNELS; i++)
+	for (int i = 0; i < MAX_CHANNELS; i++)
 	{
-		if (channel_active(i))
-		{
-			if (channels[i].x | channels[i].y)
-			{
-				SD_PanRTP(make_handle(i), channels[i].x, channels[i].y);
-			}
-		}
-		else
+		if (!channel_active(i))
 		{
 			stop_channel(i);
 		}

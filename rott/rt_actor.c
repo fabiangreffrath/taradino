@@ -218,7 +218,7 @@ enum
 					if (rand < 80) \
 						sound++; \
 \
-					SD_PlaySoundRTP(sound, ob->x, ob->y); \
+					SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z); \
 				} \
 			} \
 			if (MISCVARS->REDTIME) \
@@ -1093,7 +1093,7 @@ void A_Steal(objtype *ob)
 	if (ob->ticcount)
 		return;
 
-	SD_PlaySoundRTP(SD_BLITZSTEALSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_BLITZSTEALSND, ob->x, ob->y, ob->z);
 	if (PLAYER[0]->flags & FL_GASMASK)
 	{
 		PLAYER[0]->flags &= ~FL_GASMASK;
@@ -1284,12 +1284,12 @@ void ApplyGravity(objtype *ob)
 			if (oldmomentumz > 2 * GRAVITY)
 			{
 				if (ob->flags & FL_DYING)
-					SD_PlaySoundRTP(ACTORTHUDSND, ob->x, ob->y);
+					SD_PlaySoundRTP(ACTORTHUDSND, ob->x, ob->y, ob->z);
 				else
 				{
 					int oldviolence = gamestate.violence;
 
-					SD_PlaySoundRTP(ACTORLANDSND, ob->x, ob->y);
+					SD_PlaySoundRTP(ACTORLANDSND, ob->x, ob->y, ob->z);
 					gamestate.violence = vl_low;
 					BeginEnemyHurt(ob);
 					gamestate.violence = oldviolence;
@@ -2042,7 +2042,7 @@ void ResolveDoorSpace(int tilex, int tiley)
 				else
 					SpawnSlowParticles(gt_sparks, 8, tstat->x, tstat->y,
 									   tstat->z);
-				SD_PlaySoundRTP(SD_ACTORSQUISHSND, tstat->x, tstat->y);
+				SD_PlaySoundRTP(SD_ACTORSQUISHSND, tstat->x, tstat->y, tstat->z);
 			}
 		}
 		tstat = temp;
@@ -2133,7 +2133,7 @@ void T_Spring(objtype *ob)
 		{
 			op = FixedMul(GRAVITY, (temp->z - 5) << 16) << 1;
 			temp->momentumz = -FixedSqrt(op);
-			SD_PlaySoundRTP(SD_SPRINGBOARDSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_SPRINGBOARDSND, ob->x, ob->y, ob->z);
 		}
 	}
 }
@@ -2155,7 +2155,7 @@ void T_Count(objtype *ob)
 		{
 			ob->temp3--;
 			if (ob->temp3 & 1)
-				SD_PlaySoundRTP(SD_GASHISSSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_GASHISSSND, ob->x, ob->y, ob->z);
 		}
 		else
 		{
@@ -2204,7 +2204,7 @@ void T_Count(objtype *ob)
 		}
 
 		NewState(ob, &s_gas1);
-		SD_PlaySoundRTP(SD_GASENDSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_GASENDSND, ob->x, ob->y, ob->z);
 		ob->flags &= ~FL_ACTIVE;
 		MISCVARS->gasindex = 0;
 		MU_StartSong(song_level);
@@ -2426,7 +2426,7 @@ void SpawnFirebomb(objtype *ob, int damage, int which)
 
 		MissileSound = true;
 
-		SD_PlaySoundRTP(SD_EXPLODEFLOORSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_EXPLODEFLOORSND, ob->x, ob->y, ob->z);
 		new->temp2 = FixedMul(damage, DIAGADJUST);
 
 		tempwall = (wall_t *)actorat[new->tilex][new->tiley];
@@ -2873,10 +2873,10 @@ void MissileHit(objtype *ob, void *hitwhat)
 	// if (!ob->state)
 	// return;
 	if ((sound = BAS[ob->obclass].hit) != 0)
-		SD_PlaySoundRTP(sound, ob->x, ob->y);
+		SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 
 	if (FirstExplosionState(ob->state))
-		SD_PlaySoundRTP(SD_EXPLODESND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_EXPLODESND, ob->x, ob->y, ob->z);
 
 	if (tcl > 0) // actors
 	{
@@ -2913,7 +2913,7 @@ void T_Spears(objtype *ob)
 
 		if ((!ob->ticcount) && (ob->state->condition & SF_SOUND) &&
 			areabyplayer[ob->areanumber])
-			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y, ob->z);
 
 		if ((dx < STANDDIST) && (dy < STANDDIST) && (dz < 20))
 		{
@@ -2942,7 +2942,7 @@ void T_CrushUp(objtype *ob)
 
 	if ((!ob->ticcount) && (ob->state->condition & SF_SOUND) &&
 		areabyplayer[ob->areanumber])
-		SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y, ob->z);
 	dist = ACTORSIZE + 0x2000;
 	if (ob->state->condition & SF_UP)
 	{
@@ -3016,7 +3016,7 @@ void T_CrushDown(objtype *ob)
 
 	if ((!ob->ticcount) && (ob->state->condition & SF_SOUND) &&
 		areabyplayer[ob->areanumber])
-		SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y, ob->z);
 
 	ob->temp2 = ob->z;
 	for (i = 0; i < numplayers; i++)
@@ -3235,7 +3235,7 @@ void T_Explosion(objtype *ob)
 				checkstat->flags |= FL_ACTIVE;
 				checkstat->count = 1;
 				// checkstat->numanims = 6;
-				SD_PlaySoundRTP(SD_COOKHEALTHSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_COOKHEALTHSND, ob->x, ob->y, ob->z);
 			}
 		}
 	}
@@ -3332,7 +3332,7 @@ boolean Vicious_Annihilation(objtype *ob, objtype *attacker)
 		ob->flags &= ~FL_FULLLIGHT;
 		NewState(ob,
 				 (ob->obclass == playerobj) ? (&s_remoteguts1) : (&s_guts1));
-		SD_PlaySoundRTP(SD_ACTORSQUISHSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_ACTORSQUISHSND, ob->x, ob->y, ob->z);
 		if (gamestate.violence == vl_excessive)
 		{
 			int numgibs;
@@ -3383,7 +3383,7 @@ boolean Vicious_Annihilation(objtype *ob, objtype *attacker)
 		ob->flags &= ~FL_COLORED;
 		ob->momentumx = ob->momentumy = ob->momentumz = 0;
 		NewState(ob, &s_skeleton1);
-		SD_PlaySoundRTP(SD_ACTORBURNEDSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_ACTORBURNEDSND, ob->x, ob->y, ob->z);
 		return true;
 	}
 
@@ -3481,7 +3481,7 @@ void BeginPlayerFatality(objtype *ob, objtype *attacker)
 	pstate->weapon = -1;
 
 	if (BATTLEMODE)
-		SD_PlaySoundRTP(SD_PLAYERTCDEATHSND + (pstate->player), ob->x, ob->y);
+		SD_PlaySoundRTP(SD_PLAYERTCDEATHSND + (pstate->player), ob->x, ob->y, ob->z);
 
 	if (Vicious_Annihilation(ob, attacker) == false)
 	{
@@ -3616,7 +3616,7 @@ void T_BossExplosions(objtype *ob)
 				nstate = &s_grexplosion1;
 
 			SpawnMissile(ob, inertobj, 0, randangle, nstate, randdist);
-			SD_PlaySoundRTP(sound, new->x, new->y);
+			SD_PlaySoundRTP(sound, new->x, new->y, new->z);
 		}
 	}
 }
@@ -3822,7 +3822,7 @@ void T_BloodFall(objtype *ob)
 void T_Xylophone(objtype *ob)
 {
 	if (!ob->ticcount)
-		SD_PlaySoundRTP(SD_ACTORSKELETONSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_ACTORSKELETONSND, ob->x, ob->y, ob->z);
 }
 
 void T_ParticleGenerate(objtype *ob)
@@ -3861,7 +3861,7 @@ void T_Particle(objtype *ob)
 			if (ob->dirchoosetime == GIBVALUE)
 			{
 				MISCVARS->numgibs--;
-				SD_PlaySoundRTP(GIBSOUND, ob->x, ob->y);
+				SD_PlaySoundRTP(GIBSOUND, ob->x, ob->y, ob->z);
 			}
 			NewState(ob, &s_gibsdone1);
 		}
@@ -4181,7 +4181,7 @@ void BeginPostPainAction(objtype *ob)
 
 		if (ob->dirchoosetime)
 		{
-			SD_PlaySoundRTP(SD_STRIKEROLLSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_STRIKEROLLSND, ob->x, ob->y, ob->z);
 			return;
 		}
 	}
@@ -4238,7 +4238,7 @@ void T_Collide(objtype *ob)
 		if ((ob->soundhandle == -1) && (!ob->ticcount) &&
 			(ob->state->next->tictime == 0))
 		{
-			ob->soundhandle = SD_PlaySoundRTP(ACTORTHUDSND, ob->x, ob->y);
+			ob->soundhandle = SD_PlaySoundRTP(ACTORTHUDSND, ob->x, ob->y, ob->z);
 		}
 
 		if (ob->momentumx || ob->momentumy || ob->momentumz)
@@ -4278,11 +4278,11 @@ void T_Plead(objtype *ob)
 		{
 			int random = GameRandomNumber("blitz plead sound", 0);
 			if (random < 80)
-				SD_PlaySoundRTP(SD_BLITZPLEADSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_BLITZPLEADSND, ob->x, ob->y, ob->z);
 			else if (random < 160)
-				SD_PlaySoundRTP(SD_BLITZPLEAD1SND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_BLITZPLEAD1SND, ob->x, ob->y, ob->z);
 			else
-				SD_PlaySoundRTP(SD_BLITZPLEAD2SND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_BLITZPLEAD2SND, ob->x, ob->y, ob->z);
 		}
 		ob->dirchoosetime--;
 		return;
@@ -4294,7 +4294,7 @@ void T_Plead(objtype *ob)
 	NewState(ob, &s_blitzfakedie1);
 	ob->flags &= ~FL_PLEADING;
 	ob->dirchoosetime = (GameRandomNumber("blitz fake time", 0) >> 2) + 70;
-	handle = SD_PlaySoundRTP(SD_BLITZOUCHSND, ob->x, ob->y);
+	handle = SD_PlaySoundRTP(SD_BLITZOUCHSND, ob->x, ob->y, ob->z);
 	SD_SetSoundPitch(handle, -500);
 	ob->temp1 = 0;
 	ob->temp1 = (GameRandomNumber("blitz visible rise", 0) < 60);
@@ -4550,7 +4550,7 @@ void SpawnSplit(objtype *ob, int angle)
 void SplitMissile(objtype *ob)
 {
 
-	SD_PlaySoundRTP(SD_SPLITSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_SPLITSND, ob->x, ob->y, ob->z);
 	if (ob->soundhandle != -1)
 		SD_StopSound(ob->soundhandle);
 
@@ -4592,7 +4592,7 @@ void T_Projectile(objtype *ob)
 	if (ob->soundhandle == SOUND_SUSPENDED)
 	{
 		const int handle =
-			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y, ob->z);
 
 		// Try again later if the missile is out of earshot.
 		if (handle >= 0)
@@ -4602,18 +4602,18 @@ void T_Projectile(objtype *ob)
 	}
 
 	if ((ob->soundhandle != -1) && (!(oldpolltime & 7)))
-		SD_PanRTP(ob->soundhandle, ob->x, ob->y);
+		SD_PanRTP(ob->soundhandle, ob->x, ob->y, ob->z);
 	if (ob->obclass == h_mineobj)
 	{
 		if (!ob->dirchoosetime)
 		{
 			NewState(ob, &s_grexplosion1);
-			SD_PlaySoundRTP(SD_KRISTMINEHITSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_KRISTMINEHITSND, ob->x, ob->y, ob->z);
 		}
 		else
 			ob->dirchoosetime--;
 		if ((ob->state == &s_mine1) && (!ob->ticcount))
-			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y, ob->z);
 	}
 
 	if (!ob->ticcount)
@@ -5536,7 +5536,7 @@ boolean EluderCaught(objtype *ob)
 			SetFinePosition(new, ob->x, ob->y);
 			SetVisiblePosition(new, ob->x, ob->y);
 			new->z = ob->z;
-			SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y, ob->z);
 			MakeActive(new);
 			NewState(ob, &s_megaremove);
 			return true;
@@ -5553,7 +5553,7 @@ void T_CollectorFindDoor(objtype *ob)
 		return;
 
 	if (!(gamestate.TimeCount % 17))
-		SD_PlaySoundRTP(SD_MONKGRABSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_MONKGRABSND, ob->x, ob->y, ob->z);
 
 	if ((ob->z != nominalheight) && (!IsPlatform(ob->tilex, ob->tiley)))
 		ZEROMOM;
@@ -5674,7 +5674,7 @@ void T_CollectorWander(objtype *ob)
 		ZEROMOM;
 
 	if (!(gamestate.TimeCount & 15)) //%17
-		SD_PlaySoundRTP(SD_MONKGRABSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_MONKGRABSND, ob->x, ob->y, ob->z);
 
 	if (ob->dirchoosetime)
 	{
@@ -5899,7 +5899,7 @@ typedef enum
 			temp->hitpoints = 0; \
 			temp->flags |= FL_HBM; \
 			Collision(temp, ob, 0, 0); \
-			SD_PlaySoundRTP(SD_ACTORSQUISHSND, temp->x, temp->y); \
+			SD_PlaySoundRTP(SD_ACTORSQUISHSND, temp->x, temp->y, temp->z); \
 			continue; \
 		} \
 \
@@ -6054,7 +6054,7 @@ actors:
 				op = (FixedMul((int)GRAVITY, (int)((ob->z - 10) << 16)) << 1);
 				ob->momentumz = -FixedSqrt(op);
 			}
-			SD_PlaySoundRTP(SD_SPRINGBOARDSND, listrover->x, listrover->y);
+			SD_PlaySoundRTP(SD_SPRINGBOARDSND, listrover->x, listrover->y, listrover->z);
 			NewState(listrover, &s_spring2);
 		}
 
@@ -6219,7 +6219,7 @@ movement_status CheckRegularWalls(objtype *ob, int tryx, int tryy, int tryz)
 					if (ocl == boulderobj)
 					{
 						NewState(ob, &s_bouldersink1);
-						SD_PlaySoundRTP(SD_BOULDERHITSND, ob->x, ob->y);
+						SD_PlaySoundRTP(SD_BOULDERHITSND, ob->x, ob->y, ob->z);
 					}
 					else if (ISPLAYER && (!(ob->flags & FL_DYING)) &&
 							 (!(ob->flags & FL_AV)) &&
@@ -6228,7 +6228,7 @@ movement_status CheckRegularWalls(objtype *ob, int tryx, int tryy, int tryz)
 						DamageThing(ob, 5);
 						Collision(ob, (objtype *)tempwall, 0, 0);
 						M_CheckPlayerKilled(ob);
-						SD_PlaySoundRTP(SD_PLAYERBURNEDSND, ob->x, ob->y);
+						SD_PlaySoundRTP(SD_PLAYERBURNEDSND, ob->x, ob->y, ob->z);
 					}
 
 					// return false;
@@ -6889,7 +6889,7 @@ void PushWallMove(int num)
 					   //KillActor(temp);
 					  }*/
 
-			SD_PlaySoundRTP(SD_ACTORSQUISHSND, temp->x, temp->y);
+			SD_PlaySoundRTP(SD_ACTORSQUISHSND, temp->x, temp->y, temp->z);
 		}
 		else
 		{
@@ -7078,7 +7078,7 @@ void T_Special(objtype *ob)
 		SetGibSpeed(0x4000);
 		SpawnParticles(ob, gt_sparks, 100);
 		ResetGibSpeed();
-		SD_PlaySoundRTP(SD_EXPLODESND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_EXPLODESND, ob->x, ob->y, ob->z);
 		return;
 	}
 	if (ob->obclass != b_robobossobj)
@@ -7287,7 +7287,7 @@ void T_BoulderDrop(objtype *ob)
 		return;
 	if (ob->state->condition & SF_SOUND)
 
-		SD_PlaySoundRTP(SD_BOULDERFALLSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_BOULDERFALLSND, ob->x, ob->y, ob->z);
 	tactor = (objtype *)(ob->target);
 	if (tactor && (!(tactor->flags & FL_DYING)))
 	{
@@ -7325,7 +7325,7 @@ void T_BoulderDrop(objtype *ob)
 				Collision(tactor, ob, 0, 0);
 				M_CheckPlayerKilled(tactor);
 			}
-			SD_PlaySoundRTP(SD_ACTORSQUISHSND, tactor->x, tactor->y);
+			SD_PlaySoundRTP(SD_ACTORSQUISHSND, tactor->x, tactor->y, tactor->z);
 			ob->target = NULL;
 		}
 	}
@@ -7374,7 +7374,7 @@ void T_BoulderMove(objtype *ob)
 		ParseMomentum(ob, dirangle8[ob->dir]);
 	if ((!ob->ticcount) && (ob->state->condition & SF_SOUND) &&
 		areabyplayer[ob->areanumber])
-		SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y, ob->z);
 	SelectPathDir(ob);
 }
 
@@ -7473,7 +7473,7 @@ void T_EsauChase(objtype *ob)
 		{
 			MISCVARS->ESAU_HIDING = true;
 			MISCVARS->ESAU_SHOOTING = false;
-			SD_PlaySoundRTP(SD_DARIANHIDESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_DARIANHIDESND, ob->x, ob->y, ob->z);
 			NewState(ob, &s_dariansink1);
 			ob->flags &= ~FL_SHOOTABLE;
 			return;
@@ -7520,7 +7520,7 @@ void T_EsauChase(objtype *ob)
 		if (((dx > -0x5000) && (dx < 0x5000)) &&
 			((dy > -0x5000) && (dy < 0x5000)))
 		{
-			SD_PlaySoundRTP(SD_DARIANGONNAUSESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_DARIANGONNAUSESND, ob->x, ob->y, ob->z);
 			NewState(ob, &s_darianuse1);
 			return;
 		}
@@ -8008,7 +8008,7 @@ cdoor:
 	{ /*if ((ob->flags & FL_DODGE) && (!doorok))
 		SelectKristDodgeDir (ob);
 	   else */
-		SD_PlaySoundRTP(SD_KRISTMOTORSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_KRISTMOTORSND, ob->x, ob->y, ob->z);
 		SelectKristChaseDir(ob);
 
 		ob->dirchoosetime = 4 * M_CHOOSETIME(ob);
@@ -8078,7 +8078,7 @@ void T_Heinrich_Out_of_Control(objtype *ob)
 			ResetGibSpeed();
 
 			NewState(ob, &s_dexplosion1);
-			SD_PlaySoundRTP(SD_EXPLODESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_EXPLODESND, ob->x, ob->y, ob->z);
 		}
 		else
 		{
@@ -8255,7 +8255,7 @@ void T_KristLeft(objtype *ob)
 	ActorMovement(ob);
 	if (!ob->ticcount)
 	{
-		SD_PlaySoundRTP(SD_KRISTTURNSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_KRISTTURNSND, ob->x, ob->y, ob->z);
 		if (ob->dir != (unsigned int)ob->temp1)
 			ob->dir = dirorder[ob->dir][NEXT];
 		else
@@ -8272,7 +8272,7 @@ void T_KristRight(objtype *ob)
 	ActorMovement(ob);
 	if (!ob->ticcount)
 	{
-		SD_PlaySoundRTP(SD_KRISTTURNSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_KRISTTURNSND, ob->x, ob->y, ob->z);
 		if (ob->dir != (unsigned int)ob->temp1)
 			ob->dir = dirorder[ob->dir][PREV];
 		else
@@ -8368,7 +8368,7 @@ void SelectMineDir(objtype *ob)
 
 	SpawnMissile(ob, h_mineobj, 0x2000, missangle, &s_mine1, 0xa000);
 	new->dirchoosetime = 140;
-	SD_PlaySoundRTP(SD_KRISTDROPSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_KRISTDROPSND, ob->x, ob->y, ob->z);
 
 	if (nummines == 3)
 	{
@@ -8392,7 +8392,7 @@ void A_HeinrichShoot(objtype *ob)
 		Fix(perpangle);
 
 		SpawnMissile(ob, missileobj, 0x4000, angle, &s_missile1, 0x8000);
-		SD_PlaySoundRTP(BAS[ob->obclass].fire, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].fire, ob->x, ob->y, ob->z);
 
 		SetFinePosition(new, new->x + FixedMul(0x4000l, costable[perpangle]),
 						new->y - FixedMul(0x4000l, sintable[perpangle]));
@@ -8477,7 +8477,7 @@ void T_OrobotChase(objtype *ob)
 
 			if ((!Near(ob, PLAYER[0], 3)) && inrange)
 			{
-				SD_PlaySoundRTP(SD_NMEREADYSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_NMEREADYSND, ob->x, ob->y, ob->z);
 				if ((ob->hitpoints < 2000) &&
 					(GameRandomNumber("NME special attack", 0) < 120))
 				{
@@ -8531,7 +8531,7 @@ void T_Saucer(objtype *ob)
 					   // towards PLAYER[0]
 	{
 		if (ob->state->condition & SF_SOUND)
-			SD_PlaySoundRTP(SD_NMEREADYSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_NMEREADYSND, ob->x, ob->y, ob->z);
 		angle = AngleBetween(ob, PLAYER[0]);
 		dangle = ob->angle - angle;
 		if ((dangle > -(ANGLES / 72)) && (dangle < (ANGLES / 72)))
@@ -8892,7 +8892,7 @@ void T_NME_SpinFire(objtype *ob)
 		oldyzangle = ob->yzangle;
 		ob->yzangle = atan2_appx(xydist, dz << 10);
 		// ob->yzangle = randphi;
-		SD_PlaySoundRTP(BAS[ob->obclass].fire + 1, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].fire + 1, ob->x, ob->y, ob->z);
 		// wheels->dir = head->dir = ob->dir =
 		// dirorder16[dirorder16[ob->dir][NEXT]][NEXT];
 		SpawnMissile(ob, fireballobj, 0x6000, randtheta, &s_NMEminiball1,
@@ -8943,7 +8943,7 @@ void T_NME_Attack(objtype *ob)
 	if ((ob->temp3 == 0) || (ob->temp3 == 1)) // heatseek
 
 	{
-		SD_PlaySoundRTP(BAS[ob->obclass].fire + 2, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].fire + 2, ob->x, ob->y, ob->z);
 		angle = AngleBetween(ob, PLAYER[0]);
 		SpawnMissile(ob, missileobj, 0x6000, angle, &s_missile1, 0x8000);
 		if (ob->temp3 == 3)
@@ -8985,7 +8985,7 @@ void T_NME_Attack(objtype *ob)
 
 	else if ((ob->temp3 == 3) || (ob->temp3 == 4)) // drunk
 	{
-		SD_PlaySoundRTP(BAS[ob->obclass].fire + 2, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].fire + 2, ob->x, ob->y, ob->z);
 		if (!ob->temp3)
 			perpangle = angle + ANGLES / 4;
 		else
@@ -9404,7 +9404,7 @@ void T_DarkSnakeChase(objtype *ob)
 		(!(ob->state->condition & SF_DOWN)))
 	{
 		NewState(ob, &s_snakefire1);
-		SD_PlaySoundRTP(SD_SNAKEREADYSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_SNAKEREADYSND, ob->x, ob->y, ob->z);
 	}
 
 	if (!ob->ticcount)
@@ -9416,7 +9416,7 @@ void T_DarkSnakeChase(objtype *ob)
 		else if (ob->state->condition & SF_UP)
 		{
 			SpawnMissile(ob, dm_spitobj, 0x6000, angle, &s_spit1, 0x6000);
-			SD_PlaySoundRTP(BAS[ob->obclass].fire, ob->x, ob->y);
+			SD_PlaySoundRTP(BAS[ob->obclass].fire, ob->x, ob->y, ob->z);
 			// new->z -= 5;
 		}
 		// spawn spit;
@@ -9786,7 +9786,7 @@ void A_GunShoot(objtype *ob)
 		ob->angle = atan2_appx(dx, dy);
 		RayShoot(ob, damage, GameRandomNumber("A_GunShoot Accuracy", 0) % 20);
 		ob->angle = savedangle;
-		SD_PlaySoundRTP(SD_BIGEMPLACEFIRESND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_BIGEMPLACEFIRESND, ob->x, ob->y, ob->z);
 	}
 }
 
@@ -9820,7 +9820,7 @@ void A_4WayGunShoot(objtype *ob)
 		//     Error("object called shoot without a target\n");
 
 		damage = DMG_AHGUN;
-		SD_PlaySoundRTP(BAS[ob->obclass].fire, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].fire, ob->x, ob->y, ob->z);
 
 		if (target->obclass == playerobj)
 		{
@@ -9875,7 +9875,7 @@ void A_Drain(objtype *ob)
 		if (PLAYER[0]->flags & FL_DYING)
 			PLAYER[0]->target = ob;
 		M_CheckPlayerKilled(PLAYER[0]);
-		SD_PlaySoundRTP(SD_MONKGRABSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_MONKGRABSND, ob->x, ob->y, ob->z);
 	}
 }
 
@@ -9972,7 +9972,7 @@ void A_DmonkAttack(objtype *ob)
 		}
 
 		SpawnMissile(ob, nobclass, nspeed, angle, nstate, 0xb000);
-		SD_PlaySoundRTP(sound, ob->x, ob->y);
+		SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 
 		new->z = ob->z + zoff;
 		if (altangle1)
@@ -10030,7 +10030,7 @@ void DamagePlayerActor(objtype *ob, int damage)
 	pstate->health -= damage;
 	ob->hitpoints = pstate->health;
 
-	SD_PlaySoundRTP(SD_PLAYERTCHURTSND + (pstate->player), ob->x, ob->y);
+	SD_PlaySoundRTP(SD_PLAYERTCHURTSND + (pstate->player), ob->x, ob->y, ob->z);
 	if (ob == player)
 	{
 		damagecount += damage;
@@ -10064,10 +10064,10 @@ void DamageNonPlayerActor(objtype *ob, int damage)
 			if (ob->shapeoffset)
 				sound++;
 		}
-		SD_PlaySoundRTP(sound, ob->x, ob->y);
+		SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 	}
 	else
-		SD_PlaySoundRTP(BAS[ob->obclass].hit, ob->x, ob->y);
+		SD_PlaySoundRTP(BAS[ob->obclass].hit, ob->x, ob->y, ob->z);
 
 	if ((ob->obclass == b_robobossobj) && (ob->temp2 <= 2))
 	{
@@ -10076,7 +10076,7 @@ void DamageNonPlayerActor(objtype *ob, int damage)
 				 starthitpoints[gamestate.difficulty][ob->obclass] >>
 			 2))
 		{
-			SD_PlaySoundRTP(SD_NMEAPARTSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_NMEAPARTSND, ob->x, ob->y, ob->z);
 			ob->temp2++;
 			ob->shapeoffset += 16;
 			ob->speed += 0x500;
@@ -10155,7 +10155,7 @@ void DamageStaticObject(statobj_t *tempstat, int damage)
 				}
 			}
 			SpawnSolidStatic(tempstat);
-			SD_PlaySoundRTP(SD_ITEMBLOWSND, tempstat->x, tempstat->y);
+			SD_PlaySoundRTP(SD_ITEMBLOWSND, tempstat->x, tempstat->y, tempstat->z);
 		}
 		else
 		{
@@ -10213,7 +10213,7 @@ void DamageStaticObject(statobj_t *tempstat, int damage)
 						LASTSTAT->flags |= FL_ABP;
 						MakeStatActive(LASTSTAT);
 						SD_PlaySoundRTP(SD_BONUSBARRELSND, tempstat->x,
-										tempstat->y);
+										tempstat->y, tempstat->z);
 					}
 					else
 					{
@@ -10236,7 +10236,7 @@ void DamageStaticObject(statobj_t *tempstat, int damage)
 
 				case stat_tomlarva:
 					SD_PlaySoundRTP(SD_ACTORSQUISHSND, tempstat->x,
-									tempstat->y);
+									tempstat->y, tempstat->z);
 					SpawnGroundExplosion(tempstat->x, tempstat->y, tempstat->z);
 					// MISCVARS->gibgravity = GRAVITY/2;
 					MISCVARS->fulllightgibs = true;
@@ -10253,7 +10253,7 @@ void DamageStaticObject(statobj_t *tempstat, int damage)
 				case stat_lifeitem2:
 				case stat_lifeitem3:
 				case stat_lifeitem4:
-					SD_PlaySoundRTP(SD_ITEMBLOWSND, tempstat->x, tempstat->y);
+					SD_PlaySoundRTP(SD_ITEMBLOWSND, tempstat->x, tempstat->y, tempstat->z);
 					gamestate.treasurecount++;
 					SpawnSlowParticles(gt_sparks, 10, tempstat->x, tempstat->y,
 									   tempstat->z);
@@ -10344,7 +10344,7 @@ void ExplodeStatic(statobj_t *tempstat)
 	LASTSTAT->flags |= (FL_ABP | FL_NONMARK);
 	sprites[tempstat->tilex][tempstat->tiley] = NULL;
 	MakeStatActive(LASTSTAT);
-	SD_PlaySoundRTP(SD_ITEMBLOWSND, tempstat->x, tempstat->y);
+	SD_PlaySoundRTP(SD_ITEMBLOWSND, tempstat->x, tempstat->y, tempstat->z);
 }
 
 void EnableObject(intptr_t object)
@@ -10378,7 +10378,7 @@ void EnableObject(intptr_t object)
 	if (ob->obclass == gasgrateobj)
 	{
 		NewState(ob, &s_gas2);
-		SD_PlaySoundRTP(SD_GASSTARTSND, ob->x, ob->y);
+		SD_PlaySoundRTP(SD_GASSTARTSND, ob->x, ob->y, ob->z);
 		ob->dirchoosetime = GASTICS;
 		for (i = 0; i < doornum; i++)
 		{
@@ -10522,7 +10522,7 @@ void T_Use(objtype *ob)
 			}
 			ZEROMOM;
 			ob->flags |= FL_STUCK;
-			SD_PlaySoundRTP(SD_DARIANUSESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_DARIANUSESND, ob->x, ob->y, ob->z);
 			// NewState(ob,&s_darianspears);
 			break;
 		default:;
@@ -10755,7 +10755,7 @@ void SpawnMissile(objtype *shooter, classtype nobclass, int nspeed, int nangle,
 		MakeLastInArea(new);
 		if (MissileSound == true)
 			new->soundhandle =
-				SD_PlaySoundRTP(BAS[new->obclass].operate, new->x, new->y);
+				SD_PlaySoundRTP(BAS[new->obclass].operate, new->x, new->y, new->z);
 	}
 
 	if ((shooter->obclass == playerobj) || (shooter->obclass == wallopobj) ||
@@ -10823,7 +10823,7 @@ void T_Path(objtype *ob)
 		}
 
 		if ((ob->state->condition & SF_SOUND) && areabyplayer[ob->areanumber])
-			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y);
+			SD_PlaySoundRTP(BAS[ob->obclass].operate, ob->x, ob->y, ob->z);
 
 		if (damage)
 		{
@@ -10871,7 +10871,7 @@ void T_Path(objtype *ob)
 
 				DamageThing(temp, EnvironmentDamage(ob));
 				if ((ocl == firejetobj) && (temp->obclass < roboguardobj))
-					SD_PlaySoundRTP(SD_PLAYERBURNEDSND, temp->x, temp->y);
+					SD_PlaySoundRTP(SD_PLAYERBURNEDSND, temp->x, temp->y, temp->z);
 
 				if ((gamestate.violence == vl_excessive) &&
 					(temp->obclass < roboguardobj))
@@ -10908,7 +10908,7 @@ void T_Path(objtype *ob)
 						}
 					}
 				}
-				// SD_PlaySoundRTP(SD_ACTORBURNEDSND,temp->x,temp->y);
+				// SD_PlaySoundRTP(SD_ACTORBURNEDSND,temp->x,temp->y, temp->z);
 
 				//        if ((ocl == bladeobj) || (ob->state->condition ==
 				//        SF_CRUSH))
@@ -11087,7 +11087,7 @@ void T_AutoPath(objtype *ob)
 		return;
 	}
 
-	SD_PlaySoundRTP(SD_ROBOTMOVESND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_ROBOTMOVESND, ob->x, ob->y, ob->z);
 
 	SelectPathDir(ob);
 }
@@ -11210,7 +11210,7 @@ void A_Shoot(objtype *ob)
 
 		ob->angle = savedangle;
 		sound = BAS[ob->obclass].fire;
-		SD_PlaySoundRTP(sound, ob->x, ob->y);
+		SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 		MISCVARS->madenoise = true;
 		if ((!(ob->flags & FL_HASAUTO)) || (!ob->temp3))
 			ob->target = NULL;
@@ -11339,7 +11339,7 @@ void A_MissileWeapon(objtype *ob)
 		SpawnMissile(ob, nobclass, nspeed, AngleBetween(ob, PLAYER[0]), nstate,
 					 noffset);
 		new->z += zoffset;
-		SD_PlaySoundRTP(sound, ob->x, ob->y);
+		SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 		MISCVARS->madenoise = true;
 		if (ob->obclass == triadenforcerobj)
 		{ // new->flags |= (FL_SHOOTABLE);
@@ -11359,7 +11359,7 @@ void A_Wallfire(objtype *ob)
 	{
 		SpawnMissile(ob, wallfireobj, 0x4000, ob->angle, &s_crossfire1, 0xa000);
 		if (areabyplayer[ob->areanumber])
-			SD_PlaySoundRTP(SD_FIRECHUTESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_FIRECHUTESND, ob->x, ob->y, ob->z);
 		new->dir = angletodir[new->angle];
 		new->z = nominalheight;
 	}
@@ -11927,9 +11927,9 @@ void FirstSighting(objtype *ob)
 		NewState(ob, &s_sneakyrise1);
 		ob->temp3 = 0;
 		if (ob->shapeoffset == 0)
-			SD_PlaySoundRTP(SD_SNEAKYSPRINGMSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_SNEAKYSPRINGMSND, ob->x, ob->y, ob->z);
 		else
-			SD_PlaySoundRTP(SD_SNEAKYSPRINGFSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_SNEAKYSPRINGFSND, ob->x, ob->y, ob->z);
 	}
 	else if ((temp = M_S(CHASE)) != NULL)
 	{
@@ -11957,7 +11957,7 @@ void FirstSighting(objtype *ob)
 			if (ob->shapeoffset)
 				sound += 4;
 		}
-		SD_PlaySoundRTP(sound, ob->x, ob->y);
+		SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 		if ((ob->obclass >= b_darianobj) && (ob->obclass <= b_darksnakeobj))
 		{
 			MU_StartSong(song_bosssee);
