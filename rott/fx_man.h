@@ -74,7 +74,7 @@ int FX_StopAllSounds(void);
 
 void FX_SetPosition(int handle, int x, int y, int z);
 void FX_SetListener(int x, int y, int z, int angle);
-void FX_SetHeadphones(void);
+void FX_Set3DAudio(void);
 int FX_AllSoundsRTP(void);
 
 #if 0

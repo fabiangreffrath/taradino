@@ -204,14 +204,14 @@ static int setup_error(const char *message)
 	return FX_Error;
 }
 
-void FX_SetHeadphones(void)
+void FX_Set3DAudio(void)
 {
 	if (!context || !alcIsExtensionPresent(device, "ALC_SOFT_HRTF"))
 	{
 		return;
 	}
 
-	const ALCint attribs[] = { ALC_HRTF_SOFT, headphones, 0 };
+	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d, 0 };
 	const LPALCRESETDEVICESOFT reset_device =
 		(LPALCRESETDEVICESOFT)alcGetProcAddress(device, "alcResetDeviceSOFT");
 
@@ -220,7 +220,7 @@ void FX_SetHeadphones(void)
 
 int FX_SetupCard(void)
 {
-	const ALCint attribs[] = { ALC_HRTF_SOFT, headphones, 0 };
+	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d, 0 };
 	ALCint frequency = 0;
 
 	device = alcOpenDevice(NULL);
@@ -663,11 +663,11 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 	return -1;
 }
 
-// Converts map coordinates, with z pointing down, to mirrored OpenAL space.
+// Converts map coordinates to OpenAL space, ignoring the height without 3D audio.
 static void convert(ALfloat *out, const int x, const int y, const int z)
 {
 	out[0] = (reverse_stereo ? -x : x) / 4096.0f;
-	out[1] = -z / 4.0f;
+	out[1] = audio3d ? -z / 4.0f : 0.0f;
 	out[2] = y / 4096.0f;
 }
 

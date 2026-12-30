@@ -95,7 +95,7 @@ int fandc = 1;
 int blanktime = (2 * 60 * VBLCOUNTER);
 boolean ConfigLoaded = false;
 boolean stereoreversed = false;
-boolean headphones = false;
+boolean audio3d = false;
 boolean PitchShift = false;
 
 int DefaultDifficulty = 2;
@@ -245,7 +245,7 @@ boolean ParseSoundFile(void)
 		ENTRY_INT("NumBits", NumBits),
 		ENTRY_BOOL("StereoReverse", stereoreversed),
 		ENTRY_BOOL("PitchShift", PitchShift),
-		ENTRY_BOOL("Headphones", headphones),
+		ENTRY_BOOL("Audio3D", audio3d),
 	};
 
 	if (!CheckVersion())
@@ -290,7 +290,7 @@ void SetSoundDefaultValues(void)
 	NumBits = 16;
 	stereoreversed = false;
 	PitchShift = false;
-	headphones = false;
+	audio3d = false;
 }
 
 extern char pword[13];
@@ -1417,7 +1417,7 @@ void WriteSoundConfig(void)
 	SafeWriteString(file, "; 1 - Pitch Shifting on\n");
 	SafeWriteString(file, "; 0 - Pitch Shifting off\n");
 	WriteParameter(file, "PitchShift       ", PitchShift);
-	WriteParameter(file, "Headphones       ", headphones);
+	WriteParameter(file, "Audio3D          ", audio3d);
 
 	// Write out Soundfont path
 

@@ -897,7 +897,7 @@ CP_MenuNames OptionsNames[] = {
 };
 CP_MenuNames ExtOptionsNames[] = {
 	"MOUSE LOOK", "INVERT MOUSE", "CROSSHAIR",
-	"FULLSCREEN", "PITCH SHIFT",  "HEADPHONES",
+	"FULLSCREEN", "PITCH SHIFT",  "3D AUDIO",
 	"ADLIB MUSIC"
 };
 CP_iteminfo ExtOptionsItems = { 20, MENU_Y,			 7,			  0,
@@ -906,7 +906,7 @@ CP_iteminfo ExtOptionsItems = { 20, MENU_Y,			 7,			  0,
 CP_itemtype ExtOptionsMenu[] = {
 	{ 1, "", 'M', { NULL } }, { 1, "", 'I', { NULL } },
 	{ 1, "", 'C', { NULL } }, { 1, "", 'F', { NULL } },
-	{ 1, "", 'P', { NULL } }, { 1, "", 'H', { NULL } },
+	{ 1, "", 'P', { NULL } }, { 1, "", '3', { NULL } },
 	{ 1, "", 'A', { NULL } },
 };
 
@@ -4766,8 +4766,8 @@ void CP_ExtOptionsMenu(void)
 				DrawExtOptionsButtons();
 				break;
 			case 5:
-				headphones ^= 1;
-				FX_SetHeadphones();
+				audio3d ^= 1;
+				FX_Set3DAudio();
 				DrawExtOptionsButtons();
 				break;
 			case 6:
@@ -4827,7 +4827,7 @@ void DrawExtOptionsButtons(void)
 						on = 1;
 					break;
 				case 5:
-					if (headphones)
+					if (audio3d)
 						on = 1;
 					break;
 				case 6:
