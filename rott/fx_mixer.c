@@ -388,7 +388,7 @@ static Uint32 block_frames(const unsigned char *block, const int length)
 typedef struct
 {
 	Uint32 loop_start, loop_end;
-	int loops; // -1 for endless
+	boolean endless;
 } loop_t;
 
 // Removes VOC repeat blocks in place, as libsndfile reads them as sample data,
@@ -413,9 +413,7 @@ static int strip_repeat_blocks(unsigned char *data, const int size,
 
 		if (type == 6 && length >= 6)
 		{
-			const int count = data[src + 4] | (data[src + 5] << 8);
-
-			loop->loops = count == 0xffff ? -1 : count;
+			loop->endless = (data[src + 4] & data[src + 5]) == 0xff;
 			loop->loop_start = frames;
 		}
 		else if (type == 7)
@@ -439,15 +437,6 @@ static int strip_repeat_blocks(unsigned char *data, const int size,
 	}
 
 	return dst;
-}
-
-// Appends a range of samples and returns the new end of the output.
-static short *append(short *out, const short *in, const Uint32 start,
-					 const Uint32 end)
-{
-	memcpy(out, in + start, (end - start) * sizeof(*out));
-
-	return out + (end - start);
 }
 
 // Decodes a sound lump with libsndfile into a mono OpenAL buffer.
@@ -495,29 +484,6 @@ static ALuint load_sample(unsigned char *data, int size,
 
 	const Uint32 start = SDL_min(loop.loop_start, frames);
 	const Uint32 end = SDL_min(loop.loop_end, frames);
-	const int loops = end > start ? loop.loops : 0;
-
-	// OpenAL only loops endlessly, so finite repetitions are unrolled.
-	if (loops > 0)
-	{
-		const Uint32 total = frames + loops * (end - start);
-		short *const unrolled = SDL_malloc(total * sizeof(*unrolled));
-
-		if (unrolled)
-		{
-			short *out = append(unrolled, samples, 0, end);
-
-			for (int i = 0; i < loops; i++)
-			{
-				out = append(out, samples, start, end);
-			}
-
-			append(out, samples, end, frames);
-			SDL_free(samples);
-			samples = unrolled;
-			frames = total;
-		}
-	}
 
 	ALuint buffer = 0;
 
@@ -527,7 +493,9 @@ static ALuint load_sample(unsigned char *data, int size,
 				 info.samplerate);
 	SDL_free(samples);
 
-	if (loops < 0)
+	*endless = loop.endless && end > start;
+
+	if (*endless)
 	{
 		const ALint points[2] = { start, end };
 
@@ -539,8 +507,6 @@ static ALuint load_sample(unsigned char *data, int size,
 		alDeleteBuffers(1, &buffer);
 		return 0;
 	}
-
-	*endless = (loops < 0);
 
 	return buffer;
 }
