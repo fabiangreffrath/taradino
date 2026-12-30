@@ -4769,7 +4769,9 @@ void CP_ExtOptionsMenu(void)
 			case 5:
 				audio3d ^= 1;
 				FX_Set3DAudio();
-				DrawExtOptionsMenu();
+				ExtOptionsMenu[6].active = audio3d ? CP_Active : CP_Inactive;
+				DrawMenu(&ExtOptionsItems, &ExtOptionsMenu[0]);
+				DrawExtOptionsButtons();
 				break;
 			case 6:
 				hrtf ^= 1;
