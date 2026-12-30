@@ -96,6 +96,7 @@ int blanktime = (2 * 60 * VBLCOUNTER);
 boolean ConfigLoaded = false;
 boolean stereoreversed = false;
 boolean audio3d = false;
+boolean hrtf = false;
 boolean PitchShift = false;
 
 int DefaultDifficulty = 2;
@@ -246,6 +247,7 @@ boolean ParseSoundFile(void)
 		ENTRY_BOOL("StereoReverse", stereoreversed),
 		ENTRY_BOOL("PitchShift", PitchShift),
 		ENTRY_BOOL("Audio3D", audio3d),
+		ENTRY_BOOL("HRTF", hrtf),
 	};
 
 	if (!CheckVersion())
@@ -291,6 +293,7 @@ void SetSoundDefaultValues(void)
 	stereoreversed = false;
 	PitchShift = false;
 	audio3d = false;
+	hrtf = false;
 }
 
 extern char pword[13];
@@ -1418,6 +1421,7 @@ void WriteSoundConfig(void)
 	SafeWriteString(file, "; 0 - Pitch Shifting off\n");
 	WriteParameter(file, "PitchShift       ", PitchShift);
 	WriteParameter(file, "Audio3D          ", audio3d);
+	WriteParameter(file, "HRTF             ", hrtf);
 
 	// Write out Soundfont path
 

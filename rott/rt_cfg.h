@@ -49,6 +49,7 @@ extern int NumChannels;
 extern int NumBits;
 extern boolean stereoreversed;
 extern boolean audio3d;
+extern boolean hrtf;
 extern boolean PitchShift;
 extern boolean AutoDetailOn;
 extern int DoubleClickSpeed;

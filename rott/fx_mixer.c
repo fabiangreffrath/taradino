@@ -248,7 +248,7 @@ void FX_Set3DAudio(void)
 		return;
 	}
 
-	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d, 0 };
+	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf, 0 };
 	const LPALCRESETDEVICESOFT reset_device =
 		(LPALCRESETDEVICESOFT)alcGetProcAddress(device, "alcResetDeviceSOFT");
 
@@ -257,7 +257,7 @@ void FX_Set3DAudio(void)
 
 int FX_SetupCard(void)
 {
-	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d, 0 };
+	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf, 0 };
 	ALCint frequency = 0;
 
 	device = alcOpenDevice(NULL);
@@ -267,9 +267,9 @@ int FX_SetupCard(void)
 		return setup_error("Couldn't open audio device.");
 	}
 
-	const boolean hrtf = alcIsExtensionPresent(device, "ALC_SOFT_HRTF");
+	const boolean has_hrtf = alcIsExtensionPresent(device, "ALC_SOFT_HRTF");
 
-	context = alcCreateContext(device, hrtf ? attribs : NULL);
+	context = alcCreateContext(device, has_hrtf ? attribs : NULL);
 
 	if (!context || !alcMakeContextCurrent(context))
 	{
