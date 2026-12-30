@@ -209,12 +209,15 @@ boolean SD_SoundOkay(int sndnum)
 }
 
 // Places the listener at the eyes of the player.
+static int eye_height(void)
+{
+	return player->z + locplayerstate->playerheight +
+		   locplayerstate->heightoffset;
+}
+
 static void update_listener(void)
 {
-	const int z = player->z + locplayerstate->playerheight +
-				  locplayerstate->heightoffset;
-
-	FX_SetListener(player->x, player->y, z, player->angle);
+	FX_SetListener(player->x, player->y, eye_height(), player->angle);
 }
 
 // Places a sound at the middle of its object, keeping own sounds centred.
@@ -222,7 +225,8 @@ static void set_source(const int handle, const int x, const int y, const int z)
 {
 	if (x != player->x || y != player->y)
 	{
-		FX_SetPosition(handle, x, y, z + 32);
+		FX_SetPosition(handle, x, y,
+					   z == SD_NOHEIGHT ? eye_height() : z + 32);
 	}
 }
 

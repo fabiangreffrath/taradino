@@ -107,6 +107,37 @@ static ALsizei AL_APIENTRY music_callback(void *userdata, void *data,
 	return bytes;
 }
 
+// Scales the inverse distance curve so that it reaches silence at distance 255.
+static void update_gain(const int channel)
+{
+	const float reference = 40.0f;
+	ALint relative = AL_TRUE;
+	float gain = master_gain;
+
+	alGetSourcei(sources[channel], AL_SOURCE_RELATIVE, &relative);
+
+	if (audio3d && !relative)
+	{
+		ALfloat source[3], listener[3];
+
+		alGetSourcefv(sources[channel], AL_POSITION, source);
+		alGetListenerfv(AL_POSITION, listener);
+
+		const float x = source[0] - listener[0];
+		const float y = source[1] - listener[1];
+		const float z = source[2] - listener[2];
+		const float distance =
+			SDL_clamp(SDL_sqrtf(x * x + y * y + z * z), reference, 255.0f);
+
+		gain *= reference / distance * (255.0f - distance) /
+				(255.0f - reference);
+	}
+
+	alSourcef(sources[channel], AL_ROLLOFF_FACTOR,
+			  audio3d && !relative ? 0.0f : 1.0f);
+	alSourcef(sources[channel], AL_GAIN, gain);
+}
+
 // Places a source relative to the listener, with the angle running clockwise.
 static void set_position(const int channel, const int angle, const int distance)
 {
@@ -651,7 +682,7 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 		alSourcei(sources[channel], AL_BUFFER, buffers[sndnum]);
 		alSourcei(sources[channel], AL_LOOPING, endless[sndnum]);
 		alSourcef(sources[channel], AL_PITCH, pitch_step(pitchoffset));
-		alSourcef(sources[channel], AL_GAIN, master_gain);
+		update_gain(channel);
 		alSourcePlay(sources[channel]);
 
 		generation[channel] =
@@ -684,6 +715,7 @@ void FX_SetPosition(int handle, int x, int y, int z)
 	convert(position, x, y, z);
 	alSourcei(sources[channel], AL_SOURCE_RELATIVE, AL_FALSE);
 	alSourcefv(sources[channel], AL_POSITION, position);
+	update_gain(channel);
 }
 
 void FX_SetListener(int x, int y, int z, int angle)
@@ -751,6 +783,10 @@ int FX_AllSoundsRTP(void)
 		if (!channel_active(i))
 		{
 			stop_channel(i);
+		}
+		else
+		{
+			update_gain(i);
 		}
 	}
 

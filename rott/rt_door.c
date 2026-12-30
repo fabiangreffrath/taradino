@@ -1605,7 +1605,7 @@ void CloseDoor(int door)
 	if (areabyplayer[area])
 	{
 		dptr->soundhandle = SD_PlaySoundRTP(SD_CLOSEDOORSND, dptr->tilex << 16,
-											dptr->tiley << 16, nominalheight);
+											dptr->tiley << 16, SD_NOHEIGHT);
 	}
 
 	dptr->action = dr_closing;
@@ -1858,7 +1858,7 @@ void DoorOpening(int door)
 		{
 			doorobjlist[door]->soundhandle =
 				SD_PlaySoundRTP(SD_OPENDOORSND, doorobjlist[door]->tilex << 16,
-								doorobjlist[door]->tiley << 16, nominalheight);
+								doorobjlist[door]->tiley << 16, SD_NOHEIGHT);
 		}
 	}
 
@@ -1927,7 +1927,7 @@ void DoorClosing(int door)
 		if (areabyplayer[(*map - AREATILE)])
 		{
 			dptr->soundhandle = SD_PlaySoundRTP(
-				SD_DOORHITSND, dptr->tilex << 16, dptr->tiley << 16, nominalheight);
+				SD_DOORHITSND, dptr->tilex << 16, dptr->tiley << 16, SD_NOHEIGHT);
 		}
 
 		if (dptr->vertical == true)
@@ -2517,7 +2517,7 @@ int UpdateMaskedWall(int num)
 	{
 		SpawnAnimatedMaskedWall(num);
 		if (loadedgame == false)
-			SD_PlaySoundRTP(SD_GLASSBREAKSND, mw->tilex << 16, mw->tiley << 16, nominalheight);
+			SD_PlaySoundRTP(SD_GLASSBREAKSND, mw->tilex << 16, mw->tiley << 16, SD_NOHEIGHT);
 		if (mw->flags & MW_MULTI)
 		{
 			int i;
@@ -2547,7 +2547,7 @@ int UpdateMaskedWall(int num)
 					SpawnAnimatedMaskedWall(num);
 					if (loadedgame == false)
 						SD_PlaySoundRTP(SD_GLASSBREAKSND, mw2->tilex << 16,
-										mw2->tiley << 16, nominalheight);
+										mw2->tiley << 16, SD_NOHEIGHT);
 				}
 				i++;
 			}
@@ -2567,7 +2567,7 @@ int UpdateMaskedWall(int num)
 					SpawnAnimatedMaskedWall(num);
 					if (loadedgame == false)
 						SD_PlaySoundRTP(SD_GLASSBREAKSND, mw2->tilex << 16,
-										mw2->tiley << 16, nominalheight);
+										mw2->tiley << 16, SD_NOHEIGHT);
 				}
 				i++;
 			}
@@ -2591,7 +2591,7 @@ void ExecuteElevatorStopActions(elevator_t *eptr, int teleport_location,
 	eptr->doorclosing = eptr->doortoopen;
 	doorobjlist[eptr->doortoopen]->flags &= ~DF_ELEVLOCKED;
 	OpenDoor(eptr->doortoopen);
-	SD_PlaySoundRTP(SD_ELEVATORENDSND, desttilex, desttiley, nominalheight);
+	SD_PlaySoundRTP(SD_ELEVATORENDSND, desttilex, desttiley, SD_NOHEIGHT);
 	Teleport(eptr, teleport_location);
 	eptr->ticcount = OPENTICS;
 	eptr->doortoopen = -1;
@@ -2673,7 +2673,7 @@ void CheckElevatorStart(elevator_t *eptr)
 				case ev_mtd:
 					eptr->doortoopen = eptr->door2;
 					SD_PlaySoundRTP(SD_ELEVATORONSND, eptr->sx << 16,
-									eptr->sy << 16, nominalheight);
+									eptr->sy << 16, SD_NOHEIGHT);
 					// eptr->doorclosing = eptr->door1;
 
 					SetElevatorOperationTime(eptr);
@@ -2683,7 +2683,7 @@ void CheckElevatorStart(elevator_t *eptr)
 					eptr->doortoopen = eptr->door1;
 
 					SD_PlaySoundRTP(SD_ELEVATORONSND, eptr->dx << 16,
-									eptr->dy << 16, nominalheight);
+									eptr->dy << 16, SD_NOHEIGHT);
 
 					SetElevatorOperationTime(eptr);
 					break;
@@ -2961,14 +2961,14 @@ void MoveDoors(void)
 				DoorOpening(door);
 				SD_PanRTP(doorobjlist[door]->soundhandle,
 						  doorobjlist[door]->tilex << 16,
-						  doorobjlist[door]->tiley << 16, nominalheight);
+						  doorobjlist[door]->tiley << 16, SD_NOHEIGHT);
 				break;
 
 			case dr_closing:
 				DoorClosing(door);
 				SD_PanRTP(doorobjlist[door]->soundhandle,
 						  doorobjlist[door]->tilex << 16,
-						  doorobjlist[door]->tiley << 16, nominalheight);
+						  doorobjlist[door]->tiley << 16, SD_NOHEIGHT);
 				break;
 			default:;
 		}
@@ -3164,7 +3164,7 @@ void OperatePushWall(int pwall, int dir, boolean localplayer)
 
 			pw->action = pw_pushing;
 			pw->dir = dir;
-			SD_PlaySoundRTP(SD_TOUCHPLATESND, pw->x, pw->y, nominalheight);
+			SD_PlaySoundRTP(SD_TOUCHPLATESND, pw->x, pw->y, SD_NOHEIGHT);
 			ConnectPushWall(pwall);
 			SetupPushWall(pwall);
 			gamestate.secretcount++;
@@ -3374,7 +3374,7 @@ void SetupPushWall(int pwall)
 	if (pw->action == pw_pushing)
 	{
 		if (loadedgame == false)
-			pw->soundhandle = SD_PlaySoundRTP(SD_PUSHWALLSND, pw->x, pw->y, nominalheight);
+			pw->soundhandle = SD_PlaySoundRTP(SD_PUSHWALLSND, pw->x, pw->y, SD_NOHEIGHT);
 		pw->state = (0x20000L / speed);
 	}
 	if (pw->action == pw_moving)
@@ -3401,13 +3401,13 @@ void MovePWalls(void)
 		{
 			WallPushing(pwall);
 			SD_PanRTP(pwallobjlist[pwall]->soundhandle, pwallobjlist[pwall]->x,
-					  pwallobjlist[pwall]->y, nominalheight);
+					  pwallobjlist[pwall]->y, SD_NOHEIGHT);
 		}
 		if (pwallobjlist[pwall]->action == pw_moving)
 		{
 			WallMoving(pwall);
 			SD_PanRTP(pwallobjlist[pwall]->soundhandle, pwallobjlist[pwall]->x,
-					  pwallobjlist[pwall]->y, nominalheight);
+					  pwallobjlist[pwall]->y, SD_NOHEIGHT);
 		}
 	}
 }
@@ -3619,10 +3619,10 @@ void WallMoving(int pwall)
 		if (areabyplayer[area])
 		{
 			if (pw->speed == 2)
-				pw->soundhandle = SD_PlaySoundRTP(SD_GOWALLSND, pw->x, pw->y, nominalheight);
+				pw->soundhandle = SD_PlaySoundRTP(SD_GOWALLSND, pw->x, pw->y, SD_NOHEIGHT);
 			else
 				pw->soundhandle =
-					SD_PlaySoundRTP(SD_TURBOWALLSND, pw->x, pw->y, nominalheight);
+					SD_PlaySoundRTP(SD_TURBOWALLSND, pw->x, pw->y, SD_NOHEIGHT);
 		}
 
 		if (actorat[pw->tilex][pw->tilex])
@@ -3665,7 +3665,7 @@ void WallMoving(int pwall)
 			}
 
 			if (areabyplayer[area] && (abs(spot - pw->dir) == 4))
-				SD_PlaySoundRTP(SD_PUSHWALLHITSND, pw->x, pw->y, nominalheight);
+				SD_PlaySoundRTP(SD_PUSHWALLHITSND, pw->x, pw->y, SD_NOHEIGHT);
 			pw->dir = spot;
 		}
 		SetupPushWall(pwall);

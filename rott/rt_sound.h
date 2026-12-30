@@ -590,6 +590,9 @@ int SD_Startup(boolean bombonerror);
 int SD_Play(int sndnum);
 void SD_Shutdown(void);
 
+// For walls and doors, which are heard at the height of the listener.
+#define SD_NOHEIGHT (-0x7fffffff)
+
 int SD_PlaySoundRTP(int sndnum, int x, int y, int z);
 void SD_PanRTP(int handle, int x, int y, int z);
 void SD_SetPan(int handle, int vol, int left, int right);
