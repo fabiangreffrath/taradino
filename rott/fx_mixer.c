@@ -18,6 +18,9 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
+#include <AL/al.h>
+#include <AL/alc.h>
+#include <AL/alext.h>
 #include <SDL3/SDL.h>
 #include <sndfile.h>
 
@@ -46,46 +49,30 @@ static int generation[MAX_CHANNELS];
 static int FX_Installed = 0;
 static int reverse_stereo;
 
-typedef struct
-{
-	Sint16 *samples; // mono, at the sample rate of the audio device
-	Uint32 frames;
-	Uint32 loop_start, loop_end;
-	int loops; // -1 for endless
-} sample_t;
-
-static struct
-{
-	const sample_t *sample;
-	double pos, step;
-	int loops;
-	float pan_left, pan_right;
-} voices[MAX_CHANNELS];
-
-static SDL_AudioStream *audio_stream;
+static ALCdevice *device;
+static ALCcontext *context;
+static ALuint sources[MAX_CHANNELS], music_source, music_buffer;
+static ALuint buffers[MAXSOUNDS];
+static boolean endless[MAXSOUNDS];
+static SDL_Mutex *music_mutex;
 static int snd_samplerate = 44100;
 static float master_gain = 1.0f;
+static const char *error_string = "";
 static void (*music_hook)(short *buffer, int frames);
 
 void FX_LockAudio(void)
 {
-	if (audio_stream)
-	{
-		SDL_LockAudioStream(audio_stream);
-	}
+	SDL_LockMutex(music_mutex);
 }
 
 void FX_UnlockAudio(void)
 {
-	if (audio_stream)
-	{
-		SDL_UnlockAudioStream(audio_stream);
-	}
+	SDL_UnlockMutex(music_mutex);
 }
 
 int FX_GetSampleRate(void)
 {
-	return audio_stream ? snd_samplerate : 0;
+	return FX_Installed ? snd_samplerate : 0;
 }
 
 void FX_SetMusicHook(void (*hook)(short *buffer, int frames))
@@ -95,202 +82,41 @@ void FX_SetMusicHook(void (*hook)(short *buffer, int frames))
 	FX_UnlockAudio();
 }
 
-// Renders music and all active voices into interleaved stereo samples.
-static void mix_frames(Sint16 *buffer, const int frames)
+// Fills the streaming buffer of the music source, called from the mixer thread.
+static ALsizei AL_APIENTRY music_callback(void *userdata, void *data,
+										  ALsizei bytes)
 {
-	memset(buffer, 0, frames * 2 * sizeof(*buffer));
-
-	if (music_hook)
-	{
-		music_hook(buffer, frames);
-	}
-
-	for (int i = 0; i < MAX_CHANNELS; i++)
-	{
-		const sample_t *const sample = voices[i].sample;
-
-		if (!sample || !sample->frames)
-		{
-			continue;
-		}
-
-		const float gain_left = master_gain * voices[i].pan_left;
-		const float gain_right = master_gain * voices[i].pan_right;
-
-		for (int j = 0; j < frames; j++)
-		{
-			const Uint32 end =
-				voices[i].loops ? sample->loop_end : sample->frames;
-			const Uint32 index = (Uint32)voices[i].pos;
-			const Uint32 next = index + 1 < end	  ? index + 1
-								: voices[i].loops ? sample->loop_start
-												  : index;
-			const float frac = (float)(voices[i].pos - index);
-			const float value =
-				sample->samples[index] +
-				frac * (sample->samples[next] - sample->samples[index]);
-
-			buffer[2 * j] = SDL_clamp(buffer[2 * j] + (int)(value * gain_left),
-									  SDL_MIN_SINT16, SDL_MAX_SINT16);
-			buffer[2 * j + 1] =
-				SDL_clamp(buffer[2 * j + 1] + (int)(value * gain_right),
-						  SDL_MIN_SINT16, SDL_MAX_SINT16);
-
-			voices[i].pos += voices[i].step;
-
-			if (voices[i].pos >= end)
-			{
-				if (!voices[i].loops)
-				{
-					voices[i].sample = NULL;
-					break;
-				}
-
-				if (voices[i].loops > 0)
-				{
-					voices[i].loops--;
-				}
-
-				voices[i].pos =
-					sample->loop_start +
-					SDL_fmod(voices[i].pos - end, end - sample->loop_start);
-			}
-		}
-	}
-}
-
-static void SDLCALL audio_callback(void *userdata, SDL_AudioStream *stream,
-								   int additional_amount, int total_amount)
-{
-	Sint16 buffer[2 * 512];
+	short *buffer = data;
+	int frames = bytes / (2 * sizeof(*buffer));
 
 	(void)userdata;
-	(void)total_amount;
-
-	while (additional_amount >= (int)(2 * sizeof(*buffer)))
-	{
-		const int frames =
-			SDL_min(additional_amount / (int)(2 * sizeof(*buffer)), 512);
-
-		mix_frames(buffer, frames);
-		SDL_PutAudioStreamData(stream, buffer, frames * 2 * sizeof(*buffer));
-		additional_amount -= frames * 2 * sizeof(*buffer);
-	}
-}
-
-/**********************************************************************
-   module: MULTIVOC.C
-
-   author: James R. Dose
-   date:   December 20, 1993
-
-   Routines to provide multichannel digitized sound playback for
-   Sound Blaster compatible sound cards.
-
-   (c) Copyright 1993 James R. Dose.  All Rights Reserved.
-**********************************************************************/
-
-#define MV_MaxPanPosition 31
-#define MV_NumPanPositions (MV_MaxPanPosition + 1)
-
-#define MIX_VOLUME(volume) \
-	((max(0, min((volume), 255)) * (MV_MaxVolume + 1)) >> 8)
-
-typedef struct
-{
-	unsigned char left;
-	unsigned char right;
-} Pan;
-
-static Pan MV_PanTable[MV_NumPanPositions][63 + 1];
-static int MV_MaxVolume = 63;
-
-/*---------------------------------------------------------------------
-   Function: MV_CalcPanTable
-
-   Create the table used to determine the stereo volume level of
-   a sound located at a specific angle and distance from the listener.
----------------------------------------------------------------------*/
-
-static void MV_CalcPanTable(void)
-{
-	int level;
-	int angle;
-	int distance;
-	int HalfAngle;
-	int ramp;
-
-	HalfAngle = (MV_NumPanPositions / 2);
-
-	for (distance = 0; distance <= MV_MaxVolume; distance++)
-	{
-		level = (255 * (MV_MaxVolume - distance)) / MV_MaxVolume;
-		for (angle = 0; angle <= HalfAngle / 2; angle++)
-		{
-			ramp = level - ((level * angle) / (MV_NumPanPositions / 4));
-
-			MV_PanTable[angle][distance].left = ramp;
-			MV_PanTable[HalfAngle - angle][distance].left = ramp;
-			MV_PanTable[HalfAngle + angle][distance].left = level;
-			MV_PanTable[MV_MaxPanPosition - angle][distance].left = level;
-
-			MV_PanTable[angle][distance].right = level;
-			MV_PanTable[HalfAngle - angle][distance].right = level;
-			MV_PanTable[HalfAngle + angle][distance].right = ramp;
-			MV_PanTable[MV_MaxPanPosition - angle][distance].right = ramp;
-		}
-	}
-}
-
-/*---------------------------------------------------------------------
-   Function: MV_SetPan
-
-   Sets the stereo and mono volume level of the voice associated
-   with the specified handle.
----------------------------------------------------------------------*/
-
-static int MV_SetPan(int channel, int vol, int left, int right)
-{
+	memset(data, 0, bytes);
 
 	FX_LockAudio();
-	voices[channel].pan_left = (reverse_stereo ? right : left) / 255.0f;
-	voices[channel].pan_right = (reverse_stereo ? left : right) / 255.0f;
-	FX_UnlockAudio();
 
-	return FX_Ok;
-}
-
-/*---------------------------------------------------------------------
-   Function: MV_Pan3D
-
-   Set the angle and distance from the listener of the voice associated
-   with the specified handle.
----------------------------------------------------------------------*/
-
-static int MV_Pan3D(int channel, int angle, int distance)
-{
-	int left;
-	int right;
-	int mid;
-	int volume;
-
-
-	if (distance < 0)
+	while (music_hook && frames > 0)
 	{
-		distance = -distance;
-		angle += MV_NumPanPositions / 2;
+		const int count = SDL_min(frames, 512);
+
+		music_hook(buffer, count);
+		buffer += 2 * count;
+		frames -= count;
 	}
 
-	volume = MIX_VOLUME(distance);
+	FX_UnlockAudio();
 
-	// Ensure angle is within 0 - 31
-	angle &= MV_MaxPanPosition;
+	return bytes;
+}
 
-	left = MV_PanTable[angle][volume].left;
-	right = MV_PanTable[angle][volume].right;
-	mid = max(0, 255 - distance);
+// Places a source relative to the listener, with the angle running clockwise.
+static void set_position(const int channel, const int angle, const int distance)
+{
+	const float radians = angle * (2.0f * SDL_PI_F / FINEANGLES);
+	const float radius = SDL_clamp(distance, 0, 255);
+	const float x = radius * SDL_sinf(radians);
 
-	return MV_SetPan(channel, mid, left, right);
+	alSource3f(sources[channel], AL_POSITION, reverse_stereo ? -x : x, 0.0f,
+			   -radius * SDL_cosf(radians));
 }
 
 /**********************************************************************
@@ -306,14 +132,17 @@ static int MV_Pan3D(int channel, int angle, int distance)
 
 void FX_SetVolume(int volume)
 {
-	FX_LockAudio();
 	master_gain = (volume >> 1) / 128.0f;
-	FX_UnlockAudio();
+
+	for (int i = 0; i < MAX_CHANNELS; i++)
+	{
+		alSourcef(sources[i], AL_GAIN, master_gain);
+	}
 }
 
 char *FX_ErrorString(int ErrorNumber)
 {
-	return (char *)SDL_GetError();
+	return (char *)error_string;
 }
 
 static int make_handle(const int channel)
@@ -335,20 +164,19 @@ static int get_channel(const int handle)
 
 static int channel_active(const int channel)
 {
-	FX_LockAudio();
-	const int active = (voices[channel].sample != NULL);
-	FX_UnlockAudio();
+	ALint state = AL_STOPPED;
 
-	return active;
+	alGetSourcei(sources[channel], AL_SOURCE_STATE, &state);
+
+	return state == AL_PLAYING;
 }
 
 static void stop_channel(const int channel)
 {
 	if (channels[channel].sfx)
 	{
-		FX_LockAudio();
-		voices[channel].sample = NULL;
-		FX_UnlockAudio();
+		alSourceStop(sources[channel]);
+		alSourcei(sources[channel], AL_BUFFER, 0);
 
 		memset(&channels[channel], 0, sizeof(channels[channel]));
 	}
@@ -368,70 +196,82 @@ int FX_StopSound(int handle)
 	return FX_Ok;
 }
 
-// Calculate slice size, the result must be a power of two.
-
-static int GetSliceSize(void)
+static int setup_error(const char *message)
 {
-	int limit;
-	int n;
+	error_string = message;
+	fprintf(stderr, "\n %s", message);
+	FX_Shutdown();
 
-	limit = snd_samplerate / 35; // VBLCOUNTER
-
-	// Try all powers of two, not exceeding the limit.
-
-	for (n = 0;; ++n)
-	{
-		// 2^n <= limit < 2^n+1 ?
-
-		if ((1 << (n + 1)) > limit)
-		{
-			return (1 << n);
-		}
-	}
-
-	// Should never happen?
-
-	return 1024;
+	return FX_Error;
 }
 
 int FX_SetupCard(void)
 {
-	SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, snd_samplerate };
-	SDL_AudioSpec device_spec;
-	char hint[16];
+	const ALCint attribs[] = { ALC_HRTF_SOFT, ALC_FALSE, 0 };
+	ALCint frequency = 0;
 
-	if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
+	device = alcOpenDevice(NULL);
+
+	if (!device)
 	{
-		fprintf(stderr, "\n Couldn't initialize SDL audio: %s", SDL_GetError());
-		return FX_Error;
+		return setup_error("Couldn't open audio device.");
 	}
 
-	// Follow the sample rate of the audio device.
-	if (SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
-								 &device_spec, NULL) &&
-		device_spec.freq > 0)
+	const boolean hrtf = alcIsExtensionPresent(device, "ALC_SOFT_HRTF");
+
+	context = alcCreateContext(device, hrtf ? attribs : NULL);
+
+	if (!context || !alcMakeContextCurrent(context))
 	{
-		// FluidSynth supports at most 96 kHz, SDL resamples for faster devices.
-		snd_samplerate = spec.freq = SDL_min(device_spec.freq, 96000);
+		return setup_error("Couldn't create OpenAL context.");
 	}
 
-	SDL_snprintf(hint, sizeof(hint), "%d", GetSliceSize());
-	SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, hint);
-
-	audio_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
-											 &spec, audio_callback, NULL);
-
-	if (!audio_stream)
+	if (!alIsExtensionPresent("AL_SOFT_callback_buffer") ||
+		!alIsExtensionPresent("AL_SOFT_loop_points"))
 	{
-		fprintf(stderr, "\n Couldn't open audio with desired format: %s",
-				SDL_GetError());
-		return FX_Error;
+		return setup_error("OpenAL Soft 1.22 or newer is required.");
 	}
 
-	printf("\n Configured audio device with %.1f kHz (S16), %d channels.",
-		   (float)snd_samplerate / 1000, spec.channels);
+	alcGetIntegerv(device, ALC_FREQUENCY, 1, &frequency);
 
-	SDL_ResumeAudioStreamDevice(audio_stream);
+	if (frequency > 0)
+	{
+		// FluidSynth supports at most 96 kHz.
+		snd_samplerate = SDL_min(frequency, 96000);
+	}
+
+	// Full volume at distance 0, silence at distance 255.
+	alDistanceModel(AL_LINEAR_DISTANCE_CLAMPED);
+
+	alGenSources(MAX_CHANNELS, sources);
+
+	for (int i = 0; i < MAX_CHANNELS; i++)
+	{
+		alSourcei(sources[i], AL_SOURCE_RELATIVE, AL_TRUE);
+		alSourcef(sources[i], AL_REFERENCE_DISTANCE, 0.0f);
+		alSourcef(sources[i], AL_MAX_DISTANCE, 255.0f);
+	}
+
+	music_mutex = SDL_CreateMutex();
+
+	const LPALBUFFERCALLBACKSOFT buffer_callback =
+		(LPALBUFFERCALLBACKSOFT)alGetProcAddress("alBufferCallbackSOFT");
+
+	alGenBuffers(1, &music_buffer);
+	alGenSources(1, &music_source);
+	buffer_callback(music_buffer, AL_FORMAT_STEREO16, snd_samplerate,
+					music_callback, NULL);
+	alSourcei(music_source, AL_BUFFER, music_buffer);
+	alSourcei(music_source, AL_DIRECT_CHANNELS_SOFT, AL_TRUE);
+	alSourcePlay(music_source);
+
+	if (alGetError() != AL_NO_ERROR)
+	{
+		return setup_error("Couldn't set up OpenAL sources.");
+	}
+
+	printf("\n Configured OpenAL device with %.1f kHz.",
+		   (float)snd_samplerate / 1000);
 
 	FX_Installed = true;
 
@@ -440,13 +280,36 @@ int FX_SetupCard(void)
 
 int FX_Shutdown(void)
 {
-	if (FX_Installed)
+	if (context)
 	{
-		SDL_DestroyAudioStream(audio_stream);
-		audio_stream = NULL;
-		music_hook = NULL;
-		FX_Installed = 0;
+		alDeleteSources(1, &music_source);
+		alDeleteBuffers(1, &music_buffer);
+
+		for (int i = 0; i < MAX_CHANNELS; i++)
+		{
+			stop_channel(i);
+		}
+
+		alDeleteSources(MAX_CHANNELS, sources);
+		alDeleteBuffers(MAXSOUNDS, buffers);
+		memset(buffers, 0, sizeof(buffers));
+		memset(sources, 0, sizeof(sources));
+
+		alcMakeContextCurrent(NULL);
+		alcDestroyContext(context);
+		context = NULL;
 	}
+
+	if (device)
+	{
+		alcCloseDevice(device);
+		device = NULL;
+	}
+
+	music_hook = NULL;
+	SDL_DestroyMutex(music_mutex);
+	music_mutex = NULL;
+	FX_Installed = 0;
 
 	return FX_Ok;
 }
@@ -522,10 +385,16 @@ static Uint32 block_frames(const unsigned char *block, const int length)
 	return 0;
 }
 
+typedef struct
+{
+	Uint32 loop_start, loop_end;
+	int loops; // -1 for endless
+} loop_t;
+
 // Removes VOC repeat blocks in place, as libsndfile reads them as sample data,
 // and stores the loop they describe.
 static int strip_repeat_blocks(unsigned char *data, const int size,
-							   sample_t *const loop)
+							   loop_t *const loop)
 {
 	Uint32 frames = 0;
 	int src = size > 21 ? data[20] | (data[21] << 8) : size;
@@ -572,10 +441,20 @@ static int strip_repeat_blocks(unsigned char *data, const int size,
 	return dst;
 }
 
-// Decodes a sound lump with libsndfile into mono samples at the device rate.
-static sample_t *load_sample(unsigned char *data, int size)
+// Appends a range of samples and returns the new end of the output.
+static short *append(short *out, const short *in, const Uint32 start,
+					 const Uint32 end)
 {
-	sample_t loop = { 0 };
+	memcpy(out, in + start, (end - start) * sizeof(*out));
+
+	return out + (end - start);
+}
+
+// Decodes a sound lump with libsndfile into a mono OpenAL buffer.
+static ALuint load_sample(unsigned char *data, int size,
+						  boolean *const endless)
+{
+	loop_t loop = { 0 };
 
 	size = strip_repeat_blocks(data, size, &loop);
 
@@ -587,24 +466,19 @@ static sample_t *load_sample(unsigned char *data, int size)
 
 	if (!file)
 	{
-		return NULL;
+		return 0;
 	}
 
 	const int channels = info.channels;
-	short *const raw = SDL_malloc(info.frames * channels * sizeof(*raw));
-	Sint16 *samples = SDL_malloc(info.frames * sizeof(*samples));
-	sample_t *sample = SDL_malloc(sizeof(*sample));
+	short *samples = SDL_malloc(info.frames * channels * sizeof(*samples));
 
-	if (!raw || !samples || !sample)
+	if (!samples)
 	{
 		sf_close(file);
-		SDL_free(raw);
-		SDL_free(samples);
-		SDL_free(sample);
-		return NULL;
+		return 0;
 	}
 
-	Uint32 frames = sf_readf_short(file, raw, info.frames);
+	Uint32 frames = sf_readf_short(file, samples, info.frames);
 	sf_close(file);
 
 	for (Uint32 i = 0; i < frames; i++)
@@ -613,46 +487,62 @@ static sample_t *load_sample(unsigned char *data, int size)
 
 		for (int c = 0; c < channels; c++)
 		{
-			sum += raw[i * channels + c];
+			sum += samples[i * channels + c];
 		}
 
 		samples[i] = sum / channels;
 	}
 
-	SDL_free(raw);
+	const Uint32 start = SDL_min(loop.loop_start, frames);
+	const Uint32 end = SDL_min(loop.loop_end, frames);
+	const int loops = end > start ? loop.loops : 0;
 
-	if (info.samplerate != snd_samplerate)
+	// OpenAL only loops endlessly, so finite repetitions are unrolled.
+	if (loops > 0)
 	{
-		const SDL_AudioSpec src = { SDL_AUDIO_S16, 1, info.samplerate };
-		const SDL_AudioSpec dst = { SDL_AUDIO_S16, 1, snd_samplerate };
-		Uint8 *converted;
-		int converted_len;
+		const Uint32 total = frames + loops * (end - start);
+		short *const unrolled = SDL_malloc(total * sizeof(*unrolled));
 
-		if (!SDL_ConvertAudioSamples(&src, (const Uint8 *)samples,
-									 frames * sizeof(*samples), &dst,
-									 &converted, &converted_len))
+		if (unrolled)
 		{
-			SDL_free(samples);
-			SDL_free(sample);
-			return NULL;
-		}
+			short *out = append(unrolled, samples, 0, end);
 
-		SDL_free(samples);
-		samples = (Sint16 *)converted;
-		frames = converted_len / sizeof(*samples);
+			for (int i = 0; i < loops; i++)
+			{
+				out = append(out, samples, start, end);
+			}
+
+			append(out, samples, end, frames);
+			SDL_free(samples);
+			samples = unrolled;
+			frames = total;
+		}
 	}
 
-	sample->samples = samples;
-	sample->frames = frames;
+	ALuint buffer = 0;
 
-	// Loop points are given at the sample rate of the lump.
-	sample->loop_start = SDL_min(
-		(Uint64)loop.loop_start * snd_samplerate / info.samplerate, frames);
-	sample->loop_end = SDL_min(
-		(Uint64)loop.loop_end * snd_samplerate / info.samplerate, frames);
-	sample->loops = sample->loop_end > sample->loop_start ? loop.loops : 0;
+	alGetError();
+	alGenBuffers(1, &buffer);
+	alBufferData(buffer, AL_FORMAT_MONO16, samples, frames * sizeof(*samples),
+				 info.samplerate);
+	SDL_free(samples);
 
-	return sample;
+	if (loops < 0)
+	{
+		const ALint points[2] = { start, end };
+
+		alBufferiv(buffer, AL_LOOP_POINTS_SOFT, points);
+	}
+
+	if (alGetError() != AL_NO_ERROR)
+	{
+		alDeleteBuffers(1, &buffer);
+		return 0;
+	}
+
+	*endless = (loops < 0);
+
+	return buffer;
 }
 
 int FX_Init(void)
@@ -672,7 +562,7 @@ int FX_Init(void)
 			data = W_CacheLumpNum(snd, PU_STATIC, CvtNull, 1);
 			size = W_LumpLength(snd);
 
-			if (!(sounds[i].chunk = load_sample(data, size)))
+			if (!(buffers[i] = load_sample(data, size, &endless[i])))
 			{
 				fprintf(stderr, "FX_Init: %s (%s)\n", sf_strerror(NULL),
 						W_GetNameForNum(snd));
@@ -681,10 +571,6 @@ int FX_Init(void)
 			Z_Free(data);
 		}
 	}
-	printf("done.");
-
-	printf("\n Calculating stereo panning... ");
-	MV_CalcPanTable();
 	printf("done.");
 
 	return FX_Ok;
@@ -763,7 +649,7 @@ int FX_VoiceAvailable(int priority)
 }
 
 // Converts a pitch offset in cents to a playback rate.
-static double pitch_step(const int pitchoffset)
+static float pitch_step(const int pitchoffset)
 {
 	return PitchShift ? SDL_pow(2.0, pitchoffset / 1200.0) : 1.0;
 }
@@ -778,18 +664,16 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 
 	stop_channel(channel);
 
-	if (sounds[sndnum].chunk)
+	if (buffers[sndnum])
 	{
 		channels[channel].sfx = &sounds[sndnum];
 
-		MV_Pan3D(channel, angle, distance);
-
-		FX_LockAudio();
-		voices[channel].sample = sounds[sndnum].chunk;
-		voices[channel].pos = 0;
-		voices[channel].step = pitch_step(pitchoffset);
-		voices[channel].loops = voices[channel].sample->loops;
-		FX_UnlockAudio();
+		set_position(channel, angle, distance);
+		alSourcei(sources[channel], AL_BUFFER, buffers[sndnum]);
+		alSourcei(sources[channel], AL_LOOPING, endless[sndnum]);
+		alSourcef(sources[channel], AL_PITCH, pitch_step(pitchoffset));
+		alSourcef(sources[channel], AL_GAIN, master_gain);
+		alSourcePlay(sources[channel]);
 
 		generation[channel] =
 			(generation[channel] + 1) % (SDL_MAX_SINT32 / MAX_CHANNELS);
@@ -824,9 +708,7 @@ int FX_SetPitch(int handle, int pitchoffset)
 		return FX_Error;
 	}
 
-	FX_LockAudio();
-	voices[channel].step = pitch_step(pitchoffset);
-	FX_UnlockAudio();
+	alSourcef(sources[channel], AL_PITCH, pitch_step(pitchoffset));
 
 	return FX_Ok;
 }
@@ -840,7 +722,9 @@ int FX_Pan3D(int handle, int angle, int distance)
 		return FX_Error;
 	}
 
-	return MV_Pan3D(channel, angle, distance);
+	set_position(channel, angle, distance);
+
+	return FX_Ok;
 }
 
 int FX_SetPan(int handle, int vol, int left, int right)
@@ -852,7 +736,10 @@ int FX_SetPan(int handle, int vol, int left, int right)
 		return FX_Error;
 	}
 
-	return MV_SetPan(channel, vol, left, right);
+	// Only used for non-directional volume changes.
+	set_position(channel, 0, 255 - (left + right) / 2);
+
+	return FX_Ok;
 }
 
 int FX_StopAllSounds(void)

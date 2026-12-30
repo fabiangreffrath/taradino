@@ -334,7 +334,7 @@ int SD_PlaySoundRTP(int sndnum, int x, int y)
 
 	if (distance != 0)
 	{
-		angle = ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1)) >> 6;
+		angle = ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1));
 	}
 	else
 	{
@@ -430,7 +430,7 @@ void SD_PanRTP(int handle, int x, int y)
 
 	if (distance != 0)
 	{
-		angle = ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1)) >> 6;
+		angle = ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1));
 	}
 	else
 	{
