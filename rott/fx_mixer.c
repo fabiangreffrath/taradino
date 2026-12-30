@@ -40,6 +40,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 static struct
 {
 	sound_t *sfx;
+	boolean positioned, panned;
+	int x, y, z;
+	float left, right;
 } channels[MAX_CHANNELS];
 
 // Counts the uses of each channel, so that stale handles can be told apart.
@@ -50,7 +53,8 @@ static int reverse_stereo;
 
 static ALCdevice *device;
 static ALCcontext *context;
-static ALuint sources[MAX_CHANNELS], music_source, music_buffer;
+// Two sources per channel, hard left and right for 2D sounds.
+static ALuint sources[MAX_CHANNELS][2], music_source, music_buffer;
 static ALuint buffers[MAXSOUNDS];
 static boolean endless[MAXSOUNDS];
 static SDL_Mutex *music_mutex;
@@ -107,46 +111,39 @@ static ALsizei AL_APIENTRY music_callback(void *userdata, void *data,
 	return bytes;
 }
 
-// Scales the inverse distance curve so that it reaches silence at distance 255.
-static void update_gain(const int channel)
+// Sets the volume of both stereo sides, from 0 to 1 each.
+static void set_pan(const int channel, const float left, const float right)
 {
-	const float reference = 40.0f;
-	ALint relative = AL_TRUE;
-	float gain = master_gain;
+	channels[channel].panned = true;
+	channels[channel].left = reverse_stereo ? right : left;
+	channels[channel].right = reverse_stereo ? left : right;
 
-	alGetSourcei(sources[channel], AL_SOURCE_RELATIVE, &relative);
-
-	if (audio3d && !relative)
+	for (int i = 0; i < 2; i++)
 	{
-		ALfloat source[3], listener[3];
+		const ALuint source = sources[channel][i];
 
-		alGetSourcefv(sources[channel], AL_POSITION, source);
-		alGetListenerfv(AL_POSITION, listener);
-
-		const float x = source[0] - listener[0];
-		const float y = source[1] - listener[1];
-		const float z = source[2] - listener[2];
-		const float distance =
-			SDL_clamp(SDL_sqrtf(x * x + y * y + z * z), reference, 255.0f);
-
-		gain *= reference / distance * (255.0f - distance) /
-				(255.0f - reference);
+		alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
+		alSource3f(source, AL_POSITION, i ? 1.0f : -1.0f, 0.0f, 0.0f);
+		alSourcef(source, AL_ROLLOFF_FACTOR, 0.0f);
+		alSourcef(source, AL_GAIN,
+				  master_gain * (i ? channels[channel].right
+								   : channels[channel].left));
 	}
-
-	alSourcef(sources[channel], AL_ROLLOFF_FACTOR,
-			  audio3d && !relative ? 0.0f : 1.0f);
-	alSourcef(sources[channel], AL_GAIN, gain);
 }
 
-// Places a source relative to the listener, with the angle running clockwise.
-static void set_position(const int channel, const int angle, const int distance)
+// Applies the panning law of the original mixer, with 32 angles.
+static void pan_3d(const int channel, int angle, const int distance)
 {
-	const float radians = angle * (2.0f * SDL_PI_F / FINEANGLES);
-	const float radius = SDL_clamp(distance, 0, 255);
-	const float x = radius * SDL_sinf(radians);
+	const int volume = SDL_clamp(distance, 0, 255) >> 2;
+	const int level = 255 * (63 - volume) / 63;
 
-	alSource3f(sources[channel], AL_POSITION, reverse_stereo ? -x : x, 0.0f,
-			   -radius * SDL_cosf(radians));
+	angle &= 31;
+
+	const int half = angle & 15;
+	const int ramp = level - level * SDL_min(half, 16 - half) / 8;
+
+	set_pan(channel, (angle < 16 ? ramp : level) / 255.0f,
+			(angle < 16 ? level : ramp) / 255.0f);
 }
 
 /**********************************************************************
@@ -166,7 +163,15 @@ void FX_SetVolume(int volume)
 
 	for (int i = 0; i < MAX_CHANNELS; i++)
 	{
-		alSourcef(sources[i], AL_GAIN, master_gain);
+		if (channels[i].panned)
+		{
+			alSourcef(sources[i][0], AL_GAIN, master_gain * channels[i].left);
+			alSourcef(sources[i][1], AL_GAIN, master_gain * channels[i].right);
+		}
+		else
+		{
+			alSourcef(sources[i][0], AL_GAIN, master_gain);
+		}
 	}
 }
 
@@ -196,7 +201,7 @@ static int channel_active(const int channel)
 {
 	ALint state = AL_STOPPED;
 
-	alGetSourcei(sources[channel], AL_SOURCE_STATE, &state);
+	alGetSourcei(sources[channel][0], AL_SOURCE_STATE, &state);
 
 	return state == AL_PLAYING;
 }
@@ -205,8 +210,9 @@ static void stop_channel(const int channel)
 {
 	if (channels[channel].sfx)
 	{
-		alSourceStop(sources[channel]);
-		alSourcei(sources[channel], AL_BUFFER, 0);
+		alSourceStopv(2, sources[channel]);
+		alSourcei(sources[channel][0], AL_BUFFER, 0);
+		alSourcei(sources[channel][1], AL_BUFFER, 0);
 
 		memset(&channels[channel], 0, sizeof(channels[channel]));
 	}
@@ -287,12 +293,14 @@ int FX_SetupCard(void)
 	// Full volume at distance 0, silence at distance 255.
 	alDistanceModel(AL_LINEAR_DISTANCE_CLAMPED);
 
-	alGenSources(MAX_CHANNELS, sources);
+	alGenSources(2 * MAX_CHANNELS, &sources[0][0]);
 
-	for (int i = 0; i < MAX_CHANNELS; i++)
+	for (int i = 0; i < 2 * MAX_CHANNELS; i++)
 	{
-		alSourcef(sources[i], AL_REFERENCE_DISTANCE, 0.0f);
-		alSourcef(sources[i], AL_MAX_DISTANCE, 255.0f);
+		const ALuint source = sources[i / 2][i % 2];
+
+		alSourcef(source, AL_REFERENCE_DISTANCE, 0.0f);
+		alSourcef(source, AL_MAX_DISTANCE, 255.0f);
 	}
 
 	music_mutex = SDL_CreateMutex();
@@ -333,7 +341,7 @@ int FX_Shutdown(void)
 			stop_channel(i);
 		}
 
-		alDeleteSources(MAX_CHANNELS, sources);
+		alDeleteSources(2 * MAX_CHANNELS, &sources[0][0]);
 		alDeleteBuffers(MAXSOUNDS, buffers);
 		memset(buffers, 0, sizeof(buffers));
 		memset(sources, 0, sizeof(sources));
@@ -677,13 +685,17 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 	{
 		channels[channel].sfx = &sounds[sndnum];
 
-		alSourcei(sources[channel], AL_SOURCE_RELATIVE, AL_TRUE);
-		set_position(channel, angle, distance);
-		alSourcei(sources[channel], AL_BUFFER, buffers[sndnum]);
-		alSourcei(sources[channel], AL_LOOPING, endless[sndnum]);
-		alSourcef(sources[channel], AL_PITCH, pitch_step(pitchoffset));
-		update_gain(channel);
-		alSourcePlay(sources[channel]);
+		for (int i = 0; i < 2; i++)
+		{
+			const ALuint source = sources[channel][i];
+
+			alSourcei(source, AL_BUFFER, buffers[sndnum]);
+			alSourcei(source, AL_LOOPING, endless[sndnum]);
+			alSourcef(source, AL_PITCH, pitch_step(pitchoffset));
+		}
+
+		pan_3d(channel, angle, distance);
+		alSourcePlayv(2, sources[channel]);
 
 		generation[channel] =
 			(generation[channel] + 1) % (SDL_MAX_SINT32 / MAX_CHANNELS);
@@ -694,12 +706,25 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 	return -1;
 }
 
-// Converts map coordinates to OpenAL space, ignoring the height without 3D audio.
+// Converts map coordinates, with z pointing down, to mirrored OpenAL space.
 static void convert(ALfloat *out, const int x, const int y, const int z)
 {
 	out[0] = (reverse_stereo ? -x : x) / 4096.0f;
-	out[1] = audio3d ? -z / 4.0f : 0.0f;
+	out[1] = -z / 4.0f;
 	out[2] = y / 4096.0f;
+}
+
+void FX_SetXY(int handle, int x, int y, int z)
+{
+	const int channel = get_channel(handle);
+
+	if (channel >= 0)
+	{
+		channels[channel].positioned = true;
+		channels[channel].x = x;
+		channels[channel].y = y;
+		channels[channel].z = z;
+	}
 }
 
 void FX_SetPosition(int handle, int x, int y, int z)
@@ -712,10 +737,15 @@ void FX_SetPosition(int handle, int x, int y, int z)
 		return;
 	}
 
+	FX_SetXY(handle, x, y, z);
+	channels[channel].panned = false;
+
 	convert(position, x, y, z);
-	alSourcei(sources[channel], AL_SOURCE_RELATIVE, AL_FALSE);
-	alSourcefv(sources[channel], AL_POSITION, position);
-	update_gain(channel);
+	alSourcei(sources[channel][0], AL_SOURCE_RELATIVE, AL_FALSE);
+	alSourcefv(sources[channel][0], AL_POSITION, position);
+	alSourcef(sources[channel][0], AL_ROLLOFF_FACTOR, 1.0f);
+	alSourcef(sources[channel][0], AL_GAIN, master_gain);
+	alSourcef(sources[channel][1], AL_GAIN, 0.0f);
 }
 
 void FX_SetListener(int x, int y, int z, int angle)
@@ -744,7 +774,22 @@ int FX_SetPitch(int handle, int pitchoffset)
 		return FX_Error;
 	}
 
-	alSourcef(sources[channel], AL_PITCH, pitch_step(pitchoffset));
+	alSourcef(sources[channel][0], AL_PITCH, pitch_step(pitchoffset));
+	alSourcef(sources[channel][1], AL_PITCH, pitch_step(pitchoffset));
+
+	return FX_Ok;
+}
+
+int FX_Pan3D(int handle, int angle, int distance)
+{
+	const int channel = get_channel(handle);
+
+	if (channel < 0)
+	{
+		return FX_Error;
+	}
+
+	pan_3d(channel, angle, distance);
 
 	return FX_Ok;
 }
@@ -758,8 +803,7 @@ int FX_SetPan(int handle, int vol, int left, int right)
 		return FX_Error;
 	}
 
-	// Only used for non-directional volume changes.
-	set_position(channel, 0, 255 - (left + right) / 2);
+	set_pan(channel, left / 255.0f, right / 255.0f);
 
 	return FX_Ok;
 }
@@ -784,9 +828,10 @@ int FX_AllSoundsRTP(void)
 		{
 			stop_channel(i);
 		}
-		else
+		else if (channels[i].positioned)
 		{
-			update_gain(i);
+			SD_PanRTP(make_handle(i), channels[i].x, channels[i].y,
+					  channels[i].z);
 		}
 	}
 

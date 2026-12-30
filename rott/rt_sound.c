@@ -220,16 +220,6 @@ static void update_listener(void)
 	FX_SetListener(player->x, player->y, eye_height(), player->angle);
 }
 
-// Places a sound at the middle of its object, keeping own sounds centred.
-static void set_source(const int handle, const int x, const int y, const int z)
-{
-	if (x != player->x || y != player->y)
-	{
-		FX_SetPosition(handle, x, y,
-					   z == SD_NOHEIGHT ? eye_height() : z + 32);
-	}
-}
-
 //***************************************************************************
 //
 // SD_PlayIt - Play a pre-setup sound
@@ -356,7 +346,7 @@ int SD_PlaySoundRTP(int sndnum, int x, int y, int z)
 
 	if (distance != 0)
 	{
-		angle = ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1));
+		angle = ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1)) >> 6;
 	}
 	else
 	{
@@ -374,7 +364,7 @@ int SD_PlaySoundRTP(int sndnum, int x, int y, int z)
 
 	voice = SD_PlayIt(sndnum, angle, distance, pitch);
 
-	set_source(voice, x, y, z);
+	SD_PanRTP(voice, x, y, z);
 
 	return voice;
 }
@@ -437,7 +427,35 @@ void SD_PanRTP(int handle, int x, int y, int z)
 		return;
 	}
 
-	set_source(handle, x, y, z);
+	if (audio3d)
+	{
+		// Own sounds stay centred.
+		if (x != player->x || y != player->y)
+		{
+			FX_SetPosition(handle, x, y,
+						   z == SD_NOHEIGHT ? eye_height() : z + 32);
+			// Keep the object's height for later updates.
+			FX_SetXY(handle, x, y, z);
+		}
+
+		return;
+	}
+
+	const int dx = x - player->x;
+	const int dy = player->y - y;
+	const int distance = FindDistance(dx, dy) >> SD_DISTANCESHIFT;
+
+	if (distance > 255)
+	{
+		return;
+	}
+
+	const int angle =
+		distance ? ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1)) >> 6
+				 : 0;
+
+	FX_Pan3D(handle, angle, distance);
+	FX_SetXY(handle, x, y, z);
 }
 
 void SD_AllSoundsRTP(void)
