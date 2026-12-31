@@ -689,6 +689,11 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 		return -1;
 	}
 
+	if (channels[channel].sfx && channel_active(channel))
+	{
+		printf("Channel %d taken over by sound %d.\n", channel, sndnum);
+	}
+
 	stop_channel(channel);
 
 	if (buffers[sndnum])
