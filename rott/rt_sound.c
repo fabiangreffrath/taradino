@@ -235,7 +235,6 @@ int SD_PlayIt(int sndnum, int angle, int distance, int pitch)
 	{
 		if (distance <= sounds[sndnum].prevdistance)
 		{
-			printf("Sound %d replaced, all channels busy.\n", sndnum);
 			FX_StopSound(sounds[sndnum].prevhandle);
 		}
 		else
@@ -246,7 +245,6 @@ int SD_PlayIt(int sndnum, int angle, int distance, int pitch)
 
 	if ((voice = FX_VoiceAvailable(sounds[sndnum].priority)) == -1)
 	{
-		printf("Sound %d dropped, all channels busy.\n", sndnum);
 		return (-1);
 	}
 

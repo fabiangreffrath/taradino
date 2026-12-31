@@ -83,7 +83,6 @@ int mouseadjustment = 5;
 int mouseadjustment_y = 5;
 int mouseadjustment_y2 = 5;
 int threshold = 1;
-int NumVoices = 8;
 int NumChannels = 1;
 int NumBits = 8;
 boolean AutoDetailOn = true;
@@ -241,7 +240,6 @@ boolean ParseSoundFile(void)
 		ENTRY_INT("FXMode", FXMode),
 		ENTRY_INT("MusicVolume", MUvolume),
 		ENTRY_INT("FXVolume", FXvolume),
-		ENTRY_INT("NumVoices", NumVoices),
 		ENTRY_INT("NumChannels", NumChannels),
 		ENTRY_INT("NumBits", NumBits),
 		ENTRY_BOOL("StereoReverse", stereoreversed),
@@ -287,7 +285,6 @@ void SetSoundDefaultValues(void)
 	//
 	MusicMode = 1; // FluidSynth
 	FXMode = 1;
-	NumVoices = 8;
 	NumChannels = 2;
 	NumBits = 16;
 	stereoreversed = false;
@@ -1388,7 +1385,6 @@ void WriteSoundConfig(void)
 	SafeWriteString(file, "\n;\n");
 	SafeWriteString(file, "; Number of Voices\n");
 	SafeWriteString(file, "; 1 - 8\n");
-	WriteParameter(file, "NumVoices        ", NumVoices);
 
 	// Write out numchannels
 

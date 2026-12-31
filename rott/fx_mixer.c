@@ -35,7 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "music.h"
 #include "snd_tables.h"
 
-#define MAX_CHANNELS 32
+#define MAX_CHANNELS 16
 
 static struct
 {
@@ -629,15 +629,9 @@ int VoiceIsPlaying(int handle, int sndnum)
 		   channels[channel].sfx == &sounds[sndnum];
 }
 
-// Returns the number of channels to use, as set in the sound config.
-static int num_voices(void)
-{
-	return SDL_clamp(NumVoices, 8, MAX_CHANNELS);
-}
-
 int AllChannelsBusy(void)
 {
-	for (int i = 0; i < num_voices(); i++)
+	for (int i = 0; i < MAX_CHANNELS; i++)
 	{
 		if (!channel_active(i))
 		{
@@ -653,7 +647,7 @@ int FX_VoiceAvailable(int priority)
 	int i;
 	int min_prio = 255, min_chan = -1;
 
-	for (i = 0; i < num_voices(); i++)
+	for (i = 0; i < MAX_CHANNELS; i++)
 	{
 		if (!channels[i].sfx || !channel_active(i))
 		{
@@ -687,11 +681,6 @@ int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 	if (channel < 0 || channel >= MAX_CHANNELS)
 	{
 		return -1;
-	}
-
-	if (channels[channel].sfx && channel_active(channel))
-	{
-		printf("Channel %d taken over by sound %d.\n", channel, sndnum);
 	}
 
 	stop_channel(channel);

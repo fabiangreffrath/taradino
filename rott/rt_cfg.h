@@ -44,7 +44,6 @@ extern int mouseadjustment;
 extern int mouseadjustment_y;
 extern int mouseadjustment_y2;
 extern int threshold;
-extern int NumVoices;
 extern int NumChannels;
 extern int NumBits;
 extern boolean stereoreversed;
