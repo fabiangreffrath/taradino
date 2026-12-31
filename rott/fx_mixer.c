@@ -510,6 +510,35 @@ static int strip_repeat_blocks(unsigned char *data, const int size,
 	return dst;
 }
 
+#define FADETIME 1000 // microseconds
+
+// Fades a sound in and out if it starts or ends at a non-zero amplitude.
+static void fade_in_out(short *data, const int len, const int freq)
+{
+	const int fadelen = freq * FADETIME / 1000000;
+
+	if (len < fadelen)
+	{
+		return;
+	}
+
+	if (data[0])
+	{
+		for (int i = 0; i < fadelen; i++)
+		{
+			data[i] = data[i] * i / fadelen;
+		}
+	}
+
+	if (data[len - 1])
+	{
+		for (int i = 0; i < fadelen; i++)
+		{
+			data[len - 1 - i] = data[len - 1 - i] * i / fadelen;
+		}
+	}
+}
+
 // Decodes a sound lump with libsndfile into a mono OpenAL buffer.
 static ALuint load_sample(unsigned char *data, int size,
 						  boolean *const endless)
@@ -556,6 +585,13 @@ static ALuint load_sample(unsigned char *data, int size,
 	const Uint32 start = SDL_min(loop.loop_start, frames);
 	const Uint32 end = SDL_min(loop.loop_end, frames);
 
+	*endless = loop.endless && end > start;
+
+	if (!*endless)
+	{
+		fade_in_out(samples, frames, info.samplerate);
+	}
+
 	ALuint buffer = 0;
 
 	alGetError();
@@ -563,8 +599,6 @@ static ALuint load_sample(unsigned char *data, int size,
 	alBufferData(buffer, AL_FORMAT_MONO16, samples, frames * sizeof(*samples),
 				 info.samplerate);
 	SDL_free(samples);
-
-	*endless = loop.endless && end > start;
 
 	if (*endless)
 	{
