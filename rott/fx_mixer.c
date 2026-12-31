@@ -632,7 +632,7 @@ int VoiceIsPlaying(int handle, int sndnum)
 // Returns the number of channels to use, as set in the sound config.
 static int num_voices(void)
 {
-	return SDL_clamp(NumVoices, 1, MAX_CHANNELS);
+	return SDL_clamp(NumVoices, 8, MAX_CHANNELS);
 }
 
 int AllChannelsBusy(void)
