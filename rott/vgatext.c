@@ -30,6 +30,9 @@ SOFTWARE.
 
 #define BLINK_HZ ((1000 / 70) * 16)
 
+#define SCREEN_W (80 * FONT_W)
+#define SCREEN_H (25 * FONT_H)
+
 // ega 16-color palette
 static const Uint8 palette[16][3] = {
 	{ 0x00, 0x00, 0x00 }, { 0x00, 0x00, 0xab }, { 0x00, 0xab, 0x00 },
@@ -51,9 +54,9 @@ static void render_cell(Uint8 *image, int pitch, Uint16 cell, bool noblink)
 	Uint8 bgcolor = (attr >> 4) & 0x07;
 	Uint8 fgcolor = attr & 0x0F;
 
-	for (int y = 0; y < 16; y++)
+	for (int y = 0; y < FONT_H; y++)
 	{
-		for (int x = 0; x < 8; x++)
+		for (int x = 0; x < FONT_W; x++)
 		{
 			// write bgcolor
 			image[y * pitch + x] = bgcolor;
@@ -62,18 +65,35 @@ static void render_cell(Uint8 *image, int pitch, Uint16 cell, bool noblink)
 				continue;
 
 			// write fgcolor
-			Uint8 *bitmap = &VGA_FONT_CP437[code * 16];
+			const Uint8 *const bitmap = &VGA_FONT_CP437[code * FONT_H];
 
-			if (bitmap[y] & 1 << abs(x - 7))
+			if (bitmap[y] & 1 << x)
 				image[y * pitch + x] = fgcolor;
 		}
 	}
 }
 
+// Use integer scaling if the resulting borders are small, else letterbox.
+static void UpdateLogicalPresentation(SDL_Window *window,
+									  SDL_Renderer *renderer)
+{
+	int w, h;
+	SDL_GetWindowSizeInPixels(window, &w, &h);
+
+	const bool width_limited = w * SCREEN_H < h * SCREEN_W;
+	const int size = width_limited ? w : h;
+	const int border = size % (width_limited ? SCREEN_W : SCREEN_H);
+
+	SDL_SetRenderLogicalPresentation(
+		renderer, SCREEN_W, SCREEN_H,
+		border <= size / 6 ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
+						   : SDL_LOGICAL_PRESENTATION_LETTERBOX);
+}
+
 int vgatext_main(SDL_Window *window, Uint16 *screen)
 {
-	Uint8 image0[400][640];
-	Uint8 image1[400][640];
+	Uint8 image0[SCREEN_H][SCREEN_W];
+	Uint8 image1[SCREEN_H][SCREEN_W];
 	SDL_PixelFormat format;
 	SDL_Renderer *renderer;
 	SDL_Texture *texture;
@@ -92,15 +112,14 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 	if (!renderer)
 		return -1;
 
-	SDL_SetRenderLogicalPresentation(renderer, 640, 400,
-									 SDL_LOGICAL_PRESENTATION_LETTERBOX);
-	SDL_SetWindowMinimumSize(window, 640, 400);
+	SDL_SetWindowMinimumSize(window, SCREEN_W, SCREEN_H);
+	UpdateLogicalPresentation(window, renderer);
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
 	SDL_RenderPresent(renderer);
 
 	// setup render surface
-	surface8 = SDL_CreateSurface(640, 400, SDL_PIXELFORMAT_INDEX8);
+	surface8 = SDL_CreateSurface(SCREEN_W, SCREEN_H, SDL_PIXELFORMAT_INDEX8);
 	if (!surface8)
 		return -1;
 	SDL_CreateSurfacePalette(surface8);
@@ -118,23 +137,23 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 
 	// setup display surfaces
 	format = SDL_GetWindowPixelFormat(window);
-	windowsurface0 = SDL_CreateSurface(640, 400, format);
-	windowsurface1 = SDL_CreateSurface(640, 400, format);
+	windowsurface0 = SDL_CreateSurface(SCREEN_W, SCREEN_H, format);
+	windowsurface1 = SDL_CreateSurface(SCREEN_W, SCREEN_H, format);
 	if (!windowsurface0 || !windowsurface1)
 		return -1;
 
 	// setup render texture
 	texture = SDL_CreateTexture(renderer, format, SDL_TEXTUREACCESS_STREAMING,
-								640, 400);
+								SCREEN_W, SCREEN_H);
 	if (!texture)
 		return -1;
-	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART);
 
 	// setup blit rect
 	rect.x = 0;
 	rect.y = 0;
-	rect.w = 640;
-	rect.h = 400;
+	rect.w = SCREEN_W;
+	rect.h = SCREEN_H;
 
 	// render vgatext
 	for (int y = 0; y < 25; y++)
@@ -142,24 +161,24 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 		for (int x = 0; x < 80; x++)
 		{
 			uint16_t cell = screen[y * 80 + x];
-			uint8_t *imgpos0 = &image0[y * 16][x * 8];
-			uint8_t *imgpos1 = &image1[y * 16][x * 8];
+			uint8_t *imgpos0 = &image0[y * FONT_H][x * FONT_W];
+			uint8_t *imgpos1 = &image1[y * FONT_H][x * FONT_W];
 
-			render_cell(imgpos0, 640, cell, false);
-			render_cell(imgpos1, 640, cell, true);
+			render_cell(imgpos0, SCREEN_W, cell, false);
+			render_cell(imgpos1, SCREEN_W, cell, true);
 		}
 	}
 
 	// create rgb image0
-	for (int y = 0; y < 400; y++)
+	for (int y = 0; y < SCREEN_H; y++)
 		SDL_memcpy(&((Uint8 *)surface8->pixels)[y * surface8->pitch],
-				   &image0[y][0], 640);
+				   &image0[y][0], SCREEN_W);
 	SDL_BlitSurface(surface8, &rect, windowsurface0, &rect);
 
 	// create rgb image1
-	for (int y = 0; y < 400; y++)
+	for (int y = 0; y < SCREEN_H; y++)
 		SDL_memcpy(&((Uint8 *)surface8->pixels)[y * surface8->pitch],
-				   &image1[y][0], 640);
+				   &image1[y][0], SCREEN_W);
 	SDL_BlitSurface(surface8, &rect, windowsurface1, &rect);
 
 	// save windowsurface ptr
@@ -177,6 +196,9 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 			if (event.type == SDL_EVENT_KEY_DOWN ||
 				event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
 				goto done;
+
+			if (event.type == SDL_EVENT_WINDOW_RESIZED)
+				UpdateLogicalPresentation(window, renderer);
 		}
 
 		Uint64 now = SDL_GetTicks();
