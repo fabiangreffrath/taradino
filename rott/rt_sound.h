@@ -34,7 +34,6 @@ typedef struct
 	byte count;
 	int prevhandle;
 	int prevdistance;
-	void *chunk;
 } sound_t;
 
 #define SD_OVERWRITE 0x01
@@ -591,8 +590,11 @@ int SD_Startup(boolean bombonerror);
 int SD_Play(int sndnum);
 void SD_Shutdown(void);
 
-int SD_PlaySoundRTP(int sndnum, int x, int y);
-void SD_PanRTP(int handle, int x, int y);
+// For walls and doors, which are heard at the height of the listener.
+#define SD_NOHEIGHT (-0x7fffffff)
+
+int SD_PlaySoundRTP(int sndnum, int x, int y, int z);
+void SD_PanRTP(int handle, int x, int y, int z);
 void SD_SetPan(int handle, int vol, int left, int right);
 int SD_Play3D(int sndnum, int angle, int distance);
 int SD_PlayPitchedSound(int sndnum, int volume, int pitch);

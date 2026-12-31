@@ -1716,7 +1716,7 @@ void UpdateTriads(objtype *ob, int num)
 		if (ob == player)
 		{
 			AddMessage("100 Life Item Points!  Extra Life!", MSG_BONUS);
-			SD_PlaySoundRTP(SD_GET1UPSND, player->x, player->y);
+			SD_PlaySoundRTP(SD_GET1UPSND, player->x, player->y, player->z);
 		}
 		pstate->triads -= 100;
 	}

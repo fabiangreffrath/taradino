@@ -38,8 +38,14 @@ include(GNUInstallDirs)
 find_package(SDL3 REQUIRED CONFIG)
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
+	pkg_check_modules(OpenAL IMPORTED_TARGET GLOBAL openal)
 	pkg_check_modules(SndFile IMPORTED_TARGET GLOBAL sndfile)
 	pkg_check_modules(FluidSynth IMPORTED_TARGET GLOBAL fluidsynth)
+endif()
+if(TARGET PkgConfig::OpenAL)
+	add_library(OpenAL::OpenAL ALIAS PkgConfig::OpenAL)
+else()
+	find_package(OpenAL REQUIRED CONFIG)
 endif()
 if(TARGET PkgConfig::SndFile)
 	add_library(SndFile::sndfile ALIAS PkgConfig::SndFile)
@@ -89,6 +95,7 @@ target_link_libraries(taradino PRIVATE
 	$<IF:$<TARGET_EXISTS:SDL3::SDL3>,SDL3::SDL3,SDL3::SDL3-static>
 	FluidSynth::libfluidsynth
 	SndFile::sndfile
+	OpenAL::OpenAL
 	$<$<BOOL:${TARADINO_ASAN}>:ASAN::ASAN>
 )
 

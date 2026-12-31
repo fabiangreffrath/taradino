@@ -1655,7 +1655,7 @@ void CheckCriticalStatics(void)
 			LASTSTAT->flags |= FL_ABP;
 			MakeStatActive(LASTSTAT);
 			SpawnNewObj(stilex, stiley, &s_itemspawn1, inertobj);
-			SD_PlaySoundRTP(SD_RESPAWNSND, new->x, new->y);
+			SD_PlaySoundRTP(SD_RESPAWNSND, new->x, new->y, new->z);
 			new->flags |= FL_ABP;
 			MakeActive(new);
 			new->z = LASTSTAT->z;

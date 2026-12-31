@@ -208,6 +208,18 @@ boolean SD_SoundOkay(int sndnum)
 	return true;
 }
 
+static int eye_height(void)
+{
+	return player->z + locplayerstate->playerheight +
+		   locplayerstate->heightoffset;
+}
+
+// Places the listener at the eyes of the player.
+static void update_listener(void)
+{
+	FX_SetListener(player->x, player->y, eye_height(), player->angle);
+}
+
 //***************************************************************************
 //
 // SD_PlayIt - Play a pre-setup sound
@@ -308,7 +320,7 @@ int SD_Play3D(int sndnum, int angle, int distance)
 //
 //***************************************************************************
 
-int SD_PlaySoundRTP(int sndnum, int x, int y)
+int SD_PlaySoundRTP(int sndnum, int x, int y, int z)
 {
 	int voice;
 	int angle;
@@ -348,9 +360,11 @@ int SD_PlaySoundRTP(int sndnum, int x, int y)
 		pitch = PitchOffset();
 	}
 
+	update_listener();
+
 	voice = SD_PlayIt(sndnum, angle, distance, pitch);
 
-	FX_SetXY(voice, x, y);
+	SD_PanRTP(voice, x, y, z);
 
 	return voice;
 }
@@ -402,48 +416,56 @@ void SD_SetSoundPitch(int sndnum, int pitch)
 
 //***************************************************************************
 //
-// SD_PanRTP Sound - pan a positioned sample relative to the player
+// SD_PanRTP Sound - update the position of a positioned sample
 //
 //***************************************************************************
 
-void SD_PanRTP(int handle, int x, int y)
+void SD_PanRTP(int handle, int x, int y, int z)
 {
-	int angle;
-	int distance;
-	int dx;
-	int dy;
-
 	if (SD_Started == false)
 	{
 		return;
 	}
 
-	dx = (x - player->x);
-	dy = (player->y - y);
+	if (audio3d)
+	{
+		// Own sounds stay centred.
+		if (x != player->x || y != player->y)
+		{
+			const boolean wall = (z == SD_NOHEIGHT);
+			// Doors and walls given by their tile corner are moved to its center.
+			const int offset =
+				wall && !((x | y) & (TILEGLOBAL - 1)) ? TILEGLOBAL / 2 : 0;
 
-	distance = FindDistance(dx, dy) >> SD_DISTANCESHIFT;
+			FX_SetPosition(handle, x + offset, y + offset,
+						   wall ? eye_height() : z + 32);
+			FX_SetRadius(handle, wall ? 4.0f : 0.0f);
+			FX_SetXY(handle, x, y, z);
+		}
+
+		return;
+	}
+
+	const int dx = x - player->x;
+	const int dy = player->y - y;
+	const int distance = FindDistance(dx, dy) >> SD_DISTANCESHIFT;
 
 	if (distance > 255)
 	{
 		return;
 	}
 
-	if (distance != 0)
-	{
-		angle = ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1)) >> 6;
-	}
-	else
-	{
-		angle = 0;
-	}
+	const int angle =
+		distance ? ((player->angle - atan2_appx(dx, dy)) & (FINEANGLES - 1)) >> 6
+				 : 0;
 
 	FX_Pan3D(handle, angle, distance);
-
-	FX_SetXY(handle, x, y);
+	FX_SetXY(handle, x, y, z);
 }
 
 void SD_AllSoundsRTP(void)
 {
+	update_listener();
 	FX_AllSoundsRTP();
 }
 

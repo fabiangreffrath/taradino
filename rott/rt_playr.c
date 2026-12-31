@@ -75,7 +75,7 @@ extern int YZANGLELIMIT;
 
 #define StartWeaponChange \
 	{ \
-		SD_PlaySoundRTP(SD_SELECTWPNSND, ob->x, ob->y); \
+		SD_PlaySoundRTP(SD_SELECTWPNSND, ob->x, ob->y, ob->z); \
 		pstate->weapondowntics = WEAPONS[pstate->weapon].screenheight / GMOVE; \
 		if ((ob == player) && SHOW_BOTTOM_STATUS_BAR()) \
 			DrawBarAmmo(false); \
@@ -661,7 +661,7 @@ void RevivePlayerobj(int tilex, int tiley, int dir, objtype *ob)
 
 	ResetPlayerstate(pstate);
 	InitializeWeapons(pstate);
-	SD_PlaySoundRTP(SD_PLAYERSPAWNSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_PLAYERSPAWNSND, ob->x, ob->y, ob->z);
 	if (!gamestate.SpawnEluder)
 	{
 		ob->shapeoffset = 0;
@@ -826,11 +826,11 @@ void SpawnGunSmoke(int x, int y, int z, int angle, int bullethole)
 
 		rand = RandomNumber("Spawn Ricochet Sound in SpawnGunSmoke", 0);
 		if (rand < 80)
-			SD_PlaySoundRTP(SD_RICOCHET1SND, new->x, new->y);
+			SD_PlaySoundRTP(SD_RICOCHET1SND, new->x, new->y, new->z);
 		else if (rand < 160)
-			SD_PlaySoundRTP(SD_RICOCHET2SND, new->x, new->y);
+			SD_PlaySoundRTP(SD_RICOCHET2SND, new->x, new->y, new->z);
 		else
-			SD_PlaySoundRTP(SD_RICOCHET3SND, new->x, new->y);
+			SD_PlaySoundRTP(SD_RICOCHET3SND, new->x, new->y, new->z);
 	}
 }
 
@@ -866,11 +866,11 @@ void SpawnMetalSparks(objtype *ob, int angle)
 
 	rand = RandomNumber("Spawn Ricochet Sound", 0);
 	if (rand < 80)
-		SD_PlaySoundRTP(SD_RICOCHET1SND, new->x, new->y);
+		SD_PlaySoundRTP(SD_RICOCHET1SND, new->x, new->y, new->z);
 	else if (rand < 160)
-		SD_PlaySoundRTP(SD_RICOCHET2SND, new->x, new->y);
+		SD_PlaySoundRTP(SD_RICOCHET2SND, new->x, new->y, new->z);
 	else
-		SD_PlaySoundRTP(SD_RICOCHET3SND, new->x, new->y);
+		SD_PlaySoundRTP(SD_RICOCHET3SND, new->x, new->y, new->z);
 	if ((new->x <= 0) || (new->y <= 0))
 		Error("SpawnMetalSparks: bad x,y obj->obclass=%d\n", ob->obclass);
 }
@@ -1121,7 +1121,7 @@ void PlayerMissileAttack(objtype *ob)
 	if (newmissiledata->flags & MF_SINGULAR)
 		PLAYER0MISSILE = new;
 
-	SD_PlaySoundRTP(BAS[new->obclass].fire, ob->x, ob->y);
+	SD_PlaySoundRTP(BAS[new->obclass].fire, ob->x, ob->y, ob->z);
 
 	// if (new->obclass == p_godballobj)
 	//   new->z += 10;
@@ -1175,7 +1175,7 @@ void DogAttack(objtype *ob)
 	int dx, dy, dz;
 
 	SD_PlaySoundRTP(SD_DOGMODEBITE1SND + (RandomNumber("DogAttack", 0) >> 7),
-					ob->x, ob->y);
+					ob->x, ob->y, ob->z);
 	for (temp = firstareaactor[ob->areanumber]; temp; temp = temp->nextinarea)
 	{
 
@@ -1360,7 +1360,7 @@ void BatAttack(objtype *ob)
 	int radius = 0x10000;
 	int x, y;
 
-	SD_PlaySoundRTP(SD_EXCALISWINGSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_EXCALISWINGSND, ob->x, ob->y, ob->z);
 	for (temp = firstareaactor[ob->areanumber]; temp; temp = temp->nextinarea)
 	{
 		if (temp == ob)
@@ -1412,7 +1412,7 @@ void BatAttack(objtype *ob)
 				temp->momentumz = -FixedSqrt(op);
 			}
 			temp->flags |= FL_NOFRICTION;
-			SD_PlaySoundRTP(SD_EXCALIHITSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_EXCALIHITSND, ob->x, ob->y, ob->z);
 			if ((gamestate.violence == vl_excessive) &&
 				(GameRandomNumber("Bat Gibs", 0) < 150))
 			{
@@ -1577,17 +1577,17 @@ void GunAttack(objtype *ob)
 	switch (pstate->weapon)
 	{
 		case wp_pistol:
-			SD_PlaySoundRTP(SD_ATKPISTOLSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_ATKPISTOLSND, ob->x, ob->y, ob->z);
 			damage = DMG_PISTOL;
 			break;
 
 		case wp_mp40:
-			SD_PlaySoundRTP(SD_ATKMP40SND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_ATKMP40SND, ob->x, ob->y, ob->z);
 			damage = DMG_MP40;
 			break;
 
 		case wp_twopistol:
-			SD_PlaySoundRTP(SD_ATKTWOPISTOLSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_ATKTWOPISTOLSND, ob->x, ob->y, ob->z);
 			damage = DMG_PISTOL;
 			break;
 	}
@@ -1845,7 +1845,7 @@ void Cmd_Use(objtype *ob)
 				tempactor->dir = ob->dir;
 				ParseMomentum(tempactor, dirangle8[tempactor->dir]);
 			}
-			SD_PlaySoundRTP(SD_PUSHWALLSND, tempactor->x, tempactor->y);
+			SD_PlaySoundRTP(SD_PUSHWALLSND, tempactor->x, tempactor->y, tempactor->z);
 			tempactor->flags |= FL_ACTIVE;
 			tempactor->flags |= FL_FLIPPED;
 			//               MakeActive(tempactor);
@@ -1866,7 +1866,7 @@ void Cmd_Use(objtype *ob)
 				maskobjlist[tilemap[checkx][checky] & 0x3ff]->toptexture++;
 				tempwall->flags |= FL_ON;
 				TRIGGER[index] = 1;
-				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y, ob->z);
 				if (ob == player)
 					AddMessage("Switch turned on.", MSG_GAME);
 			}
@@ -1875,7 +1875,7 @@ void Cmd_Use(objtype *ob)
 				maskobjlist[tilemap[checkx][checky] & 0x3ff]->toptexture--;
 				tempwall->flags &= ~FL_ON;
 				TRIGGER[index] = 1;
-				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y, ob->z);
 				if (ob == player)
 					AddMessage("Switch turned off.", MSG_GAME);
 			}
@@ -1889,7 +1889,7 @@ void Cmd_Use(objtype *ob)
 				tilemap[checkx][checky]++;
 				tempwall->flags |= FL_ON;
 				TRIGGER[index] = 1;
-				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y, ob->z);
 				if (ob == player)
 					AddMessage("Switch turned on.", MSG_GAME);
 			}
@@ -1898,7 +1898,7 @@ void Cmd_Use(objtype *ob)
 				tilemap[checkx][checky]--;
 				tempwall->flags &= ~FL_ON;
 				TRIGGER[index] = 1;
-				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y, ob->z);
 				if (ob == player)
 					AddMessage("Switch turned off.", MSG_GAME);
 			}
@@ -1909,7 +1909,7 @@ void Cmd_Use(objtype *ob)
 		PlayNoWaySound();
 	}
 	//      else
-	//         SD_PlaySoundRTP (SD_NOWAYSND,ob->x,ob->y);
+	//         SD_PlaySoundRTP (SD_NOWAYSND,ob->x,ob->y, ob->z);
 	//   pstate->buttonheld[bt_use] = true;
 }
 
@@ -2501,7 +2501,7 @@ void SaveWeapons(objtype*ob)
 			return; \
 		ob->flags &= ~(FL_BPV | FL_GASMASK | FL_AV); \
 		ob->flags |= flag; \
-		SD_PlaySoundRTP(sound, ob->x, ob->y); \
+		SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z); \
 		pstate->protectiontime = time; \
 		gamestate.supercount++; \
 	}
@@ -2534,14 +2534,14 @@ boolean GivePowerup(objtype *ob, int flag, int time, int sound)
 	ob->flags |= flag;
 	pstate->poweruptime = time;
 	pstate->soundtime = 0;
-	SD_PlaySoundRTP(sound, ob->x, ob->y);
+	SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 	gamestate.supercount++;
 	return true;
 }
 
 void GiveLifePoints(objtype *ob, int points)
 {
-	SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y, ob->z);
 
 	UpdateTriads(ob, points);
 	if (ob == player)
@@ -2568,7 +2568,7 @@ boolean GiveBulletWeapon(objtype *ob, int bulletweapon, statobj_t *check)
 	{
 		LASTSTAT->z = check->z;
 	}
-	SD_PlaySoundRTP(SD_GETWEAPONSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_GETWEAPONSND, ob->x, ob->y, ob->z);
 	return true;
 }
 
@@ -2586,7 +2586,7 @@ boolean GivePlayerMissileWeapon(objtype *ob, playertype *pstate,
 		(pstate->ammo == stats[check->itemnumber].ammo))
 		return false;
 
-	SD_PlaySoundRTP(SD_GETWEAPONSND, ob->x, ob->y);
+	SD_PlaySoundRTP(SD_GETWEAPONSND, ob->x, ob->y, ob->z);
 	GiveMissileWeapon(ob, GetWeaponForItem(check->itemnumber));
 	if (gamestate.BattleOptions.WeaponPersistence)
 		LASTSTAT->z = check->z;
@@ -2732,10 +2732,10 @@ randomlabel:
 	{
 
 		case stat_knifestatue:
-			SD_PlaySoundRTP(SD_GETKNIFESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETKNIFESND, ob->x, ob->y, ob->z);
 			if (ob == player)
 				locplayerstate->HASKNIFE = 1;
-			SD_PlaySoundRTP(PlayerSnds[locplayerstate->player], ob->x, ob->y);
+			SD_PlaySoundRTP(PlayerSnds[locplayerstate->player], ob->x, ob->y, ob->z);
 			LocalBonusMessage("You found a knife.");
 			break;
 		case stat_pedgoldkey:
@@ -2751,12 +2751,12 @@ randomlabel:
 			LocalBonusMessage("You got the \\4Oscuro key.");
 keys:
 			GiveKey(check->itemnumber - stat_pedgoldkey);
-			SD_PlaySoundRTP(SD_GETKEYSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETKEYSND, ob->x, ob->y, ob->z);
 			break;
 		case stat_monkmeal:
 			if (pstate->health == MaxHitpointsForCharacter(pstate))
 				return;
-			SD_PlaySoundRTP(SD_GETHEALTH1SND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETHEALTH1SND, ob->x, ob->y, ob->z);
 			LocalBonusMessage("You ate some Monk Meal.");
 			HealPlayer(10, ob);
 			gamestate.healthcount++;
@@ -2764,7 +2764,7 @@ keys:
 		case stat_monkcrystal1:
 			if (pstate->health == MaxHitpointsForCharacter(pstate))
 				return;
-			SD_PlaySoundRTP(SD_GETHEALTH2SND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETHEALTH2SND, ob->x, ob->y, ob->z);
 			LocalBonusMessage("You picked up a small Monk Crystal.");
 
 			HealPlayer(10, ob);
@@ -2773,7 +2773,7 @@ keys:
 		case stat_monkcrystal2:
 			if (pstate->health == MaxHitpointsForCharacter(pstate))
 				return;
-			SD_PlaySoundRTP(SD_GETHEALTH2SND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETHEALTH2SND, ob->x, ob->y, ob->z);
 			LocalBonusMessage("You picked up a large Monk Crystal.");
 
 			HealPlayer(50, ob);
@@ -2782,7 +2782,7 @@ keys:
 		case stat_priestporridge:
 			if (pstate->health == MaxHitpointsForCharacter(pstate))
 				return;
-			SD_PlaySoundRTP(SD_GETHEALTH1SND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETHEALTH1SND, ob->x, ob->y, ob->z);
 			if (check->flags & FL_ACTIVE)
 			{
 				HealPlayer(50, ob);
@@ -2800,7 +2800,7 @@ keys:
 		case stat_healingbasin:
 			if (pstate->health == MaxHitpointsForCharacter(pstate))
 				return;
-			SD_PlaySoundRTP(SD_GETHEALTH2SND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETHEALTH2SND, ob->x, ob->y, ob->z);
 			heal = 25 + (GameRandomNumber("GetBonus", 0) >> 2);
 			HealPlayer(heal, ob);
 			LocalBonusMessage("You drank from the healing basin.");
@@ -2821,7 +2821,7 @@ keys:
 				HealPlayer(MaxHitpointsForCharacter(pstate), ob);
 				LocalBonusMessage("Full Health!");
 			}
-			SD_PlaySoundRTP(SD_GET1UPSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GET1UPSND, ob->x, ob->y, ob->z);
 			break;
 		case stat_threeup:
 			if (abs(pstate->health - MaxHitpointsForCharacter(pstate)) <
@@ -2836,7 +2836,7 @@ keys:
 				GiveLives(2);
 				LocalBonusMessage("Full Health AND Two Extra Lives!");
 			}
-			SD_PlaySoundRTP(SD_GET3UPSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GET3UPSND, ob->x, ob->y, ob->z);
 			break;
 
 		case stat_scotthead:
@@ -2844,7 +2844,7 @@ keys:
 			GivePoints(2764331);
 			LocalBonusMessage("Whoa...Scott's Mystical Head!");
 			LocalBonus1Message("You get 2,764,331 points!");
-			SD_PlaySoundRTP(SD_GETHEADSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETHEADSND, ob->x, ob->y, ob->z);
 			break;
 
 		case stat_twopistol:
@@ -3048,7 +3048,7 @@ keys:
 			pstate->poweruptime = GetBonusTimeForItem(stat_godmode);
 			pstate->soundtime = 0;
 			GiveMissileWeapon(ob, wp_godhand);
-			SD_PlaySoundRTP(SD_GETGODSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETGODSND, ob->x, ob->y, ob->z);
 			gamestate.supercount++;
 			LocalBonusMessage("God Mode!");
 
@@ -3089,7 +3089,7 @@ keys:
 			pstate->poweruptime = GetBonusTimeForItem(stat_dogmode);
 			pstate->soundtime = 0;
 			GiveMissileWeapon(ob, wp_dog);
-			SD_PlaySoundRTP(SD_GETDOGSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETDOGSND, ob->x, ob->y, ob->z);
 			gamestate.supercount++;
 			LocalBonusMessage("Dog Mode!");
 
@@ -3105,7 +3105,7 @@ drw:
 		case stat_dipball1:
 		case stat_dipball2:
 		case stat_dipball3:
-			SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y, ob->z);
 			gamestate.dipballs++;
 			LocalBonusMessage("You discovered a Developer Ball!");
 
@@ -3124,7 +3124,7 @@ drw:
 				BATTLE_CheckGameStatus(battle_get_collector_item,
 									   ob->dirchoosetime);
 
-			SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETBONUSSND, ob->x, ob->y, ob->z);
 			break;
 		case stat_mine:
 			SpawnNewObj(check->tilex, check->tiley, &s_grexplosion1, inertobj);
@@ -3132,10 +3132,10 @@ drw:
 			new->whatever = check;
 			new->temp2 = 100;
 			MakeActive(new);
-			SD_PlaySoundRTP(SD_EXPLODESND, check->x, check->y);
+			SD_PlaySoundRTP(SD_EXPLODESND, check->x, check->y, check->z);
 			break;
 		default:
-			SD_PlaySoundRTP(SD_GETHEADSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GETHEADSND, ob->x, ob->y, ob->z);
 			break;
 	}
 	// StartBonusFlash ();
@@ -3303,10 +3303,10 @@ void Thrust(objtype *ob)
 			  // DONT ALLOW BAD touchplate ( == 0 ) see rt_door.c
 #endif
 				if (touchplate[index - 1]->complete)
-					SD_PlaySoundRTP(SD_BADTOUCHSND, ob->x, ob->y);
+					SD_PlaySoundRTP(SD_BADTOUCHSND, ob->x, ob->y, ob->z);
 				else
 				{
-					SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y);
+					SD_PlaySoundRTP(SD_TOUCHPLATESND, ob->x, ob->y, ob->z);
 					if (ob == player)
 						AddMessage("Touchplate triggered.", MSG_GAME);
 				}
@@ -3314,7 +3314,7 @@ void Thrust(objtype *ob)
 			}
 			else
 			{
-				SD_PlaySoundRTP(SD_BADTOUCHSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_BADTOUCHSND, ob->x, ob->y, ob->z);
 			}
 			//	CRASH IN SHAREWARE 'ride em cowboy' BNA FIX
 #endif
@@ -3370,7 +3370,7 @@ void Thrust(objtype *ob)
 				if (ob->whatever == NULL)
 				{
 					ob->whatever = tstat;
-					SD_PlaySoundRTP(SD_PITTRAPSND, ob->x, ob->y);
+					SD_PlaySoundRTP(SD_PITTRAPSND, ob->x, ob->y, ob->z);
 					tstat->shapenum = stats[tstat->itemnumber].picnum + 1;
 					MakeStatInactive(tstat);
 					// tstat->flags &= ~FL_ABP;
@@ -3510,19 +3510,19 @@ void PlayerSlideMove(objtype *ob)
 	if (ActorTryMove(ob, ob->x, tryy, tryz))
 	{
 		if (ob->momentumx > HITWALLSPEED)
-			SD_PlaySoundRTP(SD_HITWALLSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_HITWALLSND, ob->x, ob->y, ob->z);
 		ob->momentumx = 0;
 	}
 	else if (ActorTryMove(ob, tryx, ob->y, tryz))
 	{
 		if (ob->momentumy > HITWALLSPEED)
-			SD_PlaySoundRTP(SD_HITWALLSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_HITWALLSND, ob->x, ob->y, ob->z);
 		ob->momentumy = 0;
 	}
 	else
 	{
 		if (FindDistance(ob->momentumx, ob->momentumy) > (HITWALLSPEED * 3 / 2))
-			SD_PlaySoundRTP(SD_HITWALLSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_HITWALLSND, ob->x, ob->y, ob->z);
 		ob->momentumx = 0;
 		ob->momentumy = 0;
 	}
@@ -3747,7 +3747,7 @@ void UpdatePlayers(void)
 		//          while (pstate->steptime<0)
 		//             pstate->steptime+=PLAYERSTEPTIME;
 		//          pstate->stepwhich^=1;
-		//          SD_PlaySoundRTP(SD_WALK1SND+pstate->stepwhich,obj->x,obj->y);
+		//          SD_PlaySoundRTP(SD_WALK1SND+pstate->stepwhich,obj->x,obj->y, obj->z);
 		//          }
 	}
 }
@@ -4247,7 +4247,7 @@ void CheckTagGame(objtype *actor1, objtype *actor2)
 	if (gamestate.battlemode != battle_Tag)
 		return;
 
-	SD_PlaySoundRTP(SD_GETBONUSSND, actor1->x, actor1->y);
+	SD_PlaySoundRTP(SD_GETBONUSSND, actor1->x, actor1->y, actor1->z);
 
 	if (actor1->flags & FL_DESIGNATED)
 		Switch_Who_Is_It_For_Tag(actor1, actor2);
@@ -4564,7 +4564,7 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 						sound++;
 					if (rand < 80)
 						sound++;
-					SD_PlaySoundRTP(sound, ob->x, ob->y);
+					SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 				}
 				else if ((!pstate->batblast) && (!ob->momentumz) &&
 						 (REGDOGSTATE(ob)))
@@ -4575,7 +4575,7 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 					NewState(ob, &s_doglick);
 					pstate->attackframe = pstate->weaponframe =
 						pstate->batblast = 0;
-					SD_PlaySoundRTP(sound, ob->x, ob->y);
+					SD_PlaySoundRTP(sound, ob->x, ob->y, ob->z);
 				}
 			}
 		}
@@ -4588,7 +4588,7 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 		if (pstate->soundtime > (3 * VBLCOUNTER))
 		{
 			pstate->soundtime = 0;
-			SD_PlaySoundRTP(SD_GASMASKSND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_GASMASKSND, ob->x, ob->y, ob->z);
 		}
 	}
 
@@ -4605,9 +4605,9 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 			{
 				pstate->soundtime = 0;
 				if ((pstate->player == 1) || (pstate->player == 3))
-					SD_PlaySoundRTP(SD_PLAYERCOUGHFSND, ob->x, ob->y);
+					SD_PlaySoundRTP(SD_PLAYERCOUGHFSND, ob->x, ob->y, ob->z);
 				else
-					SD_PlaySoundRTP(SD_PLAYERCOUGHMSND, ob->x, ob->y);
+					SD_PlaySoundRTP(SD_PLAYERCOUGHMSND, ob->x, ob->y, ob->z);
 			}
 		}
 	}
@@ -4664,7 +4664,7 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 				  sound++;
 			   if (rand < 80)
 				  sound ++;
-			   SD_PlaySoundRTP(sound,ob->x,ob->y);
+			   SD_PlaySoundRTP(sound,ob->x,ob->y, ob->z);
 			   }
 			else if (!pstate->batblast)
 			   {
@@ -4674,7 +4674,7 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 			   NewState(ob,&s_doglick);
 			   pstate->attackframe = pstate->weaponframe =
 			   pstate->batblast = 0;
-			   SD_PlaySoundRTP(sound,ob->x,ob->y);
+			   SD_PlaySoundRTP(sound,ob->x,ob->y, ob->z);
 			   }
 			}
 		 }
@@ -4687,7 +4687,7 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 	  if (pstate->soundtime > (3*VBLCOUNTER))
 		 {
 		 pstate->soundtime = 0;
-			SD_PlaySoundRTP(SD_GASMASKSND,ob->x,ob->y);
+			SD_PlaySoundRTP(SD_GASMASKSND,ob->x,ob->y, ob->z);
 		 }
 	  }
 
@@ -4705,9 +4705,9 @@ void CheckSpecialSounds(objtype *ob, playertype *pstate)
 			{
 			pstate->soundtime = 0;
 			if ((pstate->player == 1) || (pstate->player == 3))
-			   SD_PlaySoundRTP(SD_PLAYERCOUGHFSND,ob->x,ob->y);
+			   SD_PlaySoundRTP(SD_PLAYERCOUGHFSND,ob->x,ob->y, ob->z);
 			else
-			   SD_PlaySoundRTP(SD_PLAYERCOUGHMSND,ob->x,ob->y);
+			   SD_PlaySoundRTP(SD_PLAYERCOUGHMSND,ob->x,ob->y, ob->z);
 			}
 		 }
 	  }
@@ -4740,15 +4740,15 @@ void CheckProtectionsAndPowerups(objtype *ob, playertype *pstate)
 			ob->flags &= ~FL_NOFRICTION;
 			if (ob == player)
 				GM_UpdateBonus(pstate->poweruptime, true);
-			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y, ob->z);
 		}
 		else if (ob->flags & FL_GODMODE)
 		{
 			ob->temp2 = GODMODEFALL;
 			if ((pstate->player == 1) || (pstate->player == 3))
-				SD_PlaySoundRTP(SD_GODWOMANSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_GODWOMANSND, ob->x, ob->y, ob->z);
 			else
-				SD_PlaySoundRTP(SD_GODMANSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_GODMANSND, ob->x, ob->y, ob->z);
 			ResetWeapons(ob);
 		}
 		else if (ob->flags & FL_DOGMODE)
@@ -4767,9 +4767,9 @@ void CheckProtectionsAndPowerups(objtype *ob, playertype *pstate)
 
 			ob->temp2 = DOGMODERISE;
 			if ((pstate->player == 1) || (pstate->player == 3))
-				SD_PlaySoundRTP(SD_DOGWOMANSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_DOGWOMANSND, ob->x, ob->y, ob->z);
 			else
-				SD_PlaySoundRTP(SD_DOGMANSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_DOGMANSND, ob->x, ob->y, ob->z);
 			ResetWeapons(ob);
 			if (ob->state->condition & SF_DOGSTATE)
 			{
@@ -4781,10 +4781,10 @@ void CheckProtectionsAndPowerups(objtype *ob, playertype *pstate)
 		else if (ob->flags & FL_SHROOMS)
 		{
 			ResetFocalWidth();
-			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y, ob->z);
 		}
 		else if (ob->flags & FL_FLEET)
-			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y, ob->z);
 
 		ob->flags &=
 			~(FL_SHROOMS | FL_ELASTO | FL_FLEET | FL_GODMODE | FL_DOGMODE);
@@ -4795,7 +4795,7 @@ void CheckProtectionsAndPowerups(objtype *ob, playertype *pstate)
 		pstate->protectiontime--;
 		if (pstate->protectiontime <= 0)
 		{
-			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y);
+			SD_PlaySoundRTP(SD_LOSEMODESND, ob->x, ob->y, ob->z);
 			pstate->protectiontime = 0;
 		}
 		if (ob == player)
@@ -4842,7 +4842,7 @@ void CheckFlying(objtype *ob, playertype *pstate)
 		  {
 		  op = FixedMul(GRAVITY,(dist<<16)) << 1;
 		  ob->momentumz = -FixedSqrt(op);
-		  SD_PlaySoundRTP(SD_FLYINGSND,ob->x,ob->y);
+		  SD_PlaySoundRTP(SD_FLYINGSND,ob->x,ob->y, ob->z);
 		  }
 	   }
 	*/
@@ -4905,7 +4905,7 @@ void CheckTemp2Codes(objtype *ob, playertype *pstate)
 			// ob->momentumz = 0;
 			if ((oldz < nominalheight) && (!(ob->flags & FL_RIDING)))
 			{
-				SD_PlaySoundRTP(SD_PLAYERLANDSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_PLAYERLANDSND, ob->x, ob->y, ob->z);
 			}
 
 			if (!(ob->flags & FL_ELASTO))
@@ -5466,7 +5466,7 @@ void T_Player(objtype *ob)
 			if (pstate->weapon == wp_bat)
 			{
 				if (pstate->batblast == 20)
-					SD_PlaySoundRTP(SD_EXCALIBUILDSND, ob->x, ob->y);
+					SD_PlaySoundRTP(SD_EXCALIBUILDSND, ob->x, ob->y, ob->z);
 			}
 			else
 			{
@@ -5475,7 +5475,7 @@ void T_Player(objtype *ob)
 					int handle;
 
 					handle =
-						SD_PlaySoundRTP(SD_DOGMODEPREPBLASTSND, ob->x, ob->y);
+						SD_PlaySoundRTP(SD_DOGMODEPREPBLASTSND, ob->x, ob->y, ob->z);
 					SD_SetSoundPitch(handle,
 									 -(BBTIME << 3) + (pstate->batblast << 3));
 				}
@@ -5484,9 +5484,9 @@ void T_Player(objtype *ob)
 				return;
 
 			if (pstate->weapon == wp_bat)
-				SD_PlaySoundRTP(SD_EXCALIBLASTSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_EXCALIBLASTSND, ob->x, ob->y, ob->z);
 			else
-				SD_PlaySoundRTP(SD_DOGMODEBLASTSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_DOGMODEBLASTSND, ob->x, ob->y, ob->z);
 		}
 
 		if ((pstate->weapon != wp_split) || (!pstate->buttonheld[bt_attack]))
@@ -5495,7 +5495,7 @@ void T_Player(objtype *ob)
 		{
 
 			if (pstate->weapon == wp_kes)
-				SD_PlaySoundRTP(SD_GRAVBUILDSND, ob->x, ob->y);
+				SD_PlaySoundRTP(SD_GRAVBUILDSND, ob->x, ob->y, ob->z);
 
 			Cmd_Fire(ob);
 		}

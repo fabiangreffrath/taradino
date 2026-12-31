@@ -67,13 +67,17 @@ int FX_SetPitch(int handle, int pitchoffset);
 int FX_Play(int channel, int sndnum, int pitchoffset, int angle, int distance,
 			int priority);
 
-int FX_Pan3D(int handle, int angle, int distance);
 int FX_SoundActive(int handle);
 int VoiceIsPlaying(int handle, int sndnum);
 int FX_StopSound(int handle);
 int FX_StopAllSounds(void);
 
-int FX_SetXY(int handle, int x, int y);
+int FX_Pan3D(int handle, int angle, int distance);
+void FX_SetXY(int handle, int x, int y, int z);
+void FX_SetPosition(int handle, int x, int y, int z);
+void FX_SetRadius(int handle, float radius);
+void FX_SetListener(int x, int y, int z, int angle);
+void FX_Set3DAudio(void);
 int FX_AllSoundsRTP(void);
 
 #if 0

@@ -83,7 +83,7 @@ void GraphicsMode(void)
 	SDL_WindowFlags flags =
 		SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 
-	if (!SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_AUDIO))
+	if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
 	{
 		Error("Could not initialize SDL\n");
 	}

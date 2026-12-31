@@ -897,15 +897,17 @@ CP_MenuNames OptionsNames[] = {
 };
 CP_MenuNames ExtOptionsNames[] = {
 	"MOUSE LOOK", "INVERT MOUSE", "CROSSHAIR",
-	"FULLSCREEN", "PITCH SHIFT",  "ADLIB MUSIC"
+	"FULLSCREEN", "PITCH SHIFT",  "3D AUDIO",
+	" HEADPHONES MODE", "ADLIB MUSIC"
 };
-CP_iteminfo ExtOptionsItems = { 20, MENU_Y,			 6,			  0,
+CP_iteminfo ExtOptionsItems = { 20, MENU_Y,			 8,			  0,
 								43, ExtOptionsNames, mn_largefont };
 
 CP_itemtype ExtOptionsMenu[] = {
 	{ 1, "", 'M', { NULL } }, { 1, "", 'I', { NULL } },
 	{ 1, "", 'C', { NULL } }, { 1, "", 'F', { NULL } },
-	{ 1, "", 'P', { NULL } }, { 1, "", 'A', { NULL } },
+	{ 1, "", 'P', { NULL } }, { 1, "", '3', { NULL } },
+	{ 1, "", 'H', { NULL } }, { 1, "", 'A', { NULL } },
 };
 
 CP_iteminfo OptionsItems = { 20, MENU_Y, 9, 0, 43, OptionsNames, mn_largefont };
@@ -4697,11 +4699,12 @@ void DrawExtOptionsMenu(void)
 
 	if (MusicMode == 0)
 	{
-		ExtOptionsMenu[5].active = CP_Inactive;
+		ExtOptionsMenu[7].active = CP_Inactive;
 	}
+	ExtOptionsMenu[6].active = audio3d ? CP_Active : CP_Inactive;
 	if (num_music_modules < 3)
 	{
-		ExtOptionsItems.amount = 5;
+		ExtOptionsItems.amount = 7;
 	}
 
 	SetAlternateMenuBuf();
@@ -4764,6 +4767,18 @@ void CP_ExtOptionsMenu(void)
 				DrawExtOptionsButtons();
 				break;
 			case 5:
+				audio3d ^= 1;
+				FX_Set3DAudio();
+				ExtOptionsMenu[6].active = audio3d ? CP_Active : CP_Inactive;
+				DrawMenu(&ExtOptionsItems, &ExtOptionsMenu[0]);
+				DrawExtOptionsButtons();
+				break;
+			case 6:
+				hrtf ^= 1;
+				FX_Set3DAudio();
+				DrawExtOptionsButtons();
+				break;
+			case 7:
 				if (MusicMode > 0)
 				{
 					MusicMode = 3 - MusicMode;
@@ -4820,6 +4835,14 @@ void DrawExtOptionsButtons(void)
 						on = 1;
 					break;
 				case 5:
+					if (audio3d)
+						on = 1;
+					break;
+				case 6:
+					if (audio3d && hrtf)
+						on = 1;
+					break;
+				case 7:
 					if (MusicMode == 2)
 						on = 1;
 					break;

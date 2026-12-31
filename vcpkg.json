@@ -4,6 +4,7 @@
     "fluidsynth",
     "libadlmidi",
     "libsndfile",
+    "openal-soft",
     "sdl3"
   ]
 }
