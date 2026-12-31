@@ -97,5 +97,5 @@ License: [MIT](https://opensource.org/licenses/MIT)
 
 Files: `rott/vgafont.h`  
 Copyright:  
- © Joseph Gil  
-License: public-domain
+ © 2025 Zokum  
+License: [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/)
