@@ -338,9 +338,15 @@ int FX_SetupCard(void)
 	ALCint refresh = 0;
 	alcGetIntegerv(device, ALC_REFRESH, 1, &refresh);
 
+	const ALCenum name = alcIsExtensionPresent(device, "ALC_ENUMERATE_ALL_EXT")
+							 ? ALC_ALL_DEVICES_SPECIFIER
+							 : ALC_DEVICE_SPECIFIER;
+
+	printf("\n OpenAL version: %s", alGetString(AL_VERSION));
+	printf("\n OpenAL device: %s", alcGetString(device, name));
+	printf("\n Sample rate: %.1f kHz", (float)snd_samplerate / 1000);
 	// ALC_REFRESH is rounded down, so the buffer size is approximate.
-	printf("\n Configured OpenAL device with %.1f kHz, ~%d samples per update.",
-		   (float)snd_samplerate / 1000,
+	printf("\n Samples per update: ~%d",
 		   refresh > 0 ? frequency / refresh : 0);
 
 	FX_Installed = true;
