@@ -73,6 +73,23 @@ static void render_cell(Uint8 *image, int pitch, Uint16 cell, bool noblink)
 	}
 }
 
+// Use integer scaling if the resulting borders are small, else letterbox.
+static void UpdateLogicalPresentation(SDL_Window *window,
+									  SDL_Renderer *renderer)
+{
+	int w, h;
+	SDL_GetWindowSizeInPixels(window, &w, &h);
+
+	const bool width_limited = w * SCREEN_H < h * SCREEN_W;
+	const int size = width_limited ? w : h;
+	const int border = size % (width_limited ? SCREEN_W : SCREEN_H);
+
+	SDL_SetRenderLogicalPresentation(
+		renderer, SCREEN_W, SCREEN_H,
+		border <= size / 6 ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
+						   : SDL_LOGICAL_PRESENTATION_LETTERBOX);
+}
+
 int vgatext_main(SDL_Window *window, Uint16 *screen)
 {
 	Uint8 image0[SCREEN_H][SCREEN_W];
@@ -95,9 +112,8 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 	if (!renderer)
 		return -1;
 
-	SDL_SetRenderLogicalPresentation(renderer, SCREEN_W, SCREEN_H,
-									 SDL_LOGICAL_PRESENTATION_LETTERBOX);
 	SDL_SetWindowMinimumSize(window, SCREEN_W, SCREEN_H);
+	UpdateLogicalPresentation(window, renderer);
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
 	SDL_RenderPresent(renderer);
@@ -131,7 +147,7 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 								SCREEN_W, SCREEN_H);
 	if (!texture)
 		return -1;
-	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART);
 
 	// setup blit rect
 	rect.x = 0;
@@ -180,6 +196,9 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 			if (event.type == SDL_EVENT_KEY_DOWN ||
 				event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
 				goto done;
+
+			if (event.type == SDL_EVENT_WINDOW_RESIZED)
+				UpdateLogicalPresentation(window, renderer);
 		}
 
 		Uint64 now = SDL_GetTicks();

@@ -35,7 +35,7 @@ include(GNUInstallDirs)
 # Dependencies
 #
 
-find_package(SDL3 REQUIRED CONFIG)
+find_package(SDL3 3.4.0 REQUIRED CONFIG)
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
 	pkg_check_modules(SndFile IMPORTED_TARGET GLOBAL sndfile)
