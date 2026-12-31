@@ -50,6 +50,7 @@ static int generation[MAX_CHANNELS];
 
 static int FX_Installed = 0;
 static int reverse_stereo;
+static boolean has_radius;
 
 static ALCdevice *device;
 static ALCcontext *context;
@@ -131,6 +132,15 @@ static void set_pan(const int channel, const float left, const float right)
 	}
 }
 
+// Gives the sound of a channel a spatial extent.
+static void set_radius(const int channel, const float radius)
+{
+	if (has_radius)
+	{
+		alSourcef(sources[channel][0], AL_SOURCE_RADIUS, radius);
+	}
+}
+
 // Applies the panning law of the original mixer, with 32 angles.
 static void pan_3d(const int channel, int angle, const int distance)
 {
@@ -142,10 +152,7 @@ static void pan_3d(const int channel, int angle, const int distance)
 	const int half = angle & 15;
 	const int ramp = level - level * SDL_min(half, 16 - half) / 8;
 
-	if (alIsExtensionPresent("AL_EXT_SOURCE_RADIUS"))
-	{
-		alSourcef(sources[channel][0], AL_SOURCE_RADIUS, 0.0f);
-	}
+	set_radius(channel, 0.0f);
 
 	set_pan(channel, (angle < 16 ? ramp : level) / 255.0f,
 			(angle < 16 ? level : ramp) / 255.0f);
@@ -246,6 +253,16 @@ static int setup_error(const char *message)
 	return FX_Error;
 }
 
+// Fills in the context attributes for the current 3D audio settings.
+static void get_attribs(ALCint attribs[5])
+{
+	attribs[0] = ALC_HRTF_SOFT;
+	attribs[1] = audio3d && hrtf;
+	attribs[2] = ALC_OUTPUT_MODE_SOFT;
+	attribs[3] = audio3d ? ALC_ANY_SOFT : ALC_STEREO_BASIC_SOFT;
+	attribs[4] = 0;
+}
+
 void FX_Set3DAudio(void)
 {
 	if (!context || !alcIsExtensionPresent(device, "ALC_SOFT_HRTF"))
@@ -253,9 +270,8 @@ void FX_Set3DAudio(void)
 		return;
 	}
 
-	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf,
-							  ALC_OUTPUT_MODE_SOFT,
-							  audio3d ? ALC_ANY_SOFT : ALC_STEREO_BASIC_SOFT, 0 };
+	ALCint attribs[5];
+	get_attribs(attribs);
 	const LPALCRESETDEVICESOFT reset_device =
 		(LPALCRESETDEVICESOFT)alcGetProcAddress(device, "alcResetDeviceSOFT");
 
@@ -264,9 +280,8 @@ void FX_Set3DAudio(void)
 
 int FX_SetupCard(void)
 {
-	const ALCint attribs[] = { ALC_HRTF_SOFT, audio3d && hrtf,
-							  ALC_OUTPUT_MODE_SOFT,
-							  audio3d ? ALC_ANY_SOFT : ALC_STEREO_BASIC_SOFT, 0 };
+	ALCint attribs[5];
+	get_attribs(attribs);
 	ALCint frequency = 0;
 
 	device = alcOpenDevice(NULL);
@@ -290,6 +305,8 @@ int FX_SetupCard(void)
 	{
 		return setup_error("OpenAL Soft 1.22 or newer is required.");
 	}
+
+	has_radius = alIsExtensionPresent("AL_EXT_SOURCE_RADIUS");
 
 	alcGetIntegerv(device, ALC_FREQUENCY, 1, &frequency);
 
@@ -785,7 +802,6 @@ void FX_SetPosition(int handle, int x, int y, int z)
 		return;
 	}
 
-	FX_SetXY(handle, x, y, z);
 	channels[channel].panned = false;
 
 	convert(position, x, y, z);
@@ -800,9 +816,9 @@ void FX_SetRadius(int handle, float radius)
 {
 	const int channel = get_channel(handle);
 
-	if (channel >= 0 && alIsExtensionPresent("AL_EXT_SOURCE_RADIUS"))
+	if (channel >= 0)
 	{
-		alSourcef(sources[channel][0], AL_SOURCE_RADIUS, radius);
+		set_radius(channel, radius);
 	}
 }
 

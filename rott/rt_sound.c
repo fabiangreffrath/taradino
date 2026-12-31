@@ -208,13 +208,13 @@ boolean SD_SoundOkay(int sndnum)
 	return true;
 }
 
-// Places the listener at the eyes of the player.
 static int eye_height(void)
 {
 	return player->z + locplayerstate->playerheight +
 		   locplayerstate->heightoffset;
 }
 
+// Places the listener at the eyes of the player.
 static void update_listener(void)
 {
 	FX_SetListener(player->x, player->y, eye_height(), player->angle);
@@ -440,7 +440,6 @@ void SD_PanRTP(int handle, int x, int y, int z)
 			FX_SetPosition(handle, x + offset, y + offset,
 						   wall ? eye_height() : z + 32);
 			FX_SetRadius(handle, wall ? 4.0f : 0.0f);
-			// Keep the object's height for later updates.
 			FX_SetXY(handle, x, y, z);
 		}
 
