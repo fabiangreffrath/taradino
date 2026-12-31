@@ -145,6 +145,11 @@ static void pan_3d(const int channel, int angle, const int distance)
 	const int half = angle & 15;
 	const int ramp = level - level * SDL_min(half, 16 - half) / 8;
 
+	if (alIsExtensionPresent("AL_EXT_SOURCE_RADIUS"))
+	{
+		alSourcef(sources[channel][0], AL_SOURCE_RADIUS, 0.0f);
+	}
+
 	set_pan(channel, (angle < 16 ? ramp : level) / 255.0f,
 			(angle < 16 ? level : ramp) / 255.0f);
 }
@@ -754,6 +759,16 @@ void FX_SetPosition(int handle, int x, int y, int z)
 	alSourcef(sources[channel][0], AL_ROLLOFF_FACTOR, 1.0f);
 	alSourcef(sources[channel][0], AL_GAIN, master_gain);
 	alSourcef(sources[channel][1], AL_GAIN, 0.0f);
+}
+
+void FX_SetRadius(int handle, float radius)
+{
+	const int channel = get_channel(handle);
+
+	if (channel >= 0 && alIsExtensionPresent("AL_EXT_SOURCE_RADIUS"))
+	{
+		alSourcef(sources[channel][0], AL_SOURCE_RADIUS, radius);
+	}
 }
 
 void FX_SetListener(int x, int y, int z, int angle)

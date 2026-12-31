@@ -75,6 +75,7 @@ int FX_StopAllSounds(void);
 int FX_Pan3D(int handle, int angle, int distance);
 void FX_SetXY(int handle, int x, int y, int z);
 void FX_SetPosition(int handle, int x, int y, int z);
+void FX_SetRadius(int handle, float radius);
 void FX_SetListener(int x, int y, int z, int angle);
 void FX_Set3DAudio(void);
 int FX_AllSoundsRTP(void);

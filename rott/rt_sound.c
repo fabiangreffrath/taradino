@@ -432,8 +432,14 @@ void SD_PanRTP(int handle, int x, int y, int z)
 		// Own sounds stay centred.
 		if (x != player->x || y != player->y)
 		{
-			FX_SetPosition(handle, x, y,
-						   z == SD_NOHEIGHT ? eye_height() : z + 32);
+			const boolean wall = (z == SD_NOHEIGHT);
+			// Doors and walls given by their tile corner are moved to its center.
+			const int offset =
+				wall && !((x | y) & (TILEGLOBAL - 1)) ? TILEGLOBAL / 2 : 0;
+
+			FX_SetPosition(handle, x + offset, y + offset,
+						   wall ? eye_height() : z + 32);
+			FX_SetRadius(handle, wall ? 4.0f : 0.0f);
 			// Keep the object's height for later updates.
 			FX_SetXY(handle, x, y, z);
 		}
