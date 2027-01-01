@@ -1,8 +1,16 @@
 # Changelog
 
-## Unreleased
+## 2027.01.01
 
 Changes since the 20261220 release.
+
+### Added
+
+- Sound effects are now mixed with OpenAL Soft, which is a new dependency.
+- New "3D Audio" option for positional sound, and a "Headphones Mode" (HRTF)
+  option which is available while 3D audio is enabled. Both are off by default.
+- New "Pitch Shift" option, off by default.
+- The side buttons of the mouse can be bound as `MB4` and `MB5`.
 
 ### Changed
 
@@ -15,11 +23,55 @@ Changes since the 20261220 release.
   switched on in the options menu.
 - "Adjust Threshold" is renamed to "Adjust Deadzone".
 - The mouse keeps working while the gamepad is enabled.
+- Keyboard input has been completely overhauled. Typed text and key names
+  follow the current keyboard layout (ASCII characters only), while cheat codes
+  are recognized by key position, as on a US keyboard.
+- Mouse look is disabled during demo recording, demo playback and network
+  games, because it would break synchronization.
+- The configuration file is parsed more robustly and its entries may appear in
+  any order. Obsolete entries are no longer written, so configuration files
+  saved by this release are not meant to be used with older ones.
+- Sound effects always use 16 channels. If all of them are busy, a sound which
+  is already playing is restarted instead of being added once more.
+- All sound effects are loaded at startup.
+- The end screen uses the Hauge 8x18 font v1.6 by Zokum (CC-BY-SA-4.0) and is
+  scaled by integer factors where this leaves only small borders.
+- Updated application icon.
+- SDL 3.4.0 or newer is required to build.
 
 ### Removed
 
 - Joystick calibration, the second joystick port, the "Gamepad" mode and
   double-click bindings for gamepad buttons.
+- The `nojoys` and `nomouse` parameters.
+- The `NumVoices` configuration entry.
+
+### Fixed
+
+- Fix possible crashes caused by a stale player pointer while loading a
+  savegame, by an auto-aim target carried over into the next level, and by an
+  out-of-bounds access to `deathshapeoffset[]`.
+- Fix out-of-bounds accesses to the song table when no music has been played,
+  e.g. when saving a game or opening the jukebox.
+- Heat seeking missiles handle static objects as targets correctly.
+- The crosshair is only drawn in the in-game view (#152), and not after the
+  player has died.
+- Fix the position of the screen border effects, the width of the floor and
+  ceiling clearing and the black frame in savegame preview pictures.
+- Fix precaching of some actor sprites.
+- Fix the handling of the Caps Lock and Num Lock keys, and of the screenshot
+  key combinations.
+- Short mouse clicks are no longer lost, and Ctrl+G reliably grabs and releases
+  the mouse.
+- Fix stereo reversal, music fades, music looping and looping VOC sound effects.
+- Stale sound handles no longer affect sounds which have since taken over their
+  channel.
+- Missile fly sounds resume after pause, menu and automap.
+- The music position is restored, and the correct music plays after loading a
+  savegame.
+- Closing the window now shuts down the game properly and saves the
+  configuration.
+- Reduce CPU load by no longer busy-waiting in idle loops.
 
 ## 2026.12.20
 

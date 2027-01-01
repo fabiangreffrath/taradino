@@ -9,7 +9,7 @@ game on modern operating systems, including Linux, Windows, and macOS.
 Portability fixes include support for 64-bit and big-endian systems.
 
 This port makes use of the Simple Direct Media Layer, or SDL. Sound effects are
-decoded with libsndfile and MIDI music is synthesized with FluidSynth and a
+decoded with libsndfile and mixed with OpenAL Soft, and MIDI music is synthesized with FluidSynth and a
 soundfont.
 Optional OPL3/AdLib music synthesis is supported by using libADLMIDI, which is
 also used as a fallback if no soundfont can be found.
@@ -21,6 +21,9 @@ also used as a fallback if no soundfont can be found.
 - The game renders at 320x200 or 640x400, both with aspect ratio correction.
   The user interface (status bar, messages, crosshair, ...) scales with the
   resolution.
+- Sound effects are mixed with OpenAL Soft, with optional 3D audio and a
+  headphones mode (HRTF).
+- Modern gamepad support.
 - Optional OPL3/AdLib music synthesis using the DMXOPL bank when built with
   libADLMIDI.
 
@@ -53,8 +56,7 @@ on the detected version.
 
 Building Taradino requires GCC (or another C99 compiler), CMake, the
 development packages for SDL3, OpenAL Soft, libsndfile and FluidSynth (and
-libADLMIDI, if
-you like).
+libADLMIDI, if you like).
 After installing, you can run the following commands to build:
 
 ```sh
