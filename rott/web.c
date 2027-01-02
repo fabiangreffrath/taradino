@@ -480,6 +480,9 @@ EMSCRIPTEN_KEEPALIVE void Web_Test(int what)
 			locplayerstate->HASBULLETWEAPON[wp_twopistol] = 1;
 			locplayerstate->HASBULLETWEAPON[wp_mp40] = 1;
 			break;
+		case 3: // guards can't hurt the player
+			godmode = 1;
+			break;
 	}
 }
 

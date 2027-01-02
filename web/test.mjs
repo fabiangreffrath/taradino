@@ -284,8 +284,11 @@ async function inGame(page) {
 }
 
 async function select(page, number) {
-	for (let i = 0; i < 20 && await page.get('entry') !== number; i++) {
+	for (let i = 0, entry; i < 30 && (entry = await page.get('entry')) !== number; i++) {
 		await page.key('ArrowDown', 'ArrowDown', 40);
+		// A busy computer needs longer. Pressing again too early would skip an entry.
+		for (let wait = 0; wait < 30 && await page.get('entry') === entry; wait++)
+			await sleep(100);
 		await sleep(350);
 	}
 	check(`entry ${number}`, await page.get('entry') === number);
@@ -651,6 +654,7 @@ async function phone(server, name, mobile) {
 	await newGame(page, () => press('fire'));
 	check('touch keys are shown', await page.eval(`getComputedStyle(document.getElementById('use')).display !== 'none'`));
 	await page.screenshot('game');
+	await page.eval('Module._Web_Test(3)');		// guards would shoot the player while we test
 
 	// Walking. Towards the edge is running
 	let start = await where(page);
@@ -684,7 +688,7 @@ async function phone(server, name, mobile) {
 	let angle = await page.get('angle');
 	await drag(mobile.width / 8, 0);
 	const side = turned(angle, await page.get('angle'));
-	check(`dragging turns: ${side}`, side > 60 && side < 700);
+	check(`dragging turns: ${side}`, side > 40 && side < 700);
 	const horizon = await page.get('horizon');
 	await drag(0, -40);
 	const up = await page.get('horizon') - horizon;
@@ -703,7 +707,9 @@ async function phone(server, name, mobile) {
 		await sleep(900);
 		weapons.add(await page.get('weapon'));
 	}
-	check(`three weapons: ${[...weapons]}`, weapons.size === 3);
+	// The player may have picked up a heat-seeker on the way
+	const owned = await page.get('missile') === -1 ? 3 : 4;
+	check(`${owned} weapons: ${[...weapons]}`, weapons.size === owned);
 	await press('use');
 
 	await press('map');

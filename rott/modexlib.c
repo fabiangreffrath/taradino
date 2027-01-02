@@ -304,6 +304,53 @@ void VL_ClearVideo(byte color)
 	VL_ClearBuffer(sdl_surface->pixels, color);
 }
 
+#ifdef __EMSCRIPTEN__
+// Converts the picture with a table of the palette, which is several times as
+// fast as SDL_BlitSurface().
+static void ConvertPicture(void)
+{
+	static Uint32 table[256];
+	static Uint32 version;
+	static SDL_PixelFormat format;
+	static const SDL_Palette *last;
+
+	const SDL_PixelFormatDetails *const details =
+		SDL_GetPixelFormatDetails(argbbuffer->format);
+	SDL_Palette *const palette = SDL_GetSurfacePalette(sdl_surface);
+
+	if (details->bytes_per_pixel != 4)
+	{
+		SDL_BlitSurface(sdl_surface, NULL, argbbuffer, NULL);
+		return;
+	}
+
+	if (palette != last || palette->version != version ||
+		argbbuffer->format != format)
+	{
+		for (int i = 0; i < 256; i++)
+		{
+			const SDL_Color *const color = &palette->colors[i];
+			table[i] = SDL_MapRGB(details, NULL, color->r, color->g, color->b);
+		}
+
+		last = palette;
+		version = palette->version;
+		format = argbbuffer->format;
+	}
+
+	for (int y = 0; y < sdl_surface->h; y++)
+	{
+		const byte *src = (byte *)sdl_surface->pixels + y * sdl_surface->pitch;
+		Uint32 *dest =
+			(Uint32 *)((byte *)argbbuffer->pixels + y * argbbuffer->pitch);
+		const Uint32 *const end = dest + sdl_surface->w;
+
+		while (dest < end)
+			*dest++ = table[*src++];
+	}
+}
+#endif
+
 void VH_UpdateScreen(void)
 {
 	if (benchmark)
@@ -316,7 +363,11 @@ void VH_UpdateScreen(void)
 
 	if (SDL_LockTexture(texture, NULL, &argbbuffer->pixels, &argbbuffer->pitch))
 	{
+#ifdef __EMSCRIPTEN__
+		ConvertPicture();
+#else
 		SDL_BlitSurface(sdl_surface, NULL, argbbuffer, NULL);
+#endif
 		SDL_UnlockTexture(texture);
 	}
 

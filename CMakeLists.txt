@@ -144,7 +144,6 @@ target_link_libraries(taradino PRIVATE
 
 if(EMSCRIPTEN)
 	# JSPI suspends the game while it waits, see rott/web.c
-	target_compile_options(taradino PRIVATE -msimd128)
 	target_link_options(taradino PRIVATE
 		-sJSPI
 		-sENVIRONMENT=web
