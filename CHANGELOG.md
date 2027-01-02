@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Web version, with touch controls for phones, AdLib music, and saved games
+  which are kept in the browser. See the README.
+- New `bench` parameter which measures the speed of a level.
+
+### Changed
+
+- Drawing takes about 8 % less time.
+- CMake builds the `Release` type if no type is given.
+- `TARADINO_ASAN` also enables the Undefined Behavior Sanitizer with GCC and
+  Clang.
+
+### Fixed
+
+- Loading a saved game of the shareware version failed if there were blades in
+  the level.
+- Menu entries were called with the wrong kind of function, which was harmless
+  on most platforms.
+
 ## 2027.01.01
 
 Changes since the 20261220 release.
