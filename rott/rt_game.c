@@ -55,6 +55,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_msg.h"
 #include "rt_scale.h"
 #include "develop.h"
+#include "web.h"
 
 //******************************************************************************
 //
@@ -2596,6 +2597,9 @@ void CheckHighScore(long score, unsigned short other, boolean INMENU)
 		PrintY = 25 + (16 * n);
 		PrintX = 3 * 8;
 		US_LineInput(PrintX, PrintY, Scores[n].name, NULL, true, 10, 98, 0);
+#ifdef __EMSCRIPTEN__
+		WriteConfig(); // nobody quits a game properly in a browser
+#endif
 	}
 	else
 	{
@@ -3021,9 +3025,9 @@ void LevelCompleted(exit_t playstate)
 
 	EndBonusSkip = true;
 
+
 	while (SD_SoundActive(EndBonusVoice) && !EndBonusSkip)
 	{
-
 
 		if (IN_CheckAck())
 		{
@@ -4531,6 +4535,7 @@ boolean SaveTheGame(int num, gamestorage_t *game)
 
 	free(filename);
 	close(savehandle);
+	WEB_StoreFiles(ApogeePath);
 
 	pickquick = true;
 	return (true);

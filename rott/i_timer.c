@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_def.h"
 #include "rt_in.h"
 #include "bench.h"
+#include "web.h"
 
 static Uint64 ticoffset; /* offset for SDL_GetTicks() */
 static int ticbase;		 /* game-supplied base */
@@ -44,7 +45,17 @@ void I_Sleep(int ms)
 		return;
 	}
 
+#ifdef __EMSCRIPTEN__
+	WEB_Sleep(ms);
+#else
 	SDL_Delay(ms);
+#endif
+}
+
+// Leave out a time in which the game could not run.
+void I_SkipTime(int ms)
+{
+	ticoffset += ms;
 }
 
 /*

@@ -33,7 +33,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef __FX_MAN_H
 #define __FX_MAN_H
 
-
 #define MonoFx 1
 #define StereoFx 2
 
@@ -54,6 +53,7 @@ char *FX_ErrorString(int ErrorNumber);
 int FX_SetupCard(void);
 int FX_Init(void);
 int FX_Shutdown(void);
+void FX_UpdateMusic(void);
 void FX_SetVolume(int volume);
 
 void FX_SetReverseStereo(int setting);

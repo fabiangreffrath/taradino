@@ -27,6 +27,7 @@ SOFTWARE.
 #include <SDL3/SDL.h>
 
 #include "vgafont.h"
+#include "web.h"
 
 #define BLINK_HZ ((1000 / 70) * 16)
 
@@ -217,6 +218,7 @@ int vgatext_main(SDL_Window *window, Uint16 *screen)
 		SDL_RenderClear(renderer);
 		SDL_RenderTexture(renderer, texture, NULL, NULL);
 		SDL_RenderPresent(renderer);
+		WEB_WaitForFrame();
 	}
 
 done:

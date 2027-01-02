@@ -50,6 +50,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "modexlib.h"
 #include "rt_cfg.h"
 #include "rt_datadir.h"
+#include "web.h"
 
 #define ERRORROW 2
 #define ERRORCOL 11
@@ -374,6 +375,9 @@ void Error(char *error, ...)
 
 	ShutDown(1);
 
+#ifdef __EMSCRIPTEN__
+	WEB_End(msgbuf);
+#endif
 	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, package_string, msgbuf,
 							 NULL);
 	SDL_Quit();

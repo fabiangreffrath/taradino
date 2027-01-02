@@ -69,6 +69,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_scale.h"
 #include "rt_datadir.h"
 #include "bench.h"
+#include "web.h"
 
 #include "music.h"
 #include "fx_man.h"
@@ -192,6 +193,7 @@ int main(int argc, char *argv[])
 
 	DetectGameData();
 	ApogeePath = GetPrefDir();
+	WEB_RestoreFiles(ApogeePath);
 
 	// Set which release version we're on
 	gamestate.Version = ROTTVERSION;
@@ -1431,7 +1433,12 @@ void ShutDown(int rc)
 	//   _settextcursor (0x0607);
 
 	if (rc == 0)
+	{
+#ifdef __EMSCRIPTEN__
+		WEB_End(NULL);
+#endif
 		exit(0);
+	}
 }
 
 //===========================================================================

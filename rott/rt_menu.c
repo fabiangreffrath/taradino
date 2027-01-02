@@ -71,6 +71,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_battl.h"
 #include "develop.h"
 #include "m_misc.h"
+#include "web.h"
 
 //
 // Specific Menu defines
@@ -585,8 +586,8 @@ static int TimeLimitNums[8] = { 1, 2, 5, 10, 21, 30, 99, bo_time_infinite };
 
 static int DangerNums[3] = { bo_danger_low, bo_danger_normal, bo_danger_kill };
 
-static int MenuNum = 0;
-static int handlewhich;
+int MenuNum = 0;
+int handlewhich;
 static int CSTactive = 0;
 static boolean INFXSETUP = false;
 
@@ -2260,6 +2261,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 
 					unlink(filename);
 					free(filename);
+					WEB_StoreFiles(ApogeePath);
 
 					memset(&SaveGameNames[handlewhich][0], 0, 32);
 					SaveGamesAvail[handlewhich] = 0;
@@ -3250,6 +3252,7 @@ int DoLoad(int which)
 
 				unlink(filename);
 				free(filename);
+				WEB_StoreFiles(ApogeePath);
 
 				memset(&SaveGameNames[which][0], 0, 32);
 				SaveGamesAvail[which] = 0;
@@ -3425,6 +3428,7 @@ void UndoQuickSaveGame(void)
 		SaveFile(filename, buf, length);
 		free(filename);
 		SafeFree(buf);
+		WEB_StoreFiles(ApogeePath);
 		AddMessage("Previous Quicksave Game Restored.", MSG_SYSTEM);
 	}
 	else

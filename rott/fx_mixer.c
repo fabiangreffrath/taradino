@@ -22,7 +22,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <AL/alc.h>
 #include <AL/alext.h>
 #include <SDL3/SDL.h>
+#if defined(HAVE_SNDFILE)
 #include <sndfile.h>
+#endif
 
 #include "rt_cfg.h"
 #include "rt_def.h"
@@ -50,12 +52,25 @@ static int generation[MAX_CHANNELS];
 
 static int FX_Installed = 0;
 static int reverse_stereo;
+#ifndef __EMSCRIPTEN__
 static boolean has_radius;
+#endif
 
 static ALCdevice *device;
 static ALCcontext *context;
 // Two sources per channel, hard left and right for 2D sounds.
-static ALuint sources[MAX_CHANNELS][2], music_source, music_buffer;
+static ALuint sources[MAX_CHANNELS][2], music_source;
+#ifdef __EMSCRIPTEN__
+// Browsers have no callback buffers. The more is queued, the longer can the
+// game be busy without a gap in the music. That is 0.2 s with 48 kHz.
+#define NUM_MUSIC_BUFFERS 10
+#define MUSIC_BUFFER_FRAMES 1024
+static ALuint music_buffers[NUM_MUSIC_BUFFERS];
+static Uint64 music_time;
+int music_gaps; // for web/test.mjs
+#else
+static ALuint music_buffer;
+#endif
 static ALuint buffers[MAXSOUNDS];
 static boolean endless[MAXSOUNDS];
 static SDL_Mutex *music_mutex;
@@ -87,6 +102,9 @@ void FX_SetMusicHook(void (*hook)(short *buffer, int frames))
 }
 
 // Fills the streaming buffer of the music source, called from the mixer thread.
+#ifdef __EMSCRIPTEN__
+#define AL_APIENTRY
+#endif
 static ALsizei AL_APIENTRY music_callback(void *userdata, void *data,
 										  ALsizei bytes)
 {
@@ -112,6 +130,66 @@ static ALsizei AL_APIENTRY music_callback(void *userdata, void *data,
 	return bytes;
 }
 
+#ifdef __EMSCRIPTEN__
+
+static void queue_music(const ALuint buffer)
+{
+	static short data[2 * MUSIC_BUFFER_FRAMES];
+
+	music_callback(NULL, data, sizeof(data));
+	alBufferData(buffer, AL_FORMAT_STEREO16, data, sizeof(data),
+				 snd_samplerate);
+	alSourceQueueBuffers(music_source, 1, &buffer);
+}
+
+// Called while the game waits, as there is no mixer thread.
+void FX_UpdateMusic(void)
+{
+	const Uint64 now = SDL_GetTicks();
+	ALint processed = 0, state = AL_STOPPED;
+
+	if (!FX_Installed)
+	{
+		return;
+	}
+
+	alGetSourcei(music_source, AL_BUFFERS_PROCESSED, &processed);
+
+	while (processed-- > 0)
+	{
+		ALuint buffer = 0;
+
+		alSourceUnqueueBuffers(music_source, 1, &buffer);
+		queue_music(buffer);
+		music_time = now;
+	}
+
+	alGetSourcei(music_source, AL_SOURCE_STATE, &state);
+
+	if (state != AL_PLAYING)
+	{
+		alSourcePlay(music_source);
+		music_gaps++;
+	}
+
+	// Browsers can suspend the sound. The game waits for music to fade out, so
+	// that has to go on.
+	if (now - music_time > 2000)
+	{
+		music_time = now - 2000; // the page was hidden
+	}
+
+	while (now - music_time > 500)
+	{
+		short unheard[2 * MUSIC_BUFFER_FRAMES];
+
+		music_callback(NULL, unheard, sizeof(unheard));
+		music_time += 1000 * MUSIC_BUFFER_FRAMES / snd_samplerate;
+	}
+}
+
+#endif
+
 // Sets the volume of both stereo sides, from 0 to 1 each.
 static void set_pan(const int channel, const float left, const float right)
 {
@@ -127,18 +205,20 @@ static void set_pan(const int channel, const float left, const float right)
 		alSource3f(source, AL_POSITION, i ? 1.0f : -1.0f, 0.0f, 0.0f);
 		alSourcef(source, AL_ROLLOFF_FACTOR, 0.0f);
 		alSourcef(source, AL_GAIN,
-				  master_gain * (i ? channels[channel].right
-								   : channels[channel].left));
+				  master_gain *
+					  (i ? channels[channel].right : channels[channel].left));
 	}
 }
 
 // Gives the sound of a channel a spatial extent.
 static void set_radius(const int channel, const float radius)
 {
+#ifndef __EMSCRIPTEN__
 	if (has_radius)
 	{
 		alSourcef(sources[channel][0], AL_SOURCE_RADIUS, radius);
 	}
+#endif
 }
 
 // Applies the panning law of the original mixer, with 32 angles.
@@ -258,9 +338,13 @@ static void get_attribs(ALCint attribs[5])
 {
 	attribs[0] = ALC_HRTF_SOFT;
 	attribs[1] = audio3d && hrtf;
+#ifdef __EMSCRIPTEN__
+	attribs[2] = 0;
+#else
 	attribs[2] = ALC_OUTPUT_MODE_SOFT;
 	attribs[3] = audio3d ? ALC_ANY_SOFT : ALC_STEREO_BASIC_SOFT;
 	attribs[4] = 0;
+#endif
 }
 
 void FX_Set3DAudio(void)
@@ -272,8 +356,14 @@ void FX_Set3DAudio(void)
 
 	ALCint attribs[5];
 	get_attribs(attribs);
+#ifdef __EMSCRIPTEN__
+	ALCboolean (*const reset_device)(ALCdevice *, const ALCint *) =
+		(ALCboolean (*)(ALCdevice *, const ALCint *))alcGetProcAddress(
+			device, "alcResetDeviceSOFT");
+#else
 	const LPALCRESETDEVICESOFT reset_device =
 		(LPALCRESETDEVICESOFT)alcGetProcAddress(device, "alcResetDeviceSOFT");
+#endif
 
 	reset_device(device, attribs);
 }
@@ -300,6 +390,7 @@ int FX_SetupCard(void)
 		return setup_error("Couldn't create OpenAL context.");
 	}
 
+#ifndef __EMSCRIPTEN__
 	if (!alIsExtensionPresent("AL_SOFT_callback_buffer") ||
 		!alIsExtensionPresent("AL_SOFT_loop_points"))
 	{
@@ -307,6 +398,7 @@ int FX_SetupCard(void)
 	}
 
 	has_radius = alIsExtensionPresent("AL_EXT_SOURCE_RADIUS");
+#endif
 
 	alcGetIntegerv(device, ALC_FREQUENCY, 1, &frequency);
 
@@ -331,15 +423,26 @@ int FX_SetupCard(void)
 
 	music_mutex = SDL_CreateMutex();
 
+	alGenSources(1, &music_source);
+#ifdef __EMSCRIPTEN__
+	alGenBuffers(NUM_MUSIC_BUFFERS, music_buffers);
+
+	for (int i = 0; i < NUM_MUSIC_BUFFERS; i++)
+	{
+		queue_music(music_buffers[i]);
+	}
+
+	music_time = SDL_GetTicks();
+#else
 	const LPALBUFFERCALLBACKSOFT buffer_callback =
 		(LPALBUFFERCALLBACKSOFT)alGetProcAddress("alBufferCallbackSOFT");
 
 	alGenBuffers(1, &music_buffer);
-	alGenSources(1, &music_source);
 	buffer_callback(music_buffer, AL_FORMAT_STEREO16, snd_samplerate,
 					music_callback, NULL);
 	alSourcei(music_source, AL_BUFFER, music_buffer);
 	alSourcei(music_source, AL_DIRECT_CHANNELS_SOFT, AL_TRUE);
+#endif
 	alSourcePlay(music_source);
 
 	if (alGetError() != AL_NO_ERROR)
@@ -358,8 +461,7 @@ int FX_SetupCard(void)
 	printf("\n OpenAL device: %s", alcGetString(device, name));
 	printf("\n Sample rate: %.1f kHz", (float)snd_samplerate / 1000);
 	// ALC_REFRESH is rounded down, so the buffer size is approximate.
-	printf("\n Samples per update: ~%d",
-		   refresh > 0 ? frequency / refresh : 0);
+	printf("\n Samples per update: ~%d", refresh > 0 ? frequency / refresh : 0);
 
 	FX_Installed = true;
 
@@ -371,7 +473,11 @@ int FX_Shutdown(void)
 	if (context)
 	{
 		alDeleteSources(1, &music_source);
+#ifdef __EMSCRIPTEN__
+		alDeleteBuffers(NUM_MUSIC_BUFFERS, music_buffers);
+#else
 		alDeleteBuffers(1, &music_buffer);
+#endif
 
 		for (int i = 0; i < MAX_CHANNELS; i++)
 		{
@@ -403,52 +509,6 @@ int FX_Shutdown(void)
 }
 
 extern int SoundNumber(int x);
-
-typedef struct
-{
-	const unsigned char *data;
-	sf_count_t size, pos;
-} memfile_t;
-
-static sf_count_t memfile_length(void *user)
-{
-	return ((memfile_t *)user)->size;
-}
-
-static sf_count_t memfile_seek(sf_count_t offset, int whence, void *user)
-{
-	memfile_t *const file = user;
-	sf_count_t pos = offset;
-
-	if (whence == SEEK_CUR)
-	{
-		pos += file->pos;
-	}
-	else if (whence == SEEK_END)
-	{
-		pos += file->size;
-	}
-
-	file->pos = SDL_clamp(pos, 0, file->size);
-
-	return file->pos;
-}
-
-static sf_count_t memfile_read(void *ptr, sf_count_t count, void *user)
-{
-	memfile_t *const file = user;
-	const sf_count_t n = SDL_min(count, file->size - file->pos);
-
-	memcpy(ptr, file->data + file->pos, n);
-	file->pos += n;
-
-	return n;
-}
-
-static sf_count_t memfile_tell(void *user)
-{
-	return ((memfile_t *)user)->pos;
-}
 
 // Returns the number of sample frames in a VOC sound data block.
 static Uint32 block_frames(const unsigned char *block, const int length)
@@ -556,14 +616,59 @@ static void fade_in_out(short *data, const int len, const int freq)
 	}
 }
 
-// Decodes a sound lump with libsndfile into a mono OpenAL buffer.
-static ALuint load_sample(unsigned char *data, int size,
-						  boolean *const endless)
+#if defined(HAVE_SNDFILE)
+
+typedef struct
 {
-	loop_t loop = { 0 };
+	const unsigned char *data;
+	sf_count_t size, pos;
+} memfile_t;
 
-	size = strip_repeat_blocks(data, size, &loop);
+static sf_count_t memfile_length(void *user)
+{
+	return ((memfile_t *)user)->size;
+}
 
+static sf_count_t memfile_seek(sf_count_t offset, int whence, void *user)
+{
+	memfile_t *const file = user;
+	sf_count_t pos = offset;
+
+	if (whence == SEEK_CUR)
+	{
+		pos += file->pos;
+	}
+	else if (whence == SEEK_END)
+	{
+		pos += file->size;
+	}
+
+	file->pos = SDL_clamp(pos, 0, file->size);
+
+	return file->pos;
+}
+
+static sf_count_t memfile_read(void *ptr, sf_count_t count, void *user)
+{
+	memfile_t *const file = user;
+	const sf_count_t n = SDL_min(count, file->size - file->pos);
+
+	memcpy(ptr, file->data + file->pos, n);
+	file->pos += n;
+
+	return n;
+}
+
+static sf_count_t memfile_tell(void *user)
+{
+	return ((memfile_t *)user)->pos;
+}
+
+// Decodes a VOC file with libsndfile, mixed to mono. The result belongs to the
+// caller.
+static short *decode(const unsigned char *data, const int size, Uint32 *count,
+					 int *samplerate)
+{
 	memfile_t memfile = { data, size, 0 };
 	SF_VIRTUAL_IO io = { memfile_length, memfile_seek, memfile_read, NULL,
 						 memfile_tell };
@@ -572,7 +677,8 @@ static ALuint load_sample(unsigned char *data, int size,
 
 	if (!file)
 	{
-		return 0;
+		error_string = sf_strerror(NULL);
+		return NULL;
 	}
 
 	const int channels = info.channels;
@@ -581,10 +687,10 @@ static ALuint load_sample(unsigned char *data, int size,
 	if (!samples)
 	{
 		sf_close(file);
-		return 0;
+		return NULL;
 	}
 
-	Uint32 frames = sf_readf_short(file, samples, info.frames);
+	const Uint32 frames = sf_readf_short(file, samples, info.frames);
 	sf_close(file);
 
 	for (Uint32 i = 0; i < frames; i++)
@@ -599,6 +705,121 @@ static ALuint load_sample(unsigned char *data, int size,
 		samples[i] = sum / channels;
 	}
 
+	*count = frames;
+	*samplerate = info.samplerate;
+
+	return samples;
+}
+
+#else
+
+// The same without libsndfile, for uncompressed sounds. Repeat blocks have to
+// be removed before.
+static short *decode(const unsigned char *data, const int size, Uint32 *count,
+					 int *samplerate)
+{
+	int channels = 0, bytes = 0;
+	Uint32 frames = 0;
+
+	if (size < 26 || memcmp(data, "Creative Voice File\x1a", 20))
+	{
+		error_string = "not a VOC file";
+		return NULL;
+	}
+
+	short *const samples = SDL_malloc(size * sizeof(*samples));
+	int pos = data[20] | (data[21] << 8);
+
+	while (samples && pos + 4 <= size && data[pos] != 0)
+	{
+		const unsigned char *const block = data + pos;
+		const int length = 4 + (block[1] | (block[2] << 8) | (block[3] << 16));
+		const Uint32 n = block_frames(block, length);
+
+		if (length > size - pos)
+		{
+			break;
+		}
+
+		const unsigned char *in = block + 4;
+
+		if (n && block[0] == 1)
+		{
+			if (block[5] != 0 && block[5] != 4)
+			{
+				break;
+			}
+
+			*samplerate = 1000000 / (256 - block[4]);
+			channels = 1;
+			bytes = block[5] == 4 ? 2 : 1;
+			in = block + 6;
+		}
+		else if (n && block[0] == 9)
+		{
+			if (block[10] != 0 && block[10] != 4)
+			{
+				break;
+			}
+
+			*samplerate = block[4] | (block[5] << 8) | (block[6] << 16);
+			bytes = block[8] / 8;
+			channels = block[9];
+			in = block + 16;
+		}
+
+		if (n && bytes)
+		{
+			const Uint32 blockframes =
+				(block + length - in) / (bytes * channels);
+
+			for (Uint32 i = 0; i < blockframes; i++)
+			{
+				int sum = 0;
+
+				for (int c = 0; c < channels; c++, in += bytes)
+				{
+					sum += bytes == 1 ? (in[0] - 128) * 256
+									  : (Sint16)(in[0] | (in[1] << 8));
+				}
+
+				samples[frames++] = sum / channels;
+			}
+		}
+
+		pos += length;
+	}
+
+	if (!frames)
+	{
+		error_string = "unsupported VOC file";
+		SDL_free(samples);
+		return NULL;
+	}
+
+	*count = frames;
+
+	return samples;
+}
+
+#endif
+
+// Decodes a sound lump into a mono OpenAL buffer.
+static ALuint load_sample(unsigned char *data, int size, boolean *const endless)
+{
+	loop_t loop = { 0 };
+	Uint32 frames = 0;
+	int samplerate = 0;
+
+	size = strip_repeat_blocks(data, size, &loop);
+
+	short *const samples = decode(data, size, &frames, &samplerate);
+
+	if (!samples)
+	{
+		return 0;
+	}
+
 	const Uint32 start = SDL_min(loop.loop_start, frames);
 	const Uint32 end = SDL_min(loop.loop_end, frames);
 
@@ -606,7 +827,7 @@ static ALuint load_sample(unsigned char *data, int size,
 
 	if (!*endless)
 	{
-		fade_in_out(samples, frames, info.samplerate);
+		fade_in_out(samples, frames, samplerate);
 	}
 
 	ALuint buffer = 0;
@@ -614,7 +835,7 @@ static ALuint load_sample(unsigned char *data, int size,
 	alGetError();
 	alGenBuffers(1, &buffer);
 	alBufferData(buffer, AL_FORMAT_MONO16, samples, frames * sizeof(*samples),
-				 info.samplerate);
+				 samplerate);
 	SDL_free(samples);
 
 	if (*endless)
@@ -652,7 +873,7 @@ int FX_Init(void)
 
 			if (!(buffers[i] = load_sample(data, size, &endless[i])))
 			{
-				fprintf(stderr, "FX_Init: %s (%s)\n", sf_strerror(NULL),
+				fprintf(stderr, "FX_Init: %s (%s)\n", error_string,
 						W_GetNameForNum(snd));
 			}
 

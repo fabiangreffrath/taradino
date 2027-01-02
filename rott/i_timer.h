@@ -27,5 +27,6 @@ int GetTicCount(void);
 void ISR_SetTime(int settime);
 void I_Delay(int delay);
 void I_Sleep(int ms);
+void I_SkipTime(int ms);
 
 #endif

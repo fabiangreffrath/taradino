@@ -46,6 +46,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_menu.h"
 #include "rt_net.h"
 #include "rt_str.h"
+#include "web.h"
 
 #if defined(__WATCOM__)
 #pragma aux FastFill = "rep stosb" parm[edi][eax][ecx] modify exact[ecx]
@@ -69,7 +70,7 @@ void FastFill(byte *buf, int color, int count);
 static int tilesize;
 static fixed xscale;
 static fixed yscale;
-static int mapscale = 2;
+int mapscale = 2;
 static int oldw, oldh;
 static byte *skytile;
 static int mapcolor = 8;
@@ -873,6 +874,7 @@ void DoMap(int cx, int cy)
 	EnableScreenStretch(); // bna++
 
 	ShutdownClientControls();
+	WEB_ShowMap(true);
 
 	done = false;
 
@@ -986,5 +988,6 @@ void DoMap(int cx, int cy)
 
 	ShutdownMapper();
 
+	WEB_ShowMap(false);
 	StartupClientControls();
 }

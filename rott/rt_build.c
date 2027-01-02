@@ -81,7 +81,7 @@ static int titleshadedir = 1;
 static int titleyoffset = 0;
 static char titlestring[40] = "\0";
 static int readytoflip;
-static boolean MenuBufStarted = false;
+boolean MenuBufStarted = false;
 static int mindist = 0x2700;
 static boolean BackgroundDrawn = false;
 

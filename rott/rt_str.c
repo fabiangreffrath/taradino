@@ -48,6 +48,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_msg.h"
 #include "rt_playr.h"
 #include "rt_sound.h"
+#include "web.h"
 
 //******************************************************************************
 //
@@ -648,6 +649,26 @@ static boolean LineInput(int x, int y, char *buf, const char *def,
 	lasttime = GetTicCount();
 
 	IN_UpdateKeyboard(); // discard earlier input
+
+#ifdef __EMSCRIPTEN__
+	if (WEB_IsTouch())
+	{
+		result = WEB_AskText(s, maxchars);
+		USL_MeasureString(s, &w, &h, CurrentFont);
+
+		while (*s && maxwidth && w + 2 >= maxwidth)
+		{
+			s[strlen(s) - 1] = '\0';
+			USL_MeasureString(s, &w, &h, CurrentFont);
+		}
+
+		if (result)
+			strcpy(buf, s);
+
+		return result;
+	}
+#endif
+
 	IN_StartTextInput();
 
 	while (!done)

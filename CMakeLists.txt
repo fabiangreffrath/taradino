@@ -9,6 +9,9 @@ project(taradino
 	LANGUAGES C
 	VERSION 2027.01.01
 )
+if(EMSCRIPTEN)
+	enable_language(CXX) # for libADLMIDI
+endif()
 
 #
 # Options
@@ -39,29 +42,59 @@ include(GNUInstallDirs)
 # Dependencies
 #
 
-find_package(SDL3 3.4.0 REQUIRED CONFIG)
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-	pkg_check_modules(OpenAL IMPORTED_TARGET GLOBAL openal)
-	pkg_check_modules(SndFile IMPORTED_TARGET GLOBAL sndfile)
-	pkg_check_modules(FluidSynth IMPORTED_TARGET GLOBAL fluidsynth)
-endif()
-if(TARGET PkgConfig::OpenAL)
-	add_library(OpenAL::OpenAL ALIAS PkgConfig::OpenAL)
+if(EMSCRIPTEN)
+	# SDL3 and OpenAL come with Emscripten. libADLMIDI plays the music, FluidSynth and libsndfile aren't used.
+	add_library(SDL3::SDL3 INTERFACE IMPORTED)
+	target_compile_options(SDL3::SDL3 INTERFACE --use-port=sdl3)
+	target_link_options(SDL3::SDL3 INTERFACE --use-port=sdl3)
+	add_library(OpenAL::OpenAL INTERFACE IMPORTED)
+	target_link_options(OpenAL::OpenAL INTERFACE -lopenal)
+
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+	set(CMAKE_POLICY_DEFAULT_CMP0069 NEW)
+	set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+	if(POLICY CMP0135)
+		cmake_policy(SET CMP0135 NEW)
+	endif()
+	# the instruments without a clear license
+	set(BUILD_NO_GREY_BANKS ON)
+	set(WITH_XMI_SUPPORT OFF)
+	foreach(EMULATOR NUKED OPAL JAVA ESFMU MAME YMFM)
+		set(USE_${EMULATOR}_EMULATOR OFF)
+	endforeach()
+	include(FetchContent)
+	FetchContent_Declare(libADLMIDI
+		URL https://github.com/Wohlstand/libADLMIDI/archive/refs/tags/v1.6.2.1.tar.gz
+		URL_HASH SHA256=e01aec7b2bc284476eedab77a8b6e177c5beda2bc2f4545166339badfc0464c5
+	)
+	FetchContent_MakeAvailable(libADLMIDI)
+	add_library(libADLMIDI::ADLMIDI ALIAS ADLMIDI_static)
+	set(libADLMIDI_FOUND ON)
 else()
-	find_package(OpenAL REQUIRED CONFIG)
+	find_package(SDL3 3.4.0 REQUIRED CONFIG)
+	find_package(PkgConfig QUIET)
+	if(PkgConfig_FOUND)
+		pkg_check_modules(OpenAL IMPORTED_TARGET GLOBAL openal)
+		pkg_check_modules(SndFile IMPORTED_TARGET GLOBAL sndfile)
+		pkg_check_modules(FluidSynth IMPORTED_TARGET GLOBAL fluidsynth)
+	endif()
+	if(TARGET PkgConfig::OpenAL)
+		add_library(OpenAL::OpenAL ALIAS PkgConfig::OpenAL)
+	else()
+		find_package(OpenAL REQUIRED CONFIG)
+	endif()
+	if(TARGET PkgConfig::SndFile)
+		add_library(SndFile::sndfile ALIAS PkgConfig::SndFile)
+	else()
+		find_package(SndFile REQUIRED CONFIG)
+	endif()
+	if(TARGET PkgConfig::FluidSynth)
+		add_library(FluidSynth::libfluidsynth ALIAS PkgConfig::FluidSynth)
+	else()
+		find_package(FluidSynth REQUIRED CONFIG)
+	endif()
+	find_package(libADLMIDI CONFIG)
 endif()
-if(TARGET PkgConfig::SndFile)
-	add_library(SndFile::sndfile ALIAS PkgConfig::SndFile)
-else()
-	find_package(SndFile REQUIRED CONFIG)
-endif()
-if(TARGET PkgConfig::FluidSynth)
-	add_library(FluidSynth::libfluidsynth ALIAS PkgConfig::FluidSynth)
-else()
-	find_package(FluidSynth REQUIRED CONFIG)
-endif()
-find_package(libADLMIDI CONFIG)
 
 add_library(ASAN::ASAN IMPORTED INTERFACE)
 if(MSVC)
@@ -105,11 +138,29 @@ target_compile_definitions(taradino PRIVATE
 
 target_link_libraries(taradino PRIVATE
 	$<IF:$<TARGET_EXISTS:SDL3::SDL3>,SDL3::SDL3,SDL3::SDL3-static>
-	FluidSynth::libfluidsynth
-	SndFile::sndfile
 	OpenAL::OpenAL
 	$<$<BOOL:${TARADINO_ASAN}>:ASAN::ASAN>
 )
+
+if(EMSCRIPTEN)
+	# JSPI suspends the game while it waits, see rott/web.c
+	target_compile_options(taradino PRIVATE -msimd128)
+	target_link_options(taradino PRIVATE
+		-sJSPI
+		-sENVIRONMENT=web
+		-sINITIAL_MEMORY=64MB
+		-sALLOW_MEMORY_GROWTH=1
+		-sSTACK_SIZE=2097152
+		-sFORCE_FILESYSTEM=1
+		-sEXIT_RUNTIME=1
+		-sEXPORTED_RUNTIME_METHODS=FS_createDataFile,stringToNewUTF8,UTF8ToString
+		-sEXPORTED_FUNCTIONS=_main,_malloc,_free
+		$<IF:$<CONFIG:Release>,--closure=1,-sASSERTIONS=1>
+	)
+else()
+	target_compile_definitions(taradino PRIVATE HAVE_FLUIDSYNTH HAVE_SNDFILE)
+	target_link_libraries(taradino PRIVATE FluidSynth::libfluidsynth SndFile::sndfile)
+endif()
 
 if(NOT TARADINO_DATADIR STREQUAL "")
 	target_compile_definitions(taradino PRIVATE DATADIR="${TARADINO_DATADIR}")

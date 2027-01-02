@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_net.h" // for GamePaused
 #include "i_timer.h"
 #include "bench.h"
+#include "web.h"
 
 static void StretchMemPicture(void);
 // GLOBAL VARIABLES
@@ -66,8 +67,10 @@ int VL_SaveBMP(const char *file)
 
 void SetShowCursor(int show)
 {
+#ifndef __EMSCRIPTEN__ // the page does it
 	SDL_SetWindowRelativeMouseMode(screen, !show);
 	SDL_GetRelativeMouseState(NULL, NULL);
+#endif
 }
 
 extern char *package_string;
@@ -88,6 +91,13 @@ void GraphicsMode(void)
 	{
 		Error("Could not initialize SDL\n");
 	}
+
+#ifdef __EMSCRIPTEN__
+	// Pages can only do that while the player clicks or presses a key.
+	sdl_fullscreen = false;
+	// WEB_WaitForFrame() does it
+	SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
+#endif
 
 	if (sdl_fullscreen)
 	{
@@ -137,10 +147,14 @@ void GraphicsMode(void)
 
 void ToggleFullScreen(void)
 {
+#ifdef __EMSCRIPTEN__
+	WEB_ToggleFullScreen();
+#else
 	sdl_fullscreen = !sdl_fullscreen;
 
 	SDL_SetWindowFullscreen(screen, sdl_fullscreen);
 	SetShowCursor(!sdl_fullscreen);
+#endif
 }
 
 /*
@@ -206,7 +220,7 @@ void WaitVBL(void)
 	if (next_time == 0)
 		next_time = SDL_GetTicks() + VBLCOUNTER;
 
-	SDL_Delay(time_left());
+	I_Sleep(time_left());
 	next_time += VBLCOUNTER;
 }
 
@@ -312,6 +326,8 @@ void VH_UpdateScreen(void)
 
 	if (benchmark)
 		BENCH_EndShow(sdl_surface->pixels, screensize);
+
+	WEB_WaitForFrame();
 }
 
 void EnableScreenStretch(void)
