@@ -4561,7 +4561,8 @@ int LoadBuffer(byte **dest, byte **src)
 	memcpy(&size, *src, sizeof(size));
 	*src += sizeof(size);
 	*dest = SafeMalloc(size);
-	memcpy(*dest, *src, size);
+	if (size > 0)
+		memcpy(*dest, *src, size);
 	*src += size;
 	return size;
 }

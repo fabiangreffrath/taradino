@@ -57,13 +57,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 void VWB_DrawPropString(const char *string);
 void VW_MeasurePropString(const char *string, int *width, int *height);
+void VWL_MeasureString(const char *s, int *width, int *height,
+					   const font_t *font);
 
 // void (*USL_MeasureString)(const char *, int *, int *, font_t *) =
 // VW_MeasurePropString,
 //      (*USL_DrawString)(const char *) = VWB_DrawPropString;
 void (*USL_MeasureString)(const char *, int *, int *,
-						  font_t *) = (void (*)(const char *, int *, int *,
-												font_t *))VW_MeasurePropString,
+						  const font_t *) = VWL_MeasureString,
 								 (*USL_DrawString)(const char *) =
 									 VWB_DrawPropString;
 
@@ -333,7 +334,7 @@ void US_MeasureStr(int *width, int *height, const char *s, ...)
 //
 //******************************************************************************
 
-void US_SetPrintRoutines(void (*measure)(const char *, int *, int *, font_t *),
+void US_SetPrintRoutines(void (*measure)(const char *, int *, int *, const font_t *),
 						 void (*print)(const char *))
 {
 	USL_MeasureString = measure;

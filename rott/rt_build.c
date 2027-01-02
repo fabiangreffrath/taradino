@@ -89,7 +89,7 @@ static plane_t planelist[MAXPLANES], *planeptr;
 
 static int StringShade = 16;
 
-extern void (*USL_MeasureString)(const char *, int *, int *, font_t *);
+extern void (*USL_MeasureString)(const char *, int *, int *, const font_t *);
 
 static char strbuf[MaxString];
 

@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_vid.h"
 #include "rt_net.h" // for GamePaused
 #include "i_timer.h"
+#include "bench.h"
 
 static void StretchMemPicture(void);
 // GLOBAL VARIABLES
@@ -103,7 +104,7 @@ void GraphicsMode(void)
 	renderer = SDL_CreateRenderer(screen, NULL);
 	if (renderer)
 	{
-		SDL_SetRenderVSync(renderer, 1);
+		SDL_SetRenderVSync(renderer, benchmark ? 0 : 1);
 	}
 	else
 	{
@@ -199,6 +200,9 @@ static Uint64 time_left(void)
 
 void WaitVBL(void)
 {
+	if (benchmark)
+		return;
+
 	if (next_time == 0)
 		next_time = SDL_GetTicks() + VBLCOUNTER;
 
@@ -288,6 +292,9 @@ void VL_ClearVideo(byte color)
 
 void VH_UpdateScreen(void)
 {
+	if (benchmark)
+		BENCH_StartShow();
+
 	if (StretchScreen)
 	{ // bna++
 		StretchMemPicture();
@@ -302,6 +309,9 @@ void VH_UpdateScreen(void)
 	SDL_RenderClear(renderer);
 	SDL_RenderTexture(renderer, texture, NULL, NULL);
 	SDL_RenderPresent(renderer);
+
+	if (benchmark)
+		BENCH_EndShow(sdl_surface->pixels, screensize);
 }
 
 void EnableScreenStretch(void)

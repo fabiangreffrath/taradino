@@ -23,17 +23,27 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "i_timer.h"
 #include "rt_def.h"
 #include "rt_in.h"
+#include "bench.h"
 
 static Uint64 ticoffset; /* offset for SDL_GetTicks() */
 static int ticbase;		 /* game-supplied base */
 
 int GetTicCount(void)
 {
+	if (benchmark)
+		return BENCH_GetTime();
+
 	return ((SDL_GetTicks() - ticoffset) * VBLCOUNTER) / 1000 + ticbase;
 }
 
 void I_Sleep(int ms)
 {
+	if (benchmark)
+	{
+		BENCH_Sleep();
+		return;
+	}
+
 	SDL_Delay(ms);
 }
 
@@ -46,6 +56,12 @@ void I_Sleep(int ms)
 */
 void ISR_SetTime(int settime)
 {
+	if (benchmark)
+	{
+		BENCH_SetTime(settime);
+		return;
+	}
+
 	ticoffset = SDL_GetTicks();
 	ticbase = settime;
 }
@@ -61,6 +77,9 @@ void ISR_SetTime(int settime)
 void I_Delay(int delay)
 {
 	int time;
+
+	if (benchmark)
+		return;
 
 	delay = (VBLCOUNTER * delay) / 10;
 	IN_ClearKeysDown();

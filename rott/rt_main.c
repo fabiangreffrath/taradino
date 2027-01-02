@@ -68,6 +68,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rottnet.h"
 #include "rt_scale.h"
 #include "rt_datadir.h"
+#include "bench.h"
 
 #include "music.h"
 #include "fx_man.h"
@@ -150,7 +151,7 @@ boolean DebugOk = false;
 static boolean turbo;
 
 static int NoWait;
-static int startlevel = 0;
+int startlevel = 0;
 static int demonumber = -1;
 
 char CWD[MAX_PATH]; // curent working directory
@@ -447,7 +448,7 @@ void CheckCommandLineParameters(void)
 		"DOPEFISH", "SCREENSHOTS", "MONO",		"MAPSTATS",		"TILESTATS",
 		"VER",		"net",		   "PAUSE",		"SOUNDSETUP",	"WARP",
 		"IS8250",	"ENABLEVR",	   "TIMELIMIT", "MAXTIMELIMIT", "NOECHO",
-		"DEMOEXIT", "QUIET",	   NULL
+		"DEMOEXIT", "QUIET",	   "BENCH",		NULL
 	};
 	int i, n;
 
@@ -510,6 +511,8 @@ void CheckCommandLineParameters(void)
 		printf("                next parameter is time in seconds\n");
 		printf("   MAXTIMELIMIT - Maximum time to count down from\n");
 		printf("                next parameter is time in seconds\n");
+		printf("   BENCH      - Measure the speed of a level\n");
+		printf("                next parameters are level and tics\n");
 		printf("   DOPEFISH   - ?\n");
 		printf(" \n");
 		printf("CONTROLS\n");
@@ -668,6 +671,10 @@ void CheckCommandLineParameters(void)
 				break;
 			case 21:
 				quiet = true;
+				break;
+			case 22:
+				turbo = true;
+				BENCH_Init(_argv[i + 1], i + 2 < _argc ? _argv[i + 2] : NULL);
 				break;
 		}
 	}
@@ -1401,7 +1408,7 @@ boolean CheckForQuickLoad(void)
 
 void ShutDown(int rc)
 {
-	if (standalone == false)
+	if (standalone == false && !benchmark)
 	{
 		WriteConfig();
 	}
@@ -1654,6 +1661,11 @@ fromloadedgame:
 		AddMessage("opponents.  Have fun and explore.", MSG_GAME);
 	}
 
+	if (benchmark)
+	{
+		BENCH_StartLevel();
+	}
+
 	while (playstate == ex_stillplaying)
 	{
 		UpdateClientControls();
@@ -1824,6 +1836,11 @@ fromloadedgame:
 					}
 				}
 			}
+		}
+
+		if (benchmark)
+		{
+			BENCH_EndFrame();
 		}
 	}
 }

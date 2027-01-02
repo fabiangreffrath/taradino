@@ -63,12 +63,11 @@ typedef struct
 	mn_fontsize fontsize;
 } CP_iteminfo;
 
+// All of them have the same type, because platforms like WebAssembly can only
+// call a function with the type that it really has.
 typedef union {
 	void(*v);
 	void (*vv)(void);
-	void (*vi)(int);	  // CP_Quit()
-	int (*iv)(void);	  // CP_SaveGame()
-	int (*iii)(int, int); // CP_LoadGame()
 } menuptr;
 
 typedef struct

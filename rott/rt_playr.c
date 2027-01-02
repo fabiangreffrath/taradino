@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_actor.h"
 #include "rt_main.h"
 #include "rt_playr.h"
+#include "bench.h"
 #include "i_timer.h"
 #include "rt_draw.h"
 #include "rt_ted.h"
@@ -2389,6 +2390,9 @@ void PollControls(void)
 
 	if (gamepadenabled)
 		PollGamepadButtons();
+
+	if (benchmark)
+		BENCH_PollButtons();
 
 	//
 	// get movements

@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_rand.h"
 #include "develop.h"
 #include "rt_util.h"
+#include "bench.h"
 #include <time.h>
 
 #define SIZE_OF_RANDOM_TABLE 2048
@@ -182,6 +183,9 @@ static int sndindex = 0;
 
 int GetRandomSeed(void)
 {
+	if (benchmark)
+		return 0;
+
 	return (time(NULL) % (SIZE_OF_RANDOM_TABLE));
 }
 

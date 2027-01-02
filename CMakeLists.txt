@@ -14,7 +14,11 @@ project(taradino
 # Options
 #
 
-option(TARADINO_ASAN "Use Address Sanitizer" OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+option(TARADINO_ASAN "Use Address Sanitizer and Undefined Behavior Sanitizer" OFF)
 option(TARADINO_WARNINGS_AS_ERRORS "Treat all compiler warnings as errors" OFF)
 set(TARADINO_DATADIR "" CACHE STRING "Game data file directory")
 
@@ -60,8 +64,16 @@ endif()
 find_package(libADLMIDI CONFIG)
 
 add_library(ASAN::ASAN IMPORTED INTERFACE)
-target_compile_options(ASAN::ASAN INTERFACE -fsanitize=address $<$<NOT:$<COMPILE_LANG_AND_ID:C,MSVC>>:-fno-omit-frame-pointer>)
-target_link_options(ASAN::ASAN INTERFACE -fsanitize=address)
+if(MSVC)
+	target_compile_options(ASAN::ASAN INTERFACE -fsanitize=address)
+	target_link_options(ASAN::ASAN INTERFACE -fsanitize=address)
+else()
+	# Variable size packets, shifts of negative numbers and overflows are all over the fixed point math,
+	# and work as expected with all compilers.
+	set(TARADINO_SANITIZERS -fsanitize=address,undefined -fno-sanitize=shift,signed-integer-overflow,pointer-overflow,object-size,alignment)
+	target_compile_options(ASAN::ASAN INTERFACE ${TARADINO_SANITIZERS} -fno-omit-frame-pointer)
+	target_link_options(ASAN::ASAN INTERFACE ${TARADINO_SANITIZERS})
+endif()
 
 #
 # Sources
@@ -116,7 +128,7 @@ if(MSVC)
 		target_compile_options(taradino PRIVATE /WX)
 	endif()
 else()
-	target_compile_options(taradino PRIVATE -Wall -Wundef)
+	target_compile_options(taradino PRIVATE -Wall -Wundef -Wcast-function-type)
 	if(TARADINO_WARNINGS_AS_ERRORS)
 		target_compile_options(taradino PRIVATE -Werror)
 	endif()
