@@ -37,7 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_com.h"
 #include "rt_cfg.h"
 #include "keyb.h"
-
+#include "web.h"
 
 //****************************************************************************
 //
@@ -483,6 +483,8 @@ static void sdl_handle_events(void)
 //******************************************************************************
 void IN_PumpEvents(void)
 {
+	WEB_WaitIfDue();
+	WEB_UpdateTouch();
 	sdl_handle_events();
 }
 
@@ -501,7 +503,12 @@ void INL_GetMouseDelta(int *x, int *y)
 
 	IN_PumpEvents();
 
+#ifdef __EMSCRIPTEN__
+	dx = dy = 0;
+	WEB_AddMouseDelta(&dx, &dy);
+#else
 	SDL_GetRelativeMouseState(&dx, &dy);
+#endif
 
 	dx += remainder_x;
 	dy += remainder_y;

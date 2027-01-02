@@ -79,7 +79,7 @@ void US_MeasureStr(int *width, int *height, const char *s, ...)
 
 void VW_DrawPropString(const char *string);
 
-void US_SetPrintRoutines(void (*measure)(const char *, int *, int *, font_t *),
+void US_SetPrintRoutines(void (*measure)(const char *, int *, int *, const font_t *),
 						 void (*print)(const char *));
 void US_Print(const char *s);
 void US_BufPrint(const char *s);

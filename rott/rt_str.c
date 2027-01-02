@@ -48,6 +48,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_msg.h"
 #include "rt_playr.h"
 #include "rt_sound.h"
+#include "web.h"
 
 //******************************************************************************
 //
@@ -57,13 +58,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 void VWB_DrawPropString(const char *string);
 void VW_MeasurePropString(const char *string, int *width, int *height);
+void VWL_MeasureString(const char *s, int *width, int *height,
+					   const font_t *font);
 
 // void (*USL_MeasureString)(const char *, int *, int *, font_t *) =
 // VW_MeasurePropString,
 //      (*USL_DrawString)(const char *) = VWB_DrawPropString;
 void (*USL_MeasureString)(const char *, int *, int *,
-						  font_t *) = (void (*)(const char *, int *, int *,
-												font_t *))VW_MeasurePropString,
+						  const font_t *) = VWL_MeasureString,
 								 (*USL_DrawString)(const char *) =
 									 VWB_DrawPropString;
 
@@ -333,7 +335,7 @@ void US_MeasureStr(int *width, int *height, const char *s, ...)
 //
 //******************************************************************************
 
-void US_SetPrintRoutines(void (*measure)(const char *, int *, int *, font_t *),
+void US_SetPrintRoutines(void (*measure)(const char *, int *, int *, const font_t *),
 						 void (*print)(const char *))
 {
 	USL_MeasureString = measure;
@@ -647,6 +649,26 @@ static boolean LineInput(int x, int y, char *buf, const char *def,
 	lasttime = GetTicCount();
 
 	IN_UpdateKeyboard(); // discard earlier input
+
+#ifdef __EMSCRIPTEN__
+	if (WEB_IsTouch())
+	{
+		result = WEB_AskText(s, maxchars);
+		USL_MeasureString(s, &w, &h, CurrentFont);
+
+		while (*s && maxwidth && w + 2 >= maxwidth)
+		{
+			s[strlen(s) - 1] = '\0';
+			USL_MeasureString(s, &w, &h, CurrentFont);
+		}
+
+		if (result)
+			strcpy(buf, s);
+
+		return result;
+	}
+#endif
+
 	IN_StartTextInput();
 
 	while (!done)

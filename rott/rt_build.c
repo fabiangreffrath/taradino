@@ -81,7 +81,7 @@ static int titleshadedir = 1;
 static int titleyoffset = 0;
 static char titlestring[40] = "\0";
 static int readytoflip;
-static boolean MenuBufStarted = false;
+boolean MenuBufStarted = false;
 static int mindist = 0x2700;
 static boolean BackgroundDrawn = false;
 
@@ -89,7 +89,7 @@ static plane_t planelist[MAXPLANES], *planeptr;
 
 static int StringShade = 16;
 
-extern void (*USL_MeasureString)(const char *, int *, int *, font_t *);
+extern void (*USL_MeasureString)(const char *, int *, int *, const font_t *);
 
 static char strbuf[MaxString];
 

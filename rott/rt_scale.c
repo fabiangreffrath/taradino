@@ -1089,6 +1089,9 @@ void DrawNormalSprite(int x, int y, int shapenum)
 		DrawScaledPost(p->collumnofs[cnt] + shape, startx + cnt, starty);
 }
 
+// The loops below use local copies of global variables, because the compiler would
+// have to read those again after each byte that is written.
+
 void R_DrawColumn(byte *buf)
 {
 	// This is *NOT* 100% correct - DDOI
@@ -1105,11 +1108,15 @@ void R_DrawColumn(byte *buf)
 	fracstep = dc_iscale;
 	frac = dc_texturemid + (dc_yl - centery) * fracstep;
 
+	const byte *const table = shadingtable;
+	const byte *const source = dc_source;
+	const int width = iGLOBAL_SCREENWIDTH;
+
 	while (count--)
 	{
 		//*dest = test++;
-		*dest = shadingtable[dc_source[(frac >> SFRACBITS)]];
-		dest += iGLOBAL_SCREENWIDTH;
+		*dest = table[source[(frac >> SFRACBITS)]];
+		dest += width;
 		frac += fracstep;
 	}
 }
@@ -1125,10 +1132,13 @@ void R_TransColumn(byte *buf)
 
 	dest = buf + ylookup[dc_yl];
 
+	const byte *const table = shadingtable;
+	const int width = iGLOBAL_SCREENWIDTH;
+
 	while (count--)
 	{
-		*dest = shadingtable[*dest];
-		dest += iGLOBAL_SCREENWIDTH;
+		*dest = table[*dest];
+		dest += width;
 	}
 }
 
@@ -1150,11 +1160,15 @@ void R_DrawWallColumn(byte *buf)
 	frac <<= 10;
 	fracstep <<= 10;
 
+	const byte *const table = shadingtable;
+	const byte *const source = dc_source;
+	const int width = iGLOBAL_SCREENWIDTH;
+
 	while (count--)
 	{
 		//*dest = 6;
-		*dest = shadingtable[dc_source[(((unsigned int)frac) >> 26)]];
-		dest += iGLOBAL_SCREENWIDTH;
+		*dest = table[source[(((unsigned int)frac) >> 26)]];
+		dest += width;
 		frac += fracstep;
 	}
 }
@@ -1176,10 +1190,14 @@ void R_DrawClippedColumn(byte *buf)
 	fracstep = dc_iscale;
 	frac = dc_texturemid + (dc_yl - centeryclipped) * fracstep;
 
+	const byte *const table = shadingtable;
+	const byte *const source = dc_source;
+	const int width = iGLOBAL_SCREENWIDTH;
+
 	while (count--)
 	{
-		*dest = shadingtable[dc_source[(((unsigned int)frac) >> SFRACBITS)]];
-		dest += iGLOBAL_SCREENWIDTH;
+		*dest = table[source[(((unsigned int)frac) >> SFRACBITS)]];
+		dest += width;
 		frac += fracstep;
 	}
 }
@@ -1195,9 +1213,11 @@ void R_DrawSolidColumn(int color, byte *buf)
 
 	dest = buf + ylookup[dc_yl];
 
+	const int width = iGLOBAL_SCREENWIDTH;
+
 	while (count--)
 	{
 		*dest = (byte)color;
-		dest += iGLOBAL_SCREENWIDTH;
+		dest += width;
 	}
 }

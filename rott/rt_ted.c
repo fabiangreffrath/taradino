@@ -337,6 +337,10 @@ void PreCacheGroup(int start, int end, int type) // added type
 
 	if (CachingStarted == false)
 		return;
+	// Not all variants of an actor are in the shareware version. When a game is
+	// loaded, it isn't known which one will be used.
+	if (start < 0 || end < 0)
+		return;
 	k = cacheindex;
 	for (j = start; j <= end; j++)
 	{
@@ -412,16 +416,16 @@ void PreCacheActor(int actor, int which)
 		case lowguardobj:
 			if (IS_ALTERNATE_ACTOR(new))
 			{
-				start = W_GetNumForName("MARSHOO1");
-				end = W_GetNumForName("MNGRISE4");
-				// end  =W_GetNumForName("MARUSE28");
+				start = W_CheckNumForName("MARSHOO1");
+				end = W_CheckNumForName("MNGRISE4");
+				// end  =W_CheckNumForName("MARUSE28");
 			}
 
 			else
 			{
-				start = W_GetNumForName("LWGSHOO1");
-				end = W_GetNumForName("SNGRISE4");
-				// end  =W_GetNumForName("LOWUSE28");
+				start = W_CheckNumForName("LWGSHOO1");
+				end = W_CheckNumForName("SNGRISE4");
+				// end  =W_CheckNumForName("LOWUSE28");
 			}
 
 			break;
@@ -429,41 +433,41 @@ void PreCacheActor(int actor, int which)
 
 			if (IS_ALTERNATE_ACTOR(new))
 			{
-				start = W_GetNumForName("HIGSHOO1");
-				end = W_GetNumForName("HIGWDEAD");
-				// end  =W_GetNumForName("HIHUSE28");
+				start = W_CheckNumForName("HIGSHOO1");
+				end = W_CheckNumForName("HIGWDEAD");
+				// end  =W_CheckNumForName("HIHUSE28");
 			}
 			else
 			{
-				start = W_GetNumForName("HG2SHOO1");
-				end = W_GetNumForName("HG2WDEAD");
-				// end  =W_GetNumForName("H2HUSE28");
+				start = W_CheckNumForName("HG2SHOO1");
+				end = W_CheckNumForName("HG2WDEAD");
+				// end  =W_CheckNumForName("H2HUSE28");
 			}
 			break;
 
 		case overpatrolobj:
 
-			start = W_GetNumForName("OBBOLO1");
-			end = W_GetNumForName("OBBOLO4");
+			start = W_CheckNumForName("OBBOLO1");
+			end = W_CheckNumForName("OBBOLO4");
 			PreCacheGroup(start, end, cache_patch_t);
-			start = W_GetNumForName("NET1");
-			end = W_GetNumForName("NET4");
+			start = W_CheckNumForName("NET1");
+			end = W_CheckNumForName("NET4");
 			PreCacheGroup(start, end, cache_patch_t);
 
 			if (IS_ALTERNATE_ACTOR(new))
 			{
-				start = W_GetNumForName("PATSHOO1");
-				end = W_GetNumForName("PATDEAD");
+				start = W_CheckNumForName("PATSHOO1");
+				end = W_CheckNumForName("PATDEAD");
 
-				// end  =W_GetNumForName("OBPUSE28");
+				// end  =W_CheckNumForName("OBPUSE28");
 			}
 
 			else
 			{
-				start = W_GetNumForName("OBPSHOO1");
-				end = W_GetNumForName("OBPDEAD");
+				start = W_CheckNumForName("OBPSHOO1");
+				end = W_CheckNumForName("OBPDEAD");
 
-				// end  =W_GetNumForName("PATUSE28");
+				// end  =W_CheckNumForName("PATUSE28");
 			}
 
 			break;
@@ -471,16 +475,16 @@ void PreCacheActor(int actor, int which)
 
 			if (IS_ALTERNATE_ACTOR(new))
 			{
-				start = W_GetNumForName("XYGSHOO1");
-				end = W_GetNumForName("XYLROLL6");
-				// end  =W_GetNumForName("XYUSE28");
+				start = W_CheckNumForName("XYGSHOO1");
+				end = W_CheckNumForName("XYLROLL6");
+				// end  =W_CheckNumForName("XYUSE28");
 			}
 
 			else
 			{
-				start = W_GetNumForName("ANGSHOO1");
-				end = W_GetNumForName("ANLROLL6");
-				// end  =W_GetNumForName("ANUSE28");
+				start = W_CheckNumForName("ANGSHOO1");
+				end = W_CheckNumForName("ANLROLL6");
+				// end  =W_CheckNumForName("ANUSE28");
 			}
 
 			break;
@@ -489,137 +493,137 @@ void PreCacheActor(int actor, int which)
 
 			if (IS_ALTERNATE_ACTOR(new))
 			{
-				start = W_GetNumForName("WIGSHOO1");
-				end = W_GetNumForName("WIHUSE28");
+				start = W_CheckNumForName("WIGSHOO1");
+				end = W_CheckNumForName("WIHUSE28");
 			}
 
 			else
 			{
-				start = W_GetNumForName("LIGSHOO1");
-				end = W_GetNumForName("LIPEAD11");
+				start = W_CheckNumForName("LIGSHOO1");
+				end = W_CheckNumForName("LIPEAD11");
 			}
 
 			break;
 
 		case triadenforcerobj:
 
-			start = W_GetNumForName("TEGREN1");
-			end = W_GetNumForName("TGRENF6");
+			start = W_CheckNumForName("TEGREN1");
+			end = W_CheckNumForName("TGRENF6");
 			PreCacheGroup(start, end, cache_patch_t);
-			start = W_GetNumForName("TRISHOO1");
-			end = W_GetNumForName("TRIWDEAD");
-			// end  =W_GetNumForName("TRIUSE28");
+			start = W_CheckNumForName("TRISHOO1");
+			end = W_CheckNumForName("TRIWDEAD");
+			// end  =W_CheckNumForName("TRIUSE28");
 			break;
 		case deathmonkobj:
 
-			start = W_GetNumForName("MONKDR1");
-			end = W_GetNumForName("MONDEAD");
-			// end  =W_GetNumForName("MONUSE28");
+			start = W_CheckNumForName("MONKDR1");
+			end = W_CheckNumForName("MONDEAD");
+			// end  =W_CheckNumForName("MONUSE28");
 			break;
 
 		case dfiremonkobj:
 
-			start = W_GetNumForName("MONFIRE1");
-			end = W_GetNumForName("MONFIRE4");
+			start = W_CheckNumForName("MONFIRE1");
+			end = W_CheckNumForName("MONFIRE4");
 			PreCacheGroup(start, end, cache_patch_t);
 
 			if (IS_ALTERNATE_ACTOR(new))
 			{
-				start = W_GetNumForName("MRKKSH1");
-				end = W_GetNumForName("MRKDEAD7");
+				start = W_CheckNumForName("MRKKSH1");
+				end = W_CheckNumForName("MRKDEAD7");
 			}
 
 			else
 			{
-				start = W_GetNumForName("ALLKSH1");
-				end = W_GetNumForName("ALLDEAD7");
+				start = W_CheckNumForName("ALLKSH1");
+				end = W_CheckNumForName("ALLDEAD7");
 			}
 
 			break;
 
 		case roboguardobj:
 
-			start = W_GetNumForName("ROBOGRD1");
-			end = W_GetNumForName("ROBGRD16");
+			start = W_CheckNumForName("ROBOGRD1");
+			end = W_CheckNumForName("ROBGRD16");
 			break;
 
 		case b_darianobj:
 
-			start = W_GetNumForName("DARSHOO1");
-			end = W_GetNumForName("DARUSE28");
+			start = W_CheckNumForName("DARSHOO1");
+			end = W_CheckNumForName("DARUSE28");
 			break;
 
 		case b_heinrichobj:
 
-			start = W_GetNumForName("MINE1");
-			end = W_GetNumForName("MINE4");
+			start = W_CheckNumForName("MINE1");
+			end = W_CheckNumForName("MINE4");
 			PreCacheGroup(start, end, cache_patch_t);
-			start = W_GetNumForName("HSIT1");
-			end = W_GetNumForName("HDOPE8");
+			start = W_CheckNumForName("HSIT1");
+			end = W_CheckNumForName("HDOPE8");
 			break;
 
 		case b_darkmonkobj:
 
-			start = W_GetNumForName("LIGNING1");
-			end = W_GetNumForName("FSPARK4");
+			start = W_CheckNumForName("LIGNING1");
+			end = W_CheckNumForName("FSPARK4");
 			PreCacheGroup(start, end, cache_patch_t);
-			start = W_GetNumForName("TOMS1");
-			end = W_GetNumForName("TOHRH8");
+			start = W_CheckNumForName("TOMS1");
+			end = W_CheckNumForName("TOHRH8");
 			break;
 
 		case b_darksnakeobj:
 
-			start = W_GetNumForName("TOMRH1");
-			end = W_GetNumForName("TOHRH8");
+			start = W_CheckNumForName("TOMRH1");
+			end = W_CheckNumForName("TOHRH8");
 			PreCacheGroup(start, end, cache_patch_t);
 			// fall through
 		case b_robobossobj:
 
-			start = W_GetNumForName("RHEAD101");
-			end = W_GetNumForName("NMESAUC4");
+			start = W_CheckNumForName("RHEAD101");
+			end = W_CheckNumForName("NMESAUC4");
 			break;
 		case patrolgunobj:
 
-			start = W_GetNumForName("GUNEMP1");
-			end = W_GetNumForName("GUNEMPF8");
+			start = W_CheckNumForName("GUNEMP1");
+			end = W_CheckNumForName("GUNEMPF8");
 			PreCacheGroup(start, end, cache_patch_t);
-			start = W_GetNumForName("GRISE11");
-			end = W_GetNumForName("GDEAD2");
+			start = W_CheckNumForName("GRISE11");
+			end = W_CheckNumForName("GDEAD2");
 			break;
 
 		case wallopobj:
-			start = W_GetNumForName("BSTAR1");
-			end = W_GetNumForName("BSTAR4");
+			start = W_CheckNumForName("BSTAR1");
+			end = W_CheckNumForName("BSTAR4");
 			PreCacheGroup(start, end, cache_patch_t);
-			start = W_GetNumForName("BCRAFT1");
-			end = W_GetNumForName("BCRAFT16");
+			start = W_CheckNumForName("BCRAFT1");
+			end = W_CheckNumForName("BCRAFT16");
 			break;
 
 		case wallfireobj:
 
-			start = W_GetNumForName("CRFIRE11");
-			end = W_GetNumForName("CREXP5");
+			start = W_CheckNumForName("CRFIRE11");
+			end = W_CheckNumForName("CREXP5");
 			PreCacheGroup(start, end, cache_patch_t);
 			// fall through
 
 		case pillarobj:
 
-			start = W_GetNumForName("PUSHCOL1");
-			end = W_GetNumForName("PSHCOL1A");
-			// end  =W_GetNumForName("PUSHCOL3");
+			start = W_CheckNumForName("PUSHCOL1");
+			end = W_CheckNumForName("PSHCOL1A");
+			// end  =W_CheckNumForName("PUSHCOL3");
 			break;
 
 		case firejetobj:
 
 			if (which)
 			{
-				start = W_GetNumForName("FJUP0");
-				end = W_GetNumForName("FJUP22");
+				start = W_CheckNumForName("FJUP0");
+				end = W_CheckNumForName("FJUP22");
 			}
 			else
 			{
-				start = W_GetNumForName("FJDOWN0");
-				end = W_GetNumForName("FJDOWN22");
+				start = W_CheckNumForName("FJDOWN0");
+				end = W_CheckNumForName("FJDOWN22");
 			}
 
 			break;
@@ -630,26 +634,26 @@ void PreCacheActor(int actor, int which)
 			{
 				if (which & 1)
 				{
-					start = W_GetNumForName("SPSTUP1");
-					end = W_GetNumForName("SPSTUP16");
+					start = W_CheckNumForName("SPSTUP1");
+					end = W_CheckNumForName("SPSTUP16");
 				}
 				else
 				{
-					start = W_GetNumForName("SPSTDN1");
-					end = W_GetNumForName("SPSTDN16");
+					start = W_CheckNumForName("SPSTDN1");
+					end = W_CheckNumForName("SPSTDN16");
 				}
 			}
 			else
 			{
 				if (which & 1)
 				{
-					start = W_GetNumForName("UBLADE1");
-					end = W_GetNumForName("UBLADE9");
+					start = W_CheckNumForName("UBLADE1");
+					end = W_CheckNumForName("UBLADE9");
 				}
 				else
 				{
-					start = W_GetNumForName("DBLADE1");
-					end = W_GetNumForName("DBLADE9");
+					start = W_CheckNumForName("DBLADE1");
+					end = W_CheckNumForName("DBLADE9");
 				}
 			}
 
@@ -658,39 +662,39 @@ void PreCacheActor(int actor, int which)
 
 			if (which)
 			{
-				start = W_GetNumForName("CRDOWN1");
-				end = W_GetNumForName("CRDOWN8");
+				start = W_CheckNumForName("CRDOWN1");
+				end = W_CheckNumForName("CRDOWN8");
 			}
 			else
 			{
-				start = W_GetNumForName("CRUP1");
-				end = W_GetNumForName("CRUP8");
+				start = W_CheckNumForName("CRUP1");
+				end = W_CheckNumForName("CRUP8");
 			}
 			break;
 
 		case boulderobj:
-			start = W_GetNumForName("BOL11");
-			end = W_GetNumForName("BSINK9");
+			start = W_CheckNumForName("BOL11");
+			end = W_CheckNumForName("BSINK9");
 			break;
 
 		case spearobj:
 			if (which)
 			{
-				start = W_GetNumForName("SPEARUP1");
-				end = W_GetNumForName("SPERUP16");
+				start = W_CheckNumForName("SPEARUP1");
+				end = W_CheckNumForName("SPERUP16");
 			}
 			else
 			{
-				start = W_GetNumForName("SPEARDN1");
-				end = W_GetNumForName("SPERDN16");
+				start = W_CheckNumForName("SPEARDN1");
+				end = W_CheckNumForName("SPERDN16");
 			}
 
 			break;
 
 		case springobj:
 
-			start = W_GetNumForName("SPRING1");
-			end = W_GetNumForName("SPRING9");
+			start = W_CheckNumForName("SPRING1");
+			end = W_CheckNumForName("SPRING9");
 			break;
 		default:
 			return;

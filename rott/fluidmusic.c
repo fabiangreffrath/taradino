@@ -16,15 +16,17 @@ Copyright (C) 2025 Fabian Greffrath
  along with this package. If not, see <https://www.gnu.org/licenses/>.
 */
 
+#include "music.h"
+
+char *soundfont_cfg = "soundfont.sf2";
+
+#if defined(HAVE_FLUIDSYNTH)
+
 #include <SDL3/SDL.h>
 #include <fluidsynth.h>
 
 #include "i_glob.h"
 #include "m_misc.h"
-
-#include "music.h"
-
-char *soundfont_cfg = "soundfont.sf2";
 
 #if !defined(_WIN32)
 static const char *UserHomeDir(void)
@@ -415,3 +417,5 @@ music_module_t fluid_music_module = {
 	FLUID_Pause,	  FLUID_StopSong,	 FLUID_PlaySong,	FLUID_FadeVolume,
 	FLUID_FadeActive, FLUID_SetPosition, FLUID_GetPosition,
 };
+
+#endif

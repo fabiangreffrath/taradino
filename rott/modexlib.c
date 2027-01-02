@@ -25,6 +25,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_vid.h"
 #include "rt_net.h" // for GamePaused
 #include "i_timer.h"
+#include "bench.h"
+#include "web.h"
 
 static void StretchMemPicture(void);
 // GLOBAL VARIABLES
@@ -65,8 +67,10 @@ int VL_SaveBMP(const char *file)
 
 void SetShowCursor(int show)
 {
+#ifndef __EMSCRIPTEN__ // the page does it
 	SDL_SetWindowRelativeMouseMode(screen, !show);
 	SDL_GetRelativeMouseState(NULL, NULL);
+#endif
 }
 
 extern char *package_string;
@@ -88,6 +92,13 @@ void GraphicsMode(void)
 		Error("Could not initialize SDL\n");
 	}
 
+#ifdef __EMSCRIPTEN__
+	// Pages can only do that while the player clicks or presses a key.
+	sdl_fullscreen = false;
+	// WEB_WaitForFrame() does it
+	SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
+#endif
+
 	if (sdl_fullscreen)
 	{
 		flags |= SDL_WINDOW_FULLSCREEN;
@@ -103,7 +114,7 @@ void GraphicsMode(void)
 	renderer = SDL_CreateRenderer(screen, NULL);
 	if (renderer)
 	{
-		SDL_SetRenderVSync(renderer, 1);
+		SDL_SetRenderVSync(renderer, benchmark ? 0 : 1);
 	}
 	else
 	{
@@ -136,10 +147,14 @@ void GraphicsMode(void)
 
 void ToggleFullScreen(void)
 {
+#ifdef __EMSCRIPTEN__
+	WEB_ToggleFullScreen();
+#else
 	sdl_fullscreen = !sdl_fullscreen;
 
 	SDL_SetWindowFullscreen(screen, sdl_fullscreen);
 	SetShowCursor(!sdl_fullscreen);
+#endif
 }
 
 /*
@@ -199,10 +214,13 @@ static Uint64 time_left(void)
 
 void WaitVBL(void)
 {
+	if (benchmark)
+		return;
+
 	if (next_time == 0)
 		next_time = SDL_GetTicks() + VBLCOUNTER;
 
-	SDL_Delay(time_left());
+	I_Sleep(time_left());
 	next_time += VBLCOUNTER;
 }
 
@@ -286,8 +304,58 @@ void VL_ClearVideo(byte color)
 	VL_ClearBuffer(sdl_surface->pixels, color);
 }
 
+#ifdef __EMSCRIPTEN__
+// Converts the picture with a table of the palette, which is several times as
+// fast as SDL_BlitSurface().
+static void ConvertPicture(void)
+{
+	static Uint32 table[256];
+	static Uint32 version;
+	static SDL_PixelFormat format;
+	static const SDL_Palette *last;
+
+	const SDL_PixelFormatDetails *const details =
+		SDL_GetPixelFormatDetails(argbbuffer->format);
+	SDL_Palette *const palette = SDL_GetSurfacePalette(sdl_surface);
+
+	if (details->bytes_per_pixel != 4)
+	{
+		SDL_BlitSurface(sdl_surface, NULL, argbbuffer, NULL);
+		return;
+	}
+
+	if (palette != last || palette->version != version ||
+		argbbuffer->format != format)
+	{
+		for (int i = 0; i < 256; i++)
+		{
+			const SDL_Color *const color = &palette->colors[i];
+			table[i] = SDL_MapRGB(details, NULL, color->r, color->g, color->b);
+		}
+
+		last = palette;
+		version = palette->version;
+		format = argbbuffer->format;
+	}
+
+	for (int y = 0; y < sdl_surface->h; y++)
+	{
+		const byte *src = (byte *)sdl_surface->pixels + y * sdl_surface->pitch;
+		Uint32 *dest =
+			(Uint32 *)((byte *)argbbuffer->pixels + y * argbbuffer->pitch);
+		const Uint32 *const end = dest + sdl_surface->w;
+
+		while (dest < end)
+			*dest++ = table[*src++];
+	}
+}
+#endif
+
 void VH_UpdateScreen(void)
 {
+	if (benchmark)
+		BENCH_StartShow();
+
 	if (StretchScreen)
 	{ // bna++
 		StretchMemPicture();
@@ -295,13 +363,22 @@ void VH_UpdateScreen(void)
 
 	if (SDL_LockTexture(texture, NULL, &argbbuffer->pixels, &argbbuffer->pitch))
 	{
+#ifdef __EMSCRIPTEN__
+		ConvertPicture();
+#else
 		SDL_BlitSurface(sdl_surface, NULL, argbbuffer, NULL);
+#endif
 		SDL_UnlockTexture(texture);
 	}
 
 	SDL_RenderClear(renderer);
 	SDL_RenderTexture(renderer, texture, NULL, NULL);
 	SDL_RenderPresent(renderer);
+
+	if (benchmark)
+		BENCH_EndShow(sdl_surface->pixels, screensize);
+
+	WEB_WaitForFrame();
 }
 
 void EnableScreenStretch(void)

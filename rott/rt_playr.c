@@ -32,6 +32,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_actor.h"
 #include "rt_main.h"
 #include "rt_playr.h"
+#include "bench.h"
+#include "web.h"
 #include "i_timer.h"
 #include "rt_draw.h"
 #include "rt_ted.h"
@@ -1953,7 +1955,8 @@ static boolean centering;
 // Mouse look bypasses the tic commands and would break demo and net sync.
 static boolean mouselook_active(void)
 {
-	return usemouselook && !demoplayback && !demorecord && !modemgame;
+	return (usemouselook || WEB_IsTouch()) && !demoplayback && !demorecord &&
+		   !modemgame;
 }
 
 void PollMouseButtons(void)
@@ -2158,7 +2161,7 @@ void PollMouseMove(void)
 	MX = FixedMul(mousexmove * MOUSE_TOFRAC,
 				  mouseadjustment * MOUSE_SENSITIVITY_SCALAR);
 
-	if (usemouselook)
+	if (usemouselook || WEB_IsTouch())
 	{
 		if (mouselook_active())
 		{
@@ -2390,6 +2393,11 @@ void PollControls(void)
 	if (gamepadenabled)
 		PollGamepadButtons();
 
+	WEB_PollButtons();
+
+	if (benchmark)
+		BENCH_PollButtons();
+
 	//
 	// get movements
 	//
@@ -2397,7 +2405,7 @@ void PollControls(void)
 	if (gamepadenabled)
 		PollGamepadMove();
 
-	if (mouseenabled)
+	if (mouseenabled || WEB_IsTouch())
 		PollMouseMove();
 
 	PollKeyboardMove();

@@ -56,6 +56,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "i_timer.h"
 #include "fx_man.h"
 #include "develop.h"
+#include "web.h"
 
 //******************************************************************************
 //
@@ -1727,6 +1728,7 @@ void WriteConfig(void)
 
 	close(file);
 	inconfig--;
+	WEB_StoreFiles(ApogeePath);
 }
 
 //****************************************************************************

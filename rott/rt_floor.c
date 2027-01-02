@@ -602,15 +602,19 @@ void DrawRow(int count, byte *dest, byte *src)
 	xfrac = mr_xfrac;
 	yfrac = mr_yfrac;
 
+	// see R_DrawColumn()
+	const byte *const table = shadingtable;
+	const unsigned int xstep = mr_xstep, ystep = mr_ystep;
+
 	while (count--)
 	{
 		/* extract the x/y coordinates */
 		/* was: 0b00000001111111 and 0b11111110000000 */
 		coord = ((yfrac >> 24) & 0x7F) | ((xfrac >> 17) & 0x3F80);
 
-		*dest++ = shadingtable[src[coord]];
+		*dest++ = table[src[coord]];
 
-		xfrac += mr_xstep;
-		yfrac += mr_ystep;
+		xfrac += xstep;
+		yfrac += ystep;
 	}
 }

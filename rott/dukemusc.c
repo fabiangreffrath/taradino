@@ -10,7 +10,10 @@
 #include "rt_util.h"
 #include "music.h"
 
-static music_module_t *music_modules[] = { NULL, &fluid_music_module,
+static music_module_t *music_modules[] = { NULL,
+#if defined(HAVE_FLUIDSYNTH)
+										   &fluid_music_module,
+#endif
 #if defined(HAVE_ADLMIDI)
 										   &adl_music_module
 #endif
@@ -47,7 +50,7 @@ int MUSIC_Init(int mode)
 
 	const int status = music_module->Init(snd_samplerate);
 
-#if defined(HAVE_ADLMIDI)
+#if defined(HAVE_ADLMIDI) && defined(HAVE_FLUIDSYNTH)
 	// Fall back to libADLMIDI if FluidSynth has no soundfont to work with.
 	if (status != MUSIC_Ok && music_module == &fluid_music_module)
 	{

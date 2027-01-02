@@ -71,6 +71,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rt_battl.h"
 #include "develop.h"
 #include "m_misc.h"
+#include "web.h"
 
 //
 // Specific Menu defines
@@ -585,8 +586,8 @@ static int TimeLimitNums[8] = { 1, 2, 5, 10, 21, 30, 99, bo_time_infinite };
 
 static int DangerNums[3] = { bo_danger_low, bo_danger_normal, bo_danger_kill };
 
-static int MenuNum = 0;
-static int handlewhich;
+int MenuNum = 0;
+int handlewhich;
 static int CSTactive = 0;
 static boolean INFXSETUP = false;
 
@@ -635,16 +636,31 @@ CP_MenuNames MainMenuNames[] = { "NEW GAME",	 "COMM-BAT\x81 GAME",
 
 CP_iteminfo MainItems = { MENU_X, MENU_Y + 1,	 9,			  STARTITEM,
 						  32,	  MainMenuNames, mn_largefont };
+static void MN_LoadGame(void)
+{
+	CP_LoadGame(0, 0);
+}
+
+static void MN_SaveGame(void)
+{
+	CP_SaveGame();
+}
+
+static void MN_Quit(void)
+{
+	CP_Quit(0);
+}
+
 CP_itemtype MainMenu[] = {
 	{ CP_CursorLocation, "mm_opt1\0", 'N', { .vv = CP_NewGame } },
 	{ CP_Active, "battle\0", 'C', { .vv = CP_BattleModes } },
-	{ CP_Active, "mm_opt2\0", 'R', { .iii = CP_LoadGame } },
-	{ CP_Inactive, "mm_opt3\0", 'S', { .iv = CP_SaveGame } },
+	{ CP_Active, "mm_opt2\0", 'R', { .vv = MN_LoadGame } },
+	{ CP_Inactive, "mm_opt3\0", 'S', { .vv = MN_SaveGame } },
 	{ CP_Active, "mm_opt5\0", 'O', { .vv = CP_ControlMenu } },
 	{ CP_Active, "ordrinfo\0", 'O', { .vv = CP_OrderInfo } },
 	{ CP_Active, "mm_opt7\0", 'V', { .vv = CP_ViewScores } },
 	{ CP_Active, "mm_opt8\0", 'B', { .vv = NULL } },
-	{ CP_Active, "mm_opt9\0", 'Q', { .vi = CP_Quit } }
+	{ CP_Active, "mm_opt9\0", 'Q', { .vv = MN_Quit } }
 };
 
 CP_iteminfo LSItems = { LSM_X, LSM_Y, NUMSAVEGAMES, 0, 10, NULL, mn_largefont };
@@ -2245,6 +2261,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 
 					unlink(filename);
 					free(filename);
+					WEB_StoreFiles(ApogeePath);
 
 					memset(&SaveGameNames[handlewhich][0], 0, 32);
 					SaveGamesAvail[handlewhich] = 0;
@@ -2308,7 +2325,7 @@ int HandleMenu(CP_iteminfo *item_i, CP_itemtype *items, void (*routine)(int w))
 	{
 		case 1:
 			if ((items + handlewhich)->routine.v != NULL)
-				(items + handlewhich)->routine.vi(0);
+				(items + handlewhich)->routine.vv();
 			return (handlewhich);
 
 		case 2:
@@ -3235,6 +3252,7 @@ int DoLoad(int which)
 
 				unlink(filename);
 				free(filename);
+				WEB_StoreFiles(ApogeePath);
 
 				memset(&SaveGameNames[which][0], 0, 32);
 				SaveGamesAvail[which] = 0;
@@ -3410,6 +3428,7 @@ void UndoQuickSaveGame(void)
 		SaveFile(filename, buf, length);
 		free(filename);
 		SafeFree(buf);
+		WEB_StoreFiles(ApogeePath);
 		AddMessage("Previous Quicksave Game Restored.", MSG_SYSTEM);
 	}
 	else
